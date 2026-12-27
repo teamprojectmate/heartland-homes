@@ -1,0 +1,17 @@
+# Rules for the secret scan in workflows/ci.yml.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "backend/ belongs to another developer"
+paths = ['''^backend/''']
+
+[[allowlists]]
+description = "Made-up Stripe value in a component deleted long ago"
+condition = "AND"
+paths = ['''^frontend/src/components/Payment\.jsx$''']
+commits = [
+  "757be16ec21c117af26b01106ed543a9ac1930fe",
+  "fb8722b0e7387014891c5b25173ec9a4258941b0",
+]
