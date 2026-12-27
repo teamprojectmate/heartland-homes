@@ -80,9 +80,14 @@ Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 **Backend (Spring Boot):** Java 17, Spring Boot 3, Spring Security + JWT, Stripe API, PostgreSQL, Docker
 
-**Testing:** Vitest (frontend, 137 tests), Jest (NestJS backend, 51 tests — unit, integration, E2E)
+**Testing:** Vitest (frontend), Jest (NestJS backend: unit tests, and API tests on a real PostgreSQL database)
 
-**CI/CD:** GitHub Actions (typecheck + lint + build), Vercel (FE), Render (NestJS BE)
+**CI/CD:** GitHub Actions checks every pull request to `main` and every push to `main`:
+- both apps: types, lint, tests with coverage, build, `npm audit`
+- NestJS backend: migrations and API tests on an empty PostgreSQL database
+- the whole git history: search for secrets (Gitleaks)
+
+After green checks on `main`, CI asks Render to deploy the NestJS API. Vercel deploys the frontend.
 
 > **Team project** (2 developers): Frontend + NestJS backend — [Oksana Pokhvalenko](https://github.com/Opokhvalenko), Spring Boot backend — [Yaroslav Pryshchepa](https://github.com/yaroslav-pryshchepa). The project started with Spring Boot on Azure, later NestJS was added as an alternative backend with Prisma, Swagger, refresh tokens and Stripe webhooks.
 
@@ -180,6 +185,8 @@ docker compose up --build
 # Backend:  http://localhost:3000
 ```
 
+This starts PostgreSQL, the NestJS API and the frontend. The API creates the tables itself, and the database starts empty. Stripe keys are not set here.
+
 ## Environment Variables
 
 ### Frontend (`frontend/.env`)
@@ -221,18 +228,21 @@ JWT_SECRET=your-secret
 ## Testing
 
 ```bash
-# Frontend (137 tests — utils, validation, Redux, i18n)
+# Frontend
 cd frontend && npm run test:run
 
-# NestJS Backend unit + integration (37 tests)
+# NestJS Backend, unit tests
 cd backend-nest && npm test
 
-# NestJS Backend E2E (14 tests)
+# NestJS Backend, API tests on a real database (needs Docker)
+docker compose up -d --wait db-test
 cd backend-nest && npm run test:e2e
 
 # Spring Boot Backend
 cd backend && ./mvnw test
 ```
+
+Run each command from the root of the repository. The API tests use their own database on port 5434 and refuse to start on a database that is not local or whose name does not end in `_test`. To stop it: `docker compose rm -sf db-test`.
 
 ## Troubleshooting
 

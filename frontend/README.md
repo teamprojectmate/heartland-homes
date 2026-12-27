@@ -26,7 +26,7 @@ Short-term vacation rental platform (similar to Airbnb). Built with React 19, Ty
 | Auth | JWT |
 | i18n | i18next (EN/UA) |
 | Linter | Biome (strict: noExplicitAny, noDoubleEquals, a11y rules) |
-| Tests | Vitest (137 tests) + Cypress (E2E) |
+| Tests | Vitest; the Cypress tests are out of date and do not run in CI |
 
 ## Getting Started
 
@@ -75,7 +75,8 @@ Output: `dist/`
 | `npm run biome:check` | Lint (errors only) |
 | `npm run biome:fix` | Lint + autofix |
 | `npm run test` | Run tests (watch) |
-| `npm run test:run` | Run tests (137 tests) |
+| `npm run test:run` | Run tests once |
+| `npm run test:coverage` | Run tests once with a coverage report |
 | `npm run check` | type-check + biome:check |
 
 ## Project Structure
@@ -101,7 +102,7 @@ src/
 |------|-----------|
 | `git commit` | lint-staged (biome + stylelint fix) + type-check, in `frontend/` and `backend-nest/` |
 | `git push` | type-check + biome:check + build in both, plus back end tests |
-| PR (GitHub) | CI (`frontend/`): tsc + biome + tests + build |
+| PR and `main` (GitHub) | CI, both apps: type-check, lint, tests with coverage, build, `npm audit`; API tests on a real database; search for secrets |
 
 The git hooks check both apps, so run `npm install` in `frontend/` and in `backend-nest/`.
 
