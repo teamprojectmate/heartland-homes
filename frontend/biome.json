@@ -1,128 +1,124 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "tab",
-    "indentWidth": 2,
-    "lineWidth": 100
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true,
-      "correctness": {
-        "noUnusedImports": "error",
-        "noUnusedVariables": "error",
-        "useExhaustiveDependencies": "warn"
-      },
-      "style": {
-        "noNonNullAssertion": "warn",
-        "useImportType": "error",
-        "useConst": "error"
-      },
-      "suspicious": {
-        "noExplicitAny": "error",
-        "noDoubleEquals": "error"
-      },
-      "a11y": {
-        "useButtonType": "error",
-        "useAltText": "error",
-        "useKeyWithClickEvents": "warn"
-      }
-    }
-  },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "single",
-      "trailingCommas": "all",
-      "semicolons": "always"
-    }
-  },
-  "files": {
-    "includes": [
-      "src/**",
-      "!**/*.scss"
-    ]
-  },
-  "overrides": [
-    {
-      "includes": [
-        "**",
-        "!**/*.test.*",
-        "!**/*.spec.*",
-        "!**/e2e/**",
-        "!**/tests/**",
-        "!**/test/**"
-      ],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveCognitiveComplexity": "error",
-            "noExcessiveLinesPerFunction": {
-              "level": "error",
-              "options": {
-                "maxLines": 80,
-                "skipBlankLines": true
-              }
-            }
-          },
-          "style": {
-            "noExcessiveLinesPerFile": {
-              "level": "error",
-              "options": {
-                "maxLines": 500,
-                "skipBlankLines": true
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "src/components/PageWrapper.tsx",
-        "src/hooks/useEnrichedBookings.ts",
-        "src/pages/Accommodations/AccommodationDetails.tsx",
-        "src/pages/Accommodations/CreateAccommodation.tsx",
-        "src/pages/Accommodations/EditMyAccommodation.tsx",
-        "src/pages/Admin/AdminEditAccommodation.tsx",
-        "src/pages/BookingDetails.tsx",
-        "src/pages/User/Payment.tsx"
-      ],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveCognitiveComplexity": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "src/components/SearchForm.tsx",
-        "src/components/booking/BookingForm.tsx",
-        "src/pages/Accommodations/AccommodationFilters.tsx",
-        "src/pages/Accommodations/Accommodations.tsx",
-        "src/pages/Accommodations/CreateAccommodation.tsx",
-        "src/pages/Accommodations/EditMyAccommodation.tsx",
-        "src/pages/Admin/AdminAccommodations.tsx",
-        "src/pages/Admin/AdminBookings.tsx",
-        "src/pages/Admin/AdminEditAccommodation.tsx",
-        "src/pages/BookingDetails.tsx",
-        "src/routes/AppRoutes.tsx"
-      ],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": "off"
-          }
-        }
-      }
-    }
-  ]
+	"$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"indentWidth": 2,
+		"lineWidth": 100
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"recommended": true,
+			"correctness": {
+				"noUnusedImports": "error",
+				"noUnusedVariables": "error",
+				"useExhaustiveDependencies": "warn"
+			},
+			"style": {
+				"noNonNullAssertion": "warn",
+				"useImportType": "error",
+				"useConst": "error"
+			},
+			"suspicious": {
+				"noExplicitAny": "error",
+				"noDoubleEquals": "error"
+			},
+			"a11y": {
+				"useButtonType": "error",
+				"useAltText": "error",
+				"useKeyWithClickEvents": "warn"
+			}
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "single",
+			"trailingCommas": "all",
+			"semicolons": "always"
+		}
+	},
+	"files": {
+		"includes": ["src/**", "!**/*.scss"]
+	},
+	"overrides": [
+		{
+			"includes": [
+				"**",
+				"!**/*.test.*",
+				"!**/*.spec.*",
+				"!**/e2e/**",
+				"!**/tests/**",
+				"!**/test/**"
+			],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noExcessiveCognitiveComplexity": "error",
+						"noExcessiveLinesPerFunction": {
+							"level": "error",
+							"options": {
+								"maxLines": 80,
+								"skipBlankLines": true
+							}
+						}
+					},
+					"style": {
+						"noExcessiveLinesPerFile": {
+							"level": "error",
+							"options": {
+								"maxLines": 500,
+								"skipBlankLines": true
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/components/PageWrapper.tsx",
+				"src/hooks/useEnrichedBookings.ts",
+				"src/pages/Accommodations/AccommodationDetails.tsx",
+				"src/pages/Accommodations/CreateAccommodation.tsx",
+				"src/pages/Accommodations/EditMyAccommodation.tsx",
+				"src/pages/Admin/AdminEditAccommodation.tsx",
+				"src/pages/BookingDetails.tsx",
+				"src/pages/User/Payment.tsx"
+			],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noExcessiveCognitiveComplexity": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/components/SearchForm.tsx",
+				"src/components/booking/BookingForm.tsx",
+				"src/pages/Accommodations/AccommodationFilters.tsx",
+				"src/pages/Accommodations/Accommodations.tsx",
+				"src/pages/Accommodations/CreateAccommodation.tsx",
+				"src/pages/Accommodations/EditMyAccommodation.tsx",
+				"src/pages/Admin/AdminAccommodations.tsx",
+				"src/pages/Admin/AdminBookings.tsx",
+				"src/pages/Admin/AdminEditAccommodation.tsx",
+				"src/pages/BookingDetails.tsx"
+			],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noExcessiveLinesPerFunction": "off"
+					}
+				}
+			}
+		}
+	]
 }

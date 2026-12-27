@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { type ComponentType, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Route, Routes } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
@@ -52,180 +52,89 @@ const NotFound = lazy(() => import('../pages/NotFound'));
 
 // ── Routes ───────────────────────────────────────────────────────────
 
+type PageRoute = {
+	path: string;
+	/** Translation key of the browser tab title */
+	title: string;
+	Page: ComponentType;
+};
+
+const PUBLIC_PAGES: PageRoute[] = [
+	{ path: '/', title: 'pages.home', Page: Home },
+	{ path: '/accommodations', title: 'pages.allAccommodations', Page: Accommodations },
+	{ path: '/accommodations/:id', title: 'pages.accommodationDetails', Page: AccommodationDetails },
+	{ path: '/login', title: 'pages.login', Page: Login },
+	{ path: '/register', title: 'pages.register', Page: Register },
+	{ path: '/faq', title: 'pages.faq', Page: FAQ },
+	{ path: '/support', title: 'pages.contactUs', Page: Support },
+	{ path: '/about', title: 'pages.aboutUs', Page: About },
+	{ path: '/offers', title: 'pages.offersDiscounts', Page: OffersPage },
+	{ path: '/popular', title: 'pages.popularDestinations', Page: Popular },
+	{ path: '/partners', title: 'pages.partners', Page: Partners },
+	{ path: '/terms', title: 'pages.termsOfUse', Page: Terms },
+	{ path: '/privacy', title: 'pages.privacyPolicy', Page: Privacy },
+	{ path: '/cookies', title: 'pages.cookies', Page: Cookies },
+	{ path: '*', title: 'pages.notFound', Page: NotFound },
+];
+
+const SIGNED_IN_PAGES: PageRoute[] = [
+	{ path: '/my-bookings', title: 'pages.myBookings', Page: MyBookings },
+	{ path: '/my-bookings/:id', title: 'pages.bookingDetails', Page: BookingDetails },
+	{ path: '/profile', title: 'pages.myProfile', Page: Profile },
+	{ path: '/payment/:bookingId', title: 'pages.payment', Page: Payment },
+	{ path: '/payments/success', title: 'pages.paymentSuccess', Page: PaymentSuccess },
+	{ path: '/payment-success', title: 'pages.paymentSuccess', Page: PaymentSuccess },
+	{ path: '/payments/cancel', title: 'pages.paymentCancelled', Page: PaymentCancel },
+	{ path: '/payment-cancel', title: 'pages.paymentCancelled', Page: PaymentCancel },
+	{ path: '/my-payments', title: 'pages.myPayments', Page: PaymentsList },
+];
+
+const CUSTOMER_AND_MANAGER_PAGES: PageRoute[] = [
+	{ path: '/accommodations/new', title: 'pages.createAccommodation', Page: CreateAccommodation },
+	{ path: '/my-accommodations', title: 'pages.myAccommodations', Page: MyAccommodations },
+	{
+		path: '/my-accommodations/edit/:id',
+		title: 'pages.editMyAccommodation',
+		Page: EditMyAccommodation,
+	},
+];
+
 const AppRoutes = () => {
 	const { t } = useTranslation();
 
+	const renderPage = ({ title, Page }: PageRoute) => (
+		<PageWrapper title={t(title)}>
+			<Page />
+		</PageWrapper>
+	);
+
 	return (
 		<Routes>
-			{/* ── Public routes ──────────────────────────── */}
-			<Route
-				path="/"
-				element={
-					<PageWrapper title={t('pages.home')}>
-						<Home />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/accommodations"
-				element={
-					<PageWrapper title={t('pages.allAccommodations')}>
-						<Accommodations />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/accommodations/:id"
-				element={
-					<PageWrapper title={t('pages.accommodationDetails')}>
-						<AccommodationDetails />
-					</PageWrapper>
-				}
-			/>
+			{PUBLIC_PAGES.map((route) => (
+				<Route key={route.path} path={route.path} element={renderPage(route)} />
+			))}
 
-			{/* ── Auth routes ────────────────────────────── */}
-			<Route
-				path="/login"
-				element={
-					<PageWrapper title={t('pages.login')}>
-						<Login />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/register"
-				element={
-					<PageWrapper title={t('pages.register')}>
-						<Register />
-					</PageWrapper>
-				}
-			/>
+			{SIGNED_IN_PAGES.map((route) => (
+				<Route
+					key={route.path}
+					path={route.path}
+					element={<ProtectedRoute>{renderPage(route)}</ProtectedRoute>}
+				/>
+			))}
 
-			{/* ── Accommodation management (CUSTOMER + MANAGER) ── */}
-			<Route
-				path="/accommodations/new"
-				element={
-					<ProtectedRoute requiredRole={['CUSTOMER', 'MANAGER']}>
-						<PageWrapper title={t('pages.createAccommodation')}>
-							<CreateAccommodation />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/my-accommodations"
-				element={
-					<ProtectedRoute requiredRole={['CUSTOMER', 'MANAGER']}>
-						<PageWrapper title={t('pages.myAccommodations')}>
-							<MyAccommodations />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/my-accommodations/edit/:id"
-				element={
-					<ProtectedRoute requiredRole={['CUSTOMER', 'MANAGER']}>
-						<PageWrapper title={t('pages.editMyAccommodation')}>
-							<EditMyAccommodation />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
+			{CUSTOMER_AND_MANAGER_PAGES.map((route) => (
+				<Route
+					key={route.path}
+					path={route.path}
+					element={
+						<ProtectedRoute requiredRole={['CUSTOMER', 'MANAGER']}>
+							{renderPage(route)}
+						</ProtectedRoute>
+					}
+				/>
+			))}
 
-			{/* ── User routes (authenticated) ────────────── */}
-			<Route
-				path="/my-bookings"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.myBookings')}>
-							<MyBookings />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/my-bookings/:id"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.bookingDetails')}>
-							<BookingDetails />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/profile"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.myProfile')}>
-							<Profile />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/payment/:bookingId"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.payment')}>
-							<Payment />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/payments/success"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.paymentSuccess')}>
-							<PaymentSuccess />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/payment-success"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.paymentSuccess')}>
-							<PaymentSuccess />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/payments/cancel"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.paymentCancelled')}>
-							<PaymentCancel />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/payment-cancel"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.paymentCancelled')}>
-							<PaymentCancel />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
-				path="/my-payments"
-				element={
-					<ProtectedRoute>
-						<PageWrapper title={t('pages.myPayments')}>
-							<PaymentsList />
-						</PageWrapper>
-					</ProtectedRoute>
-				}
-			/>
-
-			{/* ── Admin routes (MANAGER only) ────────────── */}
+			{/* Admin pages (MANAGER only) share one layout */}
 			<Route
 				path="/admin/*"
 				element={
@@ -242,90 +151,6 @@ const AppRoutes = () => {
 				<Route path="users" element={<AdminUsers />} />
 				<Route path="payments" element={<AdminPayments />} />
 			</Route>
-
-			{/* ── Info / static pages ─────────────────────── */}
-			<Route
-				path="/faq"
-				element={
-					<PageWrapper title={t('pages.faq')}>
-						<FAQ />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/support"
-				element={
-					<PageWrapper title={t('pages.contactUs')}>
-						<Support />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/about"
-				element={
-					<PageWrapper title={t('pages.aboutUs')}>
-						<About />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/offers"
-				element={
-					<PageWrapper title={t('pages.offersDiscounts')}>
-						<OffersPage />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/popular"
-				element={
-					<PageWrapper title={t('pages.popularDestinations')}>
-						<Popular />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/partners"
-				element={
-					<PageWrapper title={t('pages.partners')}>
-						<Partners />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/terms"
-				element={
-					<PageWrapper title={t('pages.termsOfUse')}>
-						<Terms />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/privacy"
-				element={
-					<PageWrapper title={t('pages.privacyPolicy')}>
-						<Privacy />
-					</PageWrapper>
-				}
-			/>
-			<Route
-				path="/cookies"
-				element={
-					<PageWrapper title={t('pages.cookies')}>
-						<Cookies />
-					</PageWrapper>
-				}
-			/>
-
-			{/* ── Catch-all ──────────────────────────────── */}
-			<Route
-				path="*"
-				element={
-					<PageWrapper title={t('pages.notFound')}>
-						<NotFound />
-					</PageWrapper>
-				}
-			/>
 		</Routes>
 	);
 };
