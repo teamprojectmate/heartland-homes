@@ -42,9 +42,6 @@
 // 6) settings bar (theme/language switcher)
 @use './components/settings-bar' as *;
 
-// 7) third-party styles
-@use '../../node_modules/react-image-gallery/styles/scss/image-gallery';
-
 // reset / base
 *,
 *::before,

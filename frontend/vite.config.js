@@ -24,7 +24,6 @@ export default defineConfig({
           redux: ['@reduxjs/toolkit', 'react-redux'],
           maps: ['leaflet', 'react-leaflet'],
           ui: ['react-icons', 'react-datepicker', 'react-i18next', 'i18next'],
-          stripe: ['@stripe/react-stripe-js', '@stripe/stripe-js'],
         },
       },
     },
