@@ -2,11 +2,13 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { AccommodationStatus, AccommodationType, PrismaClient, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { assertLocalDatabase } from './local-database';
 
 const connectionString = process.env['DATABASE_URL'];
 if (!connectionString) {
 	throw new Error('DATABASE_URL is not set');
 }
+assertLocalDatabase(connectionString);
 
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
