@@ -25,3 +25,5 @@ tsconfig.tsbuildinfo
 *.sw?
 .tar 
 .env
+.env.*
+!.env.example

@@ -4,7 +4,7 @@ Short-term vacation rental platform (similar to Airbnb). Built with React 19, Ty
 
 ## Features
 
-- **Authentication:** Email/password + Google OAuth, JWT-based session, role-based access (Customer/Manager)
+- **Authentication:** Email/password, JWT-based session, role-based access (Customer/Manager)
 - **Accommodations:** Search with filters (city, type, price), interactive map (Leaflet), gallery
 - **Bookings:** Create, view, cancel bookings with date validation and price calculation
 - **Payments:** Stripe Checkout integration with payment status tracking
@@ -23,7 +23,7 @@ Short-term vacation rental platform (similar to Airbnb). Built with React 19, Ty
 | Styling | SCSS with CSS custom properties |
 | Maps | Leaflet + React Leaflet |
 | Payments | Stripe |
-| Auth | JWT + Google OAuth |
+| Auth | JWT |
 | i18n | i18next (EN/UA) |
 | Linter | Biome (strict: noExplicitAny, noDoubleEquals, a11y rules) |
 | Tests | Vitest (137 tests) + Cypress (E2E) |
@@ -31,7 +31,7 @@ Short-term vacation rental platform (similar to Airbnb). Built with React 19, Ty
 ## Getting Started
 
 ### Prerequisites
-- Node.js v20+
+- Node.js 22
 - npm v9+
 
 ### Setup
@@ -47,8 +47,6 @@ Create `.env` in `frontend/`:
 
 ```env
 VITE_API_URL=http://localhost:3000
-VITE_GOOGLE_CLIENT_ID=your_google_client_id
-VITE_STRIPE_PUBLIC_KEY=pk_test_your_key
 ```
 
 ### Development
@@ -101,9 +99,11 @@ src/
 
 | When | What runs |
 |------|-----------|
-| `git commit` | lint-staged (biome fix) + tsc |
-| `git push` | type-check + biome:check + build |
-| PR (GitHub) | CI: tsc + biome + build |
+| `git commit` | lint-staged (biome + stylelint fix) + type-check, in `frontend/` and `backend-nest/` |
+| `git push` | type-check + biome:check + build in both, plus back end tests |
+| PR (GitHub) | CI (`frontend/`): tsc + biome + tests + build |
+
+The git hooks check both apps, so run `npm install` in `frontend/` and in `backend-nest/`.
 
 ## Test Credentials
 
