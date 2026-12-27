@@ -1,7 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import {
 	updateProfile as apiUpdateProfile,
-	updateUserRole as apiUpdateUserRole,
 	deleteUser,
 	getAllUsers,
 	getCurrentUser,
@@ -63,18 +62,6 @@ export const fetchUsers = createAsyncThunk(
 	},
 );
 
-export const updateUserRole = createAsyncThunk(
-	'user/updateUserRole',
-	async ({ id, role }: { id: number; role: string }, { rejectWithValue }) => {
-		try {
-			const updated = await apiUpdateUserRole({ id, role });
-			return { id, role: updated.role || role };
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to update role'));
-		}
-	},
-);
-
 export const removeUser = createAsyncThunk(
 	'user/removeUser',
 	async (id: number, { rejectWithValue }) => {
@@ -91,11 +78,6 @@ const userSlice = createSlice({
 	name: 'user',
 	initialState,
 	reducers: {
-		clearProfile: (state) => {
-			state.profile = null;
-			state.error = null;
-			sessionStorage.removeItem('userProfile');
-		},
 		clearUserError: (state) => {
 			state.error = null;
 		},
@@ -122,14 +104,6 @@ const userSlice = createSlice({
 				s.loading = false;
 			})
 
-			// UPDATE ROLE
-			.addCase(updateUserRole.fulfilled, (s, { payload }) => {
-				const index = s.items.findIndex((u) => u.id === payload.id);
-				if (index !== -1) {
-					s.items[index].role = payload.role;
-				}
-			})
-
 			// REMOVE USER
 			.addCase(removeUser.fulfilled, (s, { payload }) => {
 				s.items = s.items.filter((u) => u.id !== payload);
@@ -137,5 +111,5 @@ const userSlice = createSlice({
 	},
 });
 
-export const { clearProfile, clearUserError } = userSlice.actions;
+export const { clearUserError } = userSlice.actions;
 export default userSlice.reducer;

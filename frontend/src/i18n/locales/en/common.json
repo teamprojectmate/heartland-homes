@@ -60,12 +60,6 @@
 		"message": "Page not found",
 		"goHome": "Go to Home"
 	},
-	"passwordStrength": {
-		"label": "Password strength:",
-		"weak": "Weak",
-		"medium": "Medium",
-		"strong": "Strong"
-	},
 	"pages": {
 		"home": "Home",
 		"allAccommodations": "All Accommodations",
@@ -121,8 +115,7 @@
 		"priceFrom": "Price from",
 		"priceTo": "Price to",
 		"apply": "Apply",
-		"reset": "Reset",
-		"pricePlaceholder": "UAH"
+		"reset": "Reset"
 	},
 	"searchForm": {
 		"city": "Where",

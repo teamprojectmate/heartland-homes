@@ -3,13 +3,11 @@ import type { Booking } from '../../types';
 import Notification from '../Notification';
 import Pagination from '../Pagination';
 import BookingCard from './BookingCard';
-import BookingRow from './BookingRow';
 
 import '../../styles/components/booking/_bookings.scss';
 
 type BookingListProps = {
 	bookings?: Booking[];
-	view?: string;
 	onCancel?: (id: number) => void;
 	onPay?: (id: number) => void;
 	onDelete?: (id: number) => void;
@@ -21,7 +19,6 @@ type BookingListProps = {
 
 const BookingList = ({
 	bookings = [],
-	view = 'card',
 	onCancel,
 	onPay,
 	onDelete,
@@ -40,31 +37,17 @@ const BookingList = ({
 
 	return (
 		<div className="booking-list">
-			{view === 'card' ? (
-				<div className="booking-card-list">
-					{bookings.map((booking) => (
-						<BookingCard
-							key={booking.id}
-							booking={booking}
-							onCancel={onCancel}
-							onPay={onPay}
-							onDelete={onDelete}
-						/>
-					))}
-				</div>
-			) : (
-				<div className="bookings-table">
-					{bookings.map((booking) => (
-						<BookingRow
-							key={booking.id}
-							booking={booking}
-							onCancel={onCancel}
-							onPay={onPay}
-							onDelete={onDelete}
-						/>
-					))}
-				</div>
-			)}
+			<div className="booking-card-list">
+				{bookings.map((booking) => (
+					<BookingCard
+						key={booking.id}
+						booking={booking}
+						onCancel={onCancel}
+						onPay={onPay}
+						onDelete={onDelete}
+					/>
+				))}
+			</div>
 
 			{totalPages != null && totalPages > 0 && onPageChange && (
 				<div className="pagination-wrapper">

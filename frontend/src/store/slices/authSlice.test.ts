@@ -57,21 +57,6 @@ describe('authSlice', () => {
 		});
 	});
 
-	describe('loginSuccess action', () => {
-		it('should set user and clear error state', () => {
-			const store = createTestStore();
-			const mockUser = { id: 1, email: 'test@test.com', token: 'jwt-token' };
-
-			store.dispatch({ type: 'auth/loginSuccess', payload: mockUser });
-			const state = store.getState().auth;
-
-			expect(state.user).toEqual(mockUser);
-			expect(state.isAuthenticated).toBe(true);
-			expect(state.isError).toBe(false);
-			expect(state.isLoading).toBe(false);
-		});
-	});
-
 	describe('login async thunk reducers', () => {
 		it('login.pending should set isLoading and clear errors', () => {
 			const store = createTestStore();
