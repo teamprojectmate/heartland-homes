@@ -1,9 +1,8 @@
-import type { INestApplication } from '@nestjs/common';
-import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { APP_OPTIONS, configureApp } from '../src/configure-app';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
@@ -87,7 +86,7 @@ const mockPrisma = {
 };
 
 describe('Heartland Homes API (e2e)', () => {
-	let app: INestApplication<App>;
+	let app: NestExpressApplication;
 
 	beforeAll(async () => {
 		const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -97,8 +96,8 @@ describe('Heartland Homes API (e2e)', () => {
 			.useValue(mockPrisma)
 			.compile();
 
-		app = moduleFixture.createNestApplication();
-		app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+		app = moduleFixture.createNestApplication<NestExpressApplication>(APP_OPTIONS);
+		configureApp(app);
 		await app.init();
 	});
 
@@ -213,6 +212,44 @@ describe('Heartland Homes API (e2e)', () => {
 		});
 	});
 
+	// ── Settings shared with production ──
+
+	describe('App settings', () => {
+		it.each([
+			['http://localhost:5173', 'http://localhost:5173'],
+			['https://other-site.example', undefined],
+		])('should answer the origin %s with the allowed origin %s', async (origin, allowed) => {
+			const response = await request(app.getHttpServer())
+				.get('/accommodations/search')
+				.set('Origin', origin);
+
+			expect(response.headers['access-control-allow-origin']).toBe(allowed);
+		});
+
+		it('should send security headers', async () => {
+			const response = await request(app.getHttpServer()).get('/accommodations/search');
+
+			expect(response.headers['x-content-type-options']).toBe('nosniff');
+		});
+
+		it('should count sign-in attempts by the address that the proxy reports', async () => {
+			const remainingAttempts = async (address: string) => {
+				const response = await request(app.getHttpServer())
+					.post('/auth/login')
+					.set('X-Forwarded-For', address)
+					.send({});
+				return Number(response.headers['x-ratelimit-remaining']);
+			};
+
+			const first = await remainingAttempts('203.0.113.1');
+
+			expect(first).toBeGreaterThan(0);
+			// A visitor can forge every address except the last one, which the proxy adds itself
+			expect(await remainingAttempts('198.51.100.7, 203.0.113.1')).toBe(first - 1);
+			expect(await remainingAttempts('203.0.113.2')).toBe(first);
+		});
+	});
+
 	// ── Validation ──
 
 	describe('Input validation', () => {
@@ -228,6 +265,25 @@ describe('Heartland Homes API (e2e)', () => {
 				.expect(400);
 
 			expect(response.body.message).toBeDefined();
+		});
+
+		it('should reject an unknown field in the error format of the API', async () => {
+			const response = await request(app.getHttpServer())
+				.post('/auth/registration')
+				.send({
+					email: 'new@test.com',
+					password: 'password123',
+					firstName: 'Test',
+					lastName: 'User',
+					role: 'MANAGER',
+				})
+				.expect(400);
+
+			expect(response.body).toEqual({
+				statusCode: 400,
+				message: ['property role should not exist'],
+				timestamp: expect.any(String),
+			});
 		});
 
 		it('GET /accommodations/invalid-id should return 400', async () => {

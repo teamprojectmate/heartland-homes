@@ -8,7 +8,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 	constructor(configService: ConfigService) {
 		const connectionString = configService.getOrThrow<string>('DATABASE_URL');
 		const adapter = new PrismaPg({ connectionString });
-		super({ adapter });
+		const isDevelopment = configService.get<string>('NODE_ENV') === 'development';
+		super({ adapter, log: isDevelopment ? ['query', 'warn', 'error'] : ['warn', 'error'] });
 	}
 
 	async onModuleInit() {
