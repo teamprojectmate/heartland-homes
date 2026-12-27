@@ -2,8 +2,13 @@ import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import qs from 'qs';
 
+const API_URL = import.meta.env.VITE_API_URL;
+if (!API_URL) {
+	throw new Error('VITE_API_URL is not set. Copy frontend/.env.example to frontend/.env');
+}
+
 const instance = axios.create({
-	baseURL: import.meta.env.VITE_API_URL,
+	baseURL: API_URL,
 	paramsSerializer: (params) => qs.stringify(params, { arrayFormat: 'repeat', allowDots: true }),
 });
 
@@ -97,7 +102,7 @@ instance.interceptors.response.use(
 		originalRequest._retry = true;
 
 		try {
-			const response = await axios.post(`${import.meta.env.VITE_API_URL}/auth/refresh`, {
+			const response = await axios.post(`${API_URL}/auth/refresh`, {
 				refreshToken,
 			});
 

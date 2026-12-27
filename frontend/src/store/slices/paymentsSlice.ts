@@ -90,11 +90,6 @@ const paymentsSlice = createSlice({
 	name: 'payments',
 	initialState,
 	reducers: {
-		resetPayment: (state) => {
-			state.payment = null;
-			state.createStatus = 'idle';
-			state.error = null;
-		},
 		resetPaymentsList: (state) => {
 			state.payments = [];
 			state.totalPages = 1;
@@ -165,5 +160,5 @@ const paymentsSlice = createSlice({
 	},
 });
 
-export const { resetPayment, resetPaymentsList, clearPaymentsError } = paymentsSlice.actions;
+export const { resetPaymentsList, clearPaymentsError } = paymentsSlice.actions;
 export default paymentsSlice.reducer;

@@ -19,7 +19,7 @@ REST API for the Heartland Homes vacation rental platform. Built with NestJS, Ty
 ## Getting Started
 
 ### Prerequisites
-- Node.js v20+
+- Node.js 22
 - PostgreSQL 15+
 - npm v9+
 

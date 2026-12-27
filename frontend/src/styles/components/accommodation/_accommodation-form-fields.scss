@@ -55,16 +55,6 @@
     }
   }
 
-  .price-range-group {
-    display: flex;
-    flex: 2;
-    gap: 1rem;
-
-    .form-group {
-      flex: 1;
-    }
-  }
-
   .filters-actions {
     display: flex;
     gap: 0.6rem;
@@ -95,10 +85,6 @@
     padding: 1rem;
 
     .filters-row {
-      flex-direction: column;
-    }
-
-    .price-range-group {
       flex-direction: column;
     }
 

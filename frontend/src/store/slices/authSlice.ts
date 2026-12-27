@@ -88,12 +88,6 @@ const authSlice = createSlice({
 			s.isAuthenticated = !!payload;
 			s.isLoading = false;
 		},
-		loginSuccess: (s, { payload }) => {
-			s.user = payload;
-			s.isAuthenticated = true;
-			s.isError = false;
-			s.isLoading = false;
-		},
 	},
 	extraReducers: (builder) => {
 		builder
@@ -138,5 +132,5 @@ const authSlice = createSlice({
 	},
 });
 
-export const { reset, setUser, loginSuccess } = authSlice.actions;
+export const { reset, setUser } = authSlice.actions;
 export default authSlice.reducer;

@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { FaEnvelope, FaHome, FaLock } from 'react-icons/fa';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import GoogleLoginButton from '../../components/GoogleLoginButton';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { login, reset } from '../../store/slices/authSlice';
 import '../../styles/components/_auth.scss';
@@ -93,8 +92,6 @@ const Login = () => {
 						{isLoading ? t('auth.wait') : t('nav.login')}
 					</button>
 				</form>
-
-				<GoogleLoginButton />
 			</div>
 
 			<div className="auth-side login">

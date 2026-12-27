@@ -34,10 +34,8 @@ const enrichBookings = async (bookings: RawBooking[]) =>
 
 type BookingsState = {
 	bookings: Record<string, unknown>[];
-	currentBooking: Record<string, unknown> | null;
 	status: string;
 	error: string | null;
-	paymentStatus: string;
 	page: number;
 	totalPages: number;
 	totalElements: number;
@@ -45,10 +43,8 @@ type BookingsState = {
 
 const initialState: BookingsState = {
 	bookings: [],
-	currentBooking: null,
 	status: 'idle',
 	error: null,
-	paymentStatus: 'idle',
 	page: 0,
 	totalPages: 0,
 	totalElements: 0,
@@ -163,12 +159,6 @@ const bookingsSlice = createSlice({
 	name: 'bookings',
 	initialState,
 	reducers: {
-		clearCurrentBooking: (state) => {
-			state.currentBooking = null;
-		},
-		resetPaymentStatus: (state) => {
-			state.paymentStatus = 'idle';
-		},
 		setPage: (state, action) => {
 			state.page = action.payload;
 		},
@@ -241,6 +231,5 @@ const bookingsSlice = createSlice({
 });
 
 export { changeBookingStatus as updateBookingStatus };
-export const { clearCurrentBooking, resetPaymentStatus, setPage, clearBookingsError } =
-	bookingsSlice.actions;
+export const { setPage, clearBookingsError } = bookingsSlice.actions;
 export default bookingsSlice.reducer;

@@ -53,19 +53,12 @@
 		"menu": "Menu",
 		"mobileMenu": "Mobile menu",
 		"closeMenu": "Close menu",
-		"backToHome": "Back to Home",
-		"loginViaGoogle": "Sign in with Google"
+		"backToHome": "Back to Home"
 	},
 	"notFound": {
 		"title": "404",
 		"message": "Page not found",
 		"goHome": "Go to Home"
-	},
-	"passwordStrength": {
-		"label": "Password strength:",
-		"weak": "Weak",
-		"medium": "Medium",
-		"strong": "Strong"
 	},
 	"pages": {
 		"home": "Home",
@@ -122,8 +115,7 @@
 		"priceFrom": "Price from",
 		"priceTo": "Price to",
 		"apply": "Apply",
-		"reset": "Reset",
-		"pricePlaceholder": "UAH"
+		"reset": "Reset"
 	},
 	"searchForm": {
 		"city": "Where",

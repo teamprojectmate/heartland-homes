@@ -1,0 +1,158 @@
+import '../i18n';
+import { act, render, screen } from '@testing-library/react';
+import { Suspense } from 'react';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import authService from '../api/auth/authService';
+import { setUser } from '../store/slices/authSlice';
+import { store } from '../store/store';
+import AppRoutes from './AppRoutes';
+
+vi.mock('../api/auth/authService', () => ({ default: { getProfile: vi.fn() } }));
+
+type Access = 'everyone' | 'signed in' | 'customer or manager' | 'manager';
+
+// Address, file of the page, browser tab title, who may open it
+const PAGES: [url: string, page: string, title: string, access: Access][] = [
+	['/', 'Home', 'Home', 'everyone'],
+	['/accommodations', 'Accommodations/Accommodations', 'All Accommodations', 'everyone'],
+	['/accommodations/1', 'Accommodations/AccommodationDetails', 'Accommodation Details', 'everyone'],
+	['/faq', 'Info/FAQ', 'FAQ', 'everyone'],
+	['/support', 'Info/Support', 'Contact Us', 'everyone'],
+	['/about', 'Info/About', 'About Us', 'everyone'],
+	['/offers', 'Info/OffersPage', 'Offers & Discounts', 'everyone'],
+	['/popular', 'Info/Popular', 'Popular Destinations', 'everyone'],
+	['/partners', 'Info/Partners', 'Partners', 'everyone'],
+	['/terms', 'Info/Terms', 'Terms of Use', 'everyone'],
+	['/privacy', 'Info/Privacy', 'Privacy Policy', 'everyone'],
+	['/cookies', 'Info/Cookies', 'Cookies', 'everyone'],
+
+	['/my-bookings', 'User/MyBookings', 'My Bookings', 'signed in'],
+	['/my-bookings/1', 'BookingDetails', 'Booking Details', 'signed in'],
+	['/profile', 'User/Profile', 'My Profile', 'signed in'],
+	['/payment/1', 'User/Payment', 'Payment', 'signed in'],
+	['/payments/success', 'User/PaymentSuccess', 'Payment Successful', 'signed in'],
+	['/payment-success', 'User/PaymentSuccess', 'Payment Successful', 'signed in'],
+	['/payments/cancel', 'User/PaymentCancel', 'Payment Cancelled', 'signed in'],
+	['/payment-cancel', 'User/PaymentCancel', 'Payment Cancelled', 'signed in'],
+	['/my-payments', 'User/PaymentsList', 'My Payments', 'signed in'],
+
+	[
+		'/accommodations/new',
+		'Accommodations/CreateAccommodation',
+		'Create Accommodation',
+		'customer or manager',
+	],
+	[
+		'/my-accommodations',
+		'Accommodations/MyAccommodations',
+		'My Accommodations',
+		'customer or manager',
+	],
+	[
+		'/my-accommodations/edit/1',
+		'Accommodations/EditMyAccommodation',
+		'Edit My Accommodation',
+		'customer or manager',
+	],
+
+	// Admin pages leave the tab title as it was
+	['/admin', 'Admin/AdminDashboard', '', 'manager'],
+	['/admin/accommodations', 'Admin/AdminAccommodations', '', 'manager'],
+	['/admin/accommodations/edit/1', 'Admin/AdminEditAccommodation', '', 'manager'],
+	['/admin/bookings', 'Admin/AdminBookings', '', 'manager'],
+	['/admin/bookings/1', 'Admin/AdminBookingDetails', '', 'manager'],
+	['/admin/users', 'Admin/AdminUsers', '', 'manager'],
+	['/admin/payments', 'Admin/AdminPayments', '', 'manager'],
+];
+
+// OTHER is a role the site does not know: it tells "signed in" from "customer or manager"
+const ROLES_WITH_ACCESS: Record<Access, string[]> = {
+	everyone: ['GUEST', 'CUSTOMER', 'MANAGER', 'OTHER'],
+	'signed in': ['CUSTOMER', 'MANAGER', 'OTHER'],
+	'customer or manager': ['CUSTOMER', 'MANAGER'],
+	manager: ['MANAGER'],
+};
+
+const signInAs = (role: string) =>
+	act(() => {
+		store.dispatch(setUser(role === 'GUEST' ? null : { email: 'a@b.co', cleanRole: role }));
+	});
+
+const openPage = (url: string) =>
+	render(
+		<Provider store={store}>
+			<MemoryRouter initialEntries={[url]}>
+				<Suspense fallback={null}>
+					<AppRoutes />
+				</Suspense>
+			</MemoryRouter>
+		</Provider>,
+	);
+
+describe('AppRoutes', () => {
+	beforeEach(() => {
+		sessionStorage.clear();
+		signInAs('GUEST');
+		document.title = '';
+		vi.mocked(authService.getProfile).mockReset();
+	});
+
+	it.each(['/login', '/register'])('%s offers only the email and password form', (url) => {
+		const { container } = openPage(url);
+
+		expect(container.querySelector('input[type="password"]')).toBeInTheDocument();
+		expect(screen.getAllByRole('button')).toHaveLength(1);
+		expect(container).not.toHaveTextContent(/google/i);
+	});
+
+	// A token from the address would sign the visitor into someone else's account
+	it.each(['/login/success', '/auth/success'])('%s ignores a token in the address', async (url) => {
+		openPage(`${url}?token=stolen`);
+
+		expect(await screen.findByText('404')).toBeInTheDocument();
+		expect(sessionStorage.getItem('auth')).toBeNull();
+		expect(authService.getProfile).not.toHaveBeenCalled();
+	});
+
+	it('an unknown address shows the 404 page', async () => {
+		openPage('/no-such-page');
+
+		expect(await screen.findByText('404')).toBeInTheDocument();
+		expect(document.title).toBe('Page Not Found | Heartland Homes');
+	});
+
+	it.each([
+		['/login', 'Sign In'],
+		['/register', 'Sign Up'],
+	])('%s has the tab title "%s"', (url, title) => {
+		openPage(url);
+
+		expect(document.title).toBe(`${title} | Heartland Homes`);
+	});
+
+	describe.each(['GUEST', 'CUSTOMER', 'MANAGER', 'OTHER'])('for %s', (role) => {
+		beforeAll(() => {
+			// The page itself is replaced by its file name: only the routing is under test
+			for (const [, page] of PAGES) {
+				vi.doMock(`../pages/${page}`, () => ({ default: () => <p>{`page ${page}`}</p> }));
+			}
+		});
+
+		it.each(PAGES)('%s: %s', async (url, page, title, access) => {
+			signInAs(role);
+			openPage(url);
+
+			if (ROLES_WITH_ACCESS[access].includes(role)) {
+				expect(await screen.findByText(`page ${page}`)).toBeInTheDocument();
+				expect(document.title).toBe(title && `${title} | Heartland Homes`);
+				return;
+			}
+
+			const refusal = role === 'GUEST' ? 'Sign In' : 'Access denied';
+			expect(await screen.findByText(refusal, { selector: 'h1, h2' })).toBeInTheDocument();
+			expect(screen.queryByText(`page ${page}`)).not.toBeInTheDocument();
+		});
+	});
+});

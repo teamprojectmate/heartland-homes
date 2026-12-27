@@ -53,15 +53,6 @@
     font-size: $font-size-md;
     text-align: left;
 
-    .badge-id {
-      display: inline-block;
-      padding: 0.25rem 0.6rem;
-      font-size: $font-size-sm;
-      color: $white-color;
-      background: $primary-color;
-      border-radius: $radius-md;
-    }
-
     .payment-amount {
       display: flex;
       align-items: center;

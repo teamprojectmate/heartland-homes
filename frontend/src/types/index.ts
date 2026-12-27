@@ -1,12 +1,7 @@
 export type UserRole = 'customer' | 'manager' | 'admin';
 
 export type AccommodationType =
-	| 'HOUSE'
-	| 'APARTMENT'
-	| 'HOTEL'
-	| 'VACATION_HOME'
-	| 'HOSTEL'
-	| 'COTTAGE';
+	'HOUSE' | 'APARTMENT' | 'HOTEL' | 'VACATION_HOME' | 'HOSTEL' | 'COTTAGE';
 
 export type AccommodationStatus = 'REQUIRES_VERIFICATION' | 'PERMITTED' | 'REJECTED';
 

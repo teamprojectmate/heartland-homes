@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.8/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
 	"formatter": {
 		"enabled": true,
 		"indentStyle": "tab",
@@ -67,6 +67,53 @@
 		"globals": ["jest", "describe", "it", "expect", "beforeEach", "afterEach", "beforeAll", "afterAll"]
 	},
 	"files": {
-		"includes": ["src/**", "test/**", "!src/generated/**"]
-	}
+		"includes": ["src/**", "test/**", "prisma/**", "!src/generated/**"]
+	},
+	"overrides": [
+		{
+			"includes": [
+				"**",
+				"!**/*.test.*",
+				"!**/*.spec.*",
+				"!**/e2e/**",
+				"!**/tests/**",
+				"!**/test/**"
+			],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noExcessiveCognitiveComplexity": "error",
+						"noExcessiveLinesPerFunction": {
+							"level": "error",
+							"options": {
+								"maxLines": 80,
+								"skipBlankLines": true
+							}
+						}
+					},
+					"style": {
+						"noExcessiveLinesPerFile": {
+							"level": "error",
+							"options": {
+								"maxLines": 500,
+								"skipBlankLines": true
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/bookings/bookings.service.ts"
+			],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noExcessiveCognitiveComplexity": "off"
+					}
+				}
+			}
+		}
+	]
 }

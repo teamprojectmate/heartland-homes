@@ -1,24 +1,4 @@
 @use '../../abstract/variables' as *;
-@use '../../abstract/mixins' as *;
-
-.booking-actions {
-  display: flex;
-  flex-grow: 1;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-  margin-top: auto;
-
-  .btn {
-    flex: 1 1 auto;
-    min-width: 120px;
-    font-size: $font-size-sm;
-    text-align: center;
-
-    @include media(md) {
-      font-size: $font-size-base;
-    }
-  }
-}
 
 .pagination-wrapper {
   display: flex;

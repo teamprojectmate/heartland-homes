@@ -4,17 +4,20 @@
   "description": "",
   "author": "",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "build": "nest build",
     "start": "nest start",
     "dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "biome check --diagnostic-level=error src/",
-    "biome:check": "biome check --diagnostic-level=error src/",
-    "biome:fix": "biome check --write src/",
-    "format": "biome format --write src/",
+    "lint": "biome check --diagnostic-level=error src/ prisma/ test/",
+    "biome:check": "biome check --diagnostic-level=error src/ prisma/ test/",
+    "biome:fix": "biome check --write src/ prisma/ test/",
+    "format": "biome format --write src/ prisma/ test/",
     "type-check": "tsc --noEmit",
     "check": "npm run type-check && npm run biome:check",
     "test": "jest --passWithNoTests",
@@ -25,25 +28,22 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio"
   },
-  "prisma": {
-    "seed": "ts-node prisma/seed.ts"
-  },
   "lint-staged": {
-    "src/**/*.ts": [
+    "{src,prisma,test}/**/*.ts": [
       "biome check --write"
     ]
   },
   "dependencies": {
-    "@nestjs/common": "^11.0.1",
+    "@nestjs/common": "^11.2.15",
     "@nestjs/config": "^4.0.3",
-    "@nestjs/core": "^11.0.1",
+    "@nestjs/core": "^11.2.15",
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/passport": "^11.0.5",
-    "@nestjs/platform-express": "^11.0.1",
-    "@nestjs/swagger": "^11.2.6",
+    "@nestjs/platform-express": "^11.2.15",
+    "@nestjs/swagger": "^11.4.8",
     "@nestjs/throttler": "^6.5.0",
-    "@prisma/adapter-pg": "^7.5.0",
-    "@prisma/client": "^7.5.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.4",
@@ -57,10 +57,10 @@
     "stripe": "^20.4.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.8",
-    "@nestjs/cli": "^11.0.0",
-    "@nestjs/schematics": "^11.0.0",
-    "@nestjs/testing": "^11.0.1",
+    "@biomejs/biome": "^2.6.12",
+    "@nestjs/cli": "^11.0.24",
+    "@nestjs/schematics": "^11.1.0",
+    "@nestjs/testing": "^11.2.15",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
@@ -70,14 +70,15 @@
     "@types/supertest": "^6.0.2",
     "jest": "^30.0.0",
     "lint-staged": "^16.4.0",
-    "prisma": "^7.5.0",
-    "source-map-support": "^0.5.21",
+    "prisma": "^7.10.1",
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.5",
-    "ts-loader": "^9.5.2",
     "ts-node": "^10.9.2",
-    "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.24.7"
   },
   "jest": {
     "moduleFileExtensions": [

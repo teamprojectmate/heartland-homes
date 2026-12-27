@@ -53,19 +53,12 @@
 		"menu": "Меню",
 		"mobileMenu": "Мобільне меню",
 		"closeMenu": "Закрити меню",
-		"backToHome": "На головну",
-		"loginViaGoogle": "Увійти через Google"
+		"backToHome": "На головну"
 	},
 	"notFound": {
 		"title": "404",
 		"message": "Сторінку не знайдено",
 		"goHome": "На головну"
-	},
-	"passwordStrength": {
-		"label": "Надійність пароля:",
-		"weak": "Слабкий",
-		"medium": "Середній",
-		"strong": "Сильний"
 	},
 	"pages": {
 		"home": "Головна",
@@ -122,8 +115,7 @@
 		"priceFrom": "Ціна від",
 		"priceTo": "Ціна до",
 		"apply": "Застосувати",
-		"reset": "Скинути",
-		"pricePlaceholder": "грн"
+		"reset": "Скинути"
 	},
 	"searchForm": {
 		"city": "Куди",

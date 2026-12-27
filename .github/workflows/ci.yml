@@ -31,5 +31,8 @@ jobs:
       - name: Biome lint
         run: npx biome check src/
 
+      - name: Tests
+        run: npx vitest run
+
       - name: Build
         run: npm run build

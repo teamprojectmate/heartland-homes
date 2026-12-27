@@ -166,25 +166,11 @@ describe('bookingsSlice', () => {
 	});
 
 	describe('reducers', () => {
-		it('clearCurrentBooking should clear current booking', () => {
-			const store = createTestStore();
-			store.dispatch({ type: 'bookings/clearCurrentBooking' });
-
-			expect(store.getState().bookings.currentBooking).toBeNull();
-		});
-
 		it('setPage should update page number', () => {
 			const store = createTestStore();
 			store.dispatch({ type: 'bookings/setPage', payload: 2 });
 
 			expect(store.getState().bookings.page).toBe(2);
-		});
-
-		it('resetPaymentStatus should reset to idle', () => {
-			const store = createTestStore();
-			store.dispatch({ type: 'bookings/resetPaymentStatus' });
-
-			expect(store.getState().bookings.paymentStatus).toBe('idle');
 		});
 	});
 

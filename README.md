@@ -74,7 +74,7 @@ Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 ## Tech Stack
 
-**Frontend:** React 19, TypeScript (strict), Vite, Redux Toolkit, React Hook Form + Zod, SCSS, i18next (EN/UA), Leaflet maps, Stripe.js
+**Frontend:** React 19, TypeScript (strict), Vite, Redux Toolkit, React Hook Form + Zod, SCSS, i18next (EN/UA), Leaflet maps
 
 **Backend (NestJS):** NestJS 11, TypeScript, Prisma v7, PostgreSQL, JWT + RBAC, Stripe Checkout + Webhooks, Helmet, ThrottlerGuard
 
@@ -93,7 +93,6 @@ Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 - Interactive map with markers (Leaflet + OpenStreetMap)
 - Booking with automatic price calculation (nights x daily rate)
 - Stripe Checkout payments
-- Google OAuth login
 - Booking management (view, cancel)
 - Payment history
 
@@ -127,7 +126,7 @@ heartland-homes/
 │   └── ...
 ├── backend-nest/          # NestJS 11 + Prisma + PostgreSQL
 │   ├── src/
-│   │   ├── auth/              # JWT + Google OAuth + Refresh tokens
+│   │   ├── auth/              # JWT + Refresh tokens
 │   │   ├── users/             # User CRUD + roles
 │   │   ├── accommodations/    # CRUD + search + status
 │   │   ├── bookings/          # CRUD + overlap check
@@ -141,7 +140,7 @@ heartland-homes/
 ## Getting Started
 
 ### Prerequisites
-- Node.js 22+, PostgreSQL 15+, Stripe account (test mode)
+- Node.js 22, PostgreSQL 15+, Stripe account (test mode)
 - Java 17+ (for Spring Boot backend)
 
 ### Quick Start (NestJS)

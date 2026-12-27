@@ -72,17 +72,6 @@ export const removeAccommodation = createAsyncThunk(
 	},
 );
 
-export const createAccommodationAsync = createAsyncThunk(
-	'accommodations/create',
-	async (formData: Record<string, unknown>, { rejectWithValue }) => {
-		try {
-			return await accommodationService.createAccommodation(formData);
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to create accommodation'));
-		}
-	},
-);
-
 export const updateAccommodationStatusAsync = createAsyncThunk(
 	'accommodations/updateStatus',
 	async ({ id, status }: { id: number; status: string }, { rejectWithValue }) => {
@@ -206,20 +195,6 @@ const accommodationsSlice = createSlice({
 			})
 			.addCase(removeAccommodation.fulfilled, (s, { payload }) => {
 				s.items = s.items.filter((acc) => acc.id !== payload);
-			})
-
-			// Create
-			.addCase(createAccommodationAsync.pending, (s) => {
-				s.loading = true;
-				s.error = null;
-			})
-			.addCase(createAccommodationAsync.fulfilled, (s) => {
-				s.loading = false;
-				s.error = null;
-			})
-			.addCase(createAccommodationAsync.rejected, (s, { payload }) => {
-				s.loading = false;
-				s.error = (payload as string) ?? null;
 			})
 
 			// Admin update status

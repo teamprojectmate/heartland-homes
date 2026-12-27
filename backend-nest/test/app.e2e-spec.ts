@@ -116,9 +116,7 @@ describe('Heartland Homes API (e2e)', () => {
 
 	describe('GET /accommodations/search', () => {
 		it('should return paginated accommodations', async () => {
-			const response = await request(app.getHttpServer())
-				.get('/accommodations/search')
-				.expect(200);
+			const response = await request(app.getHttpServer()).get('/accommodations/search').expect(200);
 
 			expect(response.body).toHaveProperty('content');
 			expect(response.body).toHaveProperty('totalPages');
@@ -126,9 +124,7 @@ describe('Heartland Homes API (e2e)', () => {
 		});
 
 		it('should filter by city', async () => {
-			await request(app.getHttpServer())
-				.get('/accommodations/search?city=Kyiv')
-				.expect(200);
+			await request(app.getHttpServer()).get('/accommodations/search?city=Kyiv').expect(200);
 
 			expect(mockPrisma.accommodation.findMany).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -143,18 +139,14 @@ describe('Heartland Homes API (e2e)', () => {
 	describe('GET /accommodations/:id', () => {
 		it('should return accommodation by id', async () => {
 			mockPrisma.accommodation.findUnique.mockResolvedValue(mockAccommodation);
-			const response = await request(app.getHttpServer())
-				.get('/accommodations/1')
-				.expect(200);
+			const response = await request(app.getHttpServer()).get('/accommodations/1').expect(200);
 
 			expect(response.body.name).toBe('Test Hotel');
 		});
 
 		it('should return 404 for non-existent accommodation', async () => {
 			mockPrisma.accommodation.findUnique.mockResolvedValue(null);
-			await request(app.getHttpServer())
-				.get('/accommodations/99999')
-				.expect(404);
+			await request(app.getHttpServer()).get('/accommodations/99999').expect(404);
 		});
 	});
 
@@ -192,9 +184,7 @@ describe('Heartland Homes API (e2e)', () => {
 		});
 
 		it('should return 400 or 401 for missing fields', async () => {
-			const response = await request(app.getHttpServer())
-				.post('/auth/login')
-				.send({});
+			const response = await request(app.getHttpServer()).post('/auth/login').send({});
 
 			expect([400, 401]).toContain(response.status);
 		});
@@ -204,9 +194,7 @@ describe('Heartland Homes API (e2e)', () => {
 
 	describe('Protected endpoints without token', () => {
 		it('GET /bookings should return 401', async () => {
-			await request(app.getHttpServer())
-				.get('/bookings')
-				.expect(401);
+			await request(app.getHttpServer()).get('/bookings').expect(401);
 		});
 
 		it('POST /bookings should return 401', async () => {
@@ -217,15 +205,11 @@ describe('Heartland Homes API (e2e)', () => {
 		});
 
 		it('GET /bookings/my should return 401', async () => {
-			await request(app.getHttpServer())
-				.get('/bookings/my')
-				.expect(401);
+			await request(app.getHttpServer()).get('/bookings/my').expect(401);
 		});
 
 		it('GET /users/me should return 401', async () => {
-			await request(app.getHttpServer())
-				.get('/users/me')
-				.expect(401);
+			await request(app.getHttpServer()).get('/users/me').expect(401);
 		});
 	});
 
@@ -247,9 +231,7 @@ describe('Heartland Homes API (e2e)', () => {
 		});
 
 		it('GET /accommodations/invalid-id should return 400', async () => {
-			await request(app.getHttpServer())
-				.get('/accommodations/abc')
-				.expect(400);
+			await request(app.getHttpServer()).get('/accommodations/abc').expect(400);
 		});
 	});
 });
