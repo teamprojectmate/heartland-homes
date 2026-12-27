@@ -1,152 +1,67 @@
-import type { INestApplication } from '@nestjs/common';
-import { ValidationPipe } from '@nestjs/common';
-import { Test, type TestingModule } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { User } from '@prisma/client';
 import request from 'supertest';
-import type { App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { clearDatabase, createAccommodation, createUser, startTestApp } from './test-app';
 
-/**
- * E2E tests for Heartland Homes API.
- *
- * These tests use a mocked PrismaService to test the full HTTP pipeline:
- * request → routing → guards → pipes → controller → service → response
- *
- * No real database is required.
- */
-
-const mockAccommodation = {
-	id: 1,
-	name: 'Test Hotel',
-	nameUk: 'Тестовий Готель',
-	type: 'HOTEL',
-	status: 'PERMITTED',
-	city: 'Kyiv',
-	location: 'Test St, 1',
-	locationUk: 'вул. Тестова, 1',
-	latitude: 50.45,
-	longitude: 30.52,
-	size: '40m²',
-	bedrooms: 1,
-	dailyRate: 200,
-	amenities: ['WiFi'],
-	image: null,
-	userId: 1,
-	createdAt: new Date(),
-	updatedAt: new Date(),
-	user: { id: 1, firstName: 'Admin', lastName: 'User' },
-};
-
-const mockUser = {
-	id: 1,
+const REGISTRATION = {
 	email: 'test@test.com',
-	password: '$2b$10$hashedpassword',
+	password: 'password123',
 	firstName: 'Test',
 	lastName: 'User',
-	role: 'CUSTOMER',
-	createdAt: new Date(),
-	updatedAt: new Date(),
-};
-
-const mockPrisma = {
-	accommodation: {
-		findUnique: jest.fn(),
-		findMany: jest.fn().mockResolvedValue([mockAccommodation]),
-		count: jest.fn().mockResolvedValue(1),
-		create: jest.fn(),
-		update: jest.fn(),
-		delete: jest.fn(),
-		findFirst: jest.fn(),
-	},
-	booking: {
-		findUnique: jest.fn(),
-		findMany: jest.fn().mockResolvedValue([]),
-		count: jest.fn().mockResolvedValue(0),
-		create: jest.fn(),
-		update: jest.fn(),
-		delete: jest.fn(),
-		findFirst: jest.fn(),
-	},
-	user: {
-		findUnique: jest.fn(),
-		findMany: jest.fn().mockResolvedValue([]),
-		create: jest.fn(),
-		update: jest.fn(),
-		delete: jest.fn(),
-		count: jest.fn().mockResolvedValue(0),
-	},
-	payment: {
-		findUnique: jest.fn(),
-		findMany: jest.fn().mockResolvedValue([]),
-		count: jest.fn().mockResolvedValue(0),
-		create: jest.fn(),
-		update: jest.fn(),
-	},
-	$connect: jest.fn(),
-	$disconnect: jest.fn(),
 };
 
 describe('Heartland Homes API (e2e)', () => {
-	let app: INestApplication<App>;
+	let app: NestExpressApplication;
+	let manager: User;
 
 	beforeAll(async () => {
-		const moduleFixture: TestingModule = await Test.createTestingModule({
-			imports: [AppModule],
-		})
-			.overrideProvider(PrismaService)
-			.useValue(mockPrisma)
-			.compile();
-
-		app = moduleFixture.createNestApplication();
-		app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-		await app.init();
+		app = await startTestApp();
 	});
 
 	afterAll(async () => {
 		await app.close();
 	});
 
-	beforeEach(() => {
-		jest.clearAllMocks();
-		mockPrisma.accommodation.findMany.mockResolvedValue([mockAccommodation]);
-		mockPrisma.accommodation.count.mockResolvedValue(1);
+	beforeEach(async () => {
+		await clearDatabase(app);
+		manager = await createUser(app, 'manager@test.com', 'MANAGER');
 	});
 
 	// ── Public endpoints ──
 
 	describe('GET /accommodations/search', () => {
 		it('should return paginated accommodations', async () => {
+			await createAccommodation(app, manager.id);
 			const response = await request(app.getHttpServer()).get('/accommodations/search').expect(200);
 
-			expect(response.body).toHaveProperty('content');
-			expect(response.body).toHaveProperty('totalPages');
-			expect(response.body).toHaveProperty('totalElements');
+			expect(response.body).toMatchObject({
+				content: [{ name: 'Test Hotel' }],
+				totalPages: 1,
+				totalElements: 1,
+			});
 		});
 
 		it('should filter by city', async () => {
-			await request(app.getHttpServer()).get('/accommodations/search?city=Kyiv').expect(200);
+			await createAccommodation(app, manager.id, { city: 'Kyiv' });
+			await createAccommodation(app, manager.id, { city: 'Lviv' });
+			const response = await request(app.getHttpServer())
+				.get('/accommodations/search?city=Lviv')
+				.expect(200);
 
-			expect(mockPrisma.accommodation.findMany).toHaveBeenCalledWith(
-				expect.objectContaining({
-					where: expect.objectContaining({
-						city: expect.objectContaining({ contains: 'Kyiv' }),
-					}),
-				}),
-			);
+			expect(response.body).toMatchObject({ content: [{ city: 'Lviv' }], totalElements: 1 });
 		});
 	});
 
 	describe('GET /accommodations/:id', () => {
 		it('should return accommodation by id', async () => {
-			mockPrisma.accommodation.findUnique.mockResolvedValue(mockAccommodation);
-			const response = await request(app.getHttpServer()).get('/accommodations/1').expect(200);
+			const { id } = await createAccommodation(app, manager.id);
+			const response = await request(app.getHttpServer()).get(`/accommodations/${id}`).expect(200);
 
 			expect(response.body.name).toBe('Test Hotel');
 		});
 
 		it('should return 404 for non-existent accommodation', async () => {
-			mockPrisma.accommodation.findUnique.mockResolvedValue(null);
-			await request(app.getHttpServer()).get('/accommodations/99999').expect(404);
+			await request(app.getHttpServer()).get('/accommodations/99999999').expect(404);
 		});
 	});
 
@@ -161,32 +76,27 @@ describe('Heartland Homes API (e2e)', () => {
 		});
 
 		it('should return 409 for duplicate email', async () => {
-			mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-			await request(app.getHttpServer())
-				.post('/auth/registration')
-				.send({
-					email: 'test@test.com',
-					password: 'password123',
-					firstName: 'Test',
-					lastName: 'User',
-				})
-				.expect(409);
+			const register = () =>
+				request(app.getHttpServer()).post('/auth/registration').send(REGISTRATION);
+
+			await register().expect(201);
+			await register().expect(409);
 		});
 	});
 
 	describe('POST /auth/login', () => {
 		it('should return 401 for wrong credentials', async () => {
-			mockPrisma.user.findUnique.mockResolvedValue(null);
-			await request(app.getHttpServer())
-				.post('/auth/login')
-				.send({ email: 'wrong@test.com', password: 'wrong' })
-				.expect(401);
+			const login = (email: string, password: string) =>
+				request(app.getHttpServer()).post('/auth/login').send({ email, password });
+			await request(app.getHttpServer()).post('/auth/registration').send(REGISTRATION).expect(201);
+
+			await login(REGISTRATION.email, REGISTRATION.password).expect(201);
+			await login(REGISTRATION.email, 'wrong').expect(401);
+			await login('wrong@test.com', REGISTRATION.password).expect(401);
 		});
 
-		it('should return 400 or 401 for missing fields', async () => {
-			const response = await request(app.getHttpServer()).post('/auth/login').send({});
-
-			expect([400, 401]).toContain(response.status);
+		it('should return 400 for missing fields', async () => {
+			await request(app.getHttpServer()).post('/auth/login').send({}).expect(400);
 		});
 	});
 
@@ -213,6 +123,44 @@ describe('Heartland Homes API (e2e)', () => {
 		});
 	});
 
+	// ── Settings shared with production ──
+
+	describe('App settings', () => {
+		it.each([
+			['http://localhost:5173', 'http://localhost:5173'],
+			['https://other-site.example', undefined],
+		])('should answer the origin %s with the allowed origin %s', async (origin, allowed) => {
+			const response = await request(app.getHttpServer())
+				.get('/accommodations/search')
+				.set('Origin', origin);
+
+			expect(response.headers['access-control-allow-origin']).toBe(allowed);
+		});
+
+		it('should send security headers', async () => {
+			const response = await request(app.getHttpServer()).get('/accommodations/search');
+
+			expect(response.headers['x-content-type-options']).toBe('nosniff');
+		});
+
+		it('should count sign-in attempts by the address that the proxy reports', async () => {
+			const remainingAttempts = async (address: string) => {
+				const response = await request(app.getHttpServer())
+					.post('/auth/login')
+					.set('X-Forwarded-For', address)
+					.send({});
+				return Number(response.headers['x-ratelimit-remaining']);
+			};
+
+			const first = await remainingAttempts('203.0.113.1');
+
+			expect(first).toBeGreaterThan(0);
+			// A visitor can forge every address except the last one, which the proxy adds itself
+			expect(await remainingAttempts('198.51.100.7, 203.0.113.1')).toBe(first - 1);
+			expect(await remainingAttempts('203.0.113.2')).toBe(first);
+		});
+	});
+
 	// ── Validation ──
 
 	describe('Input validation', () => {
@@ -228,6 +176,25 @@ describe('Heartland Homes API (e2e)', () => {
 				.expect(400);
 
 			expect(response.body.message).toBeDefined();
+		});
+
+		it('should reject an unknown field in the error format of the API', async () => {
+			const response = await request(app.getHttpServer())
+				.post('/auth/registration')
+				.send({
+					email: 'new@test.com',
+					password: 'password123',
+					firstName: 'Test',
+					lastName: 'User',
+					role: 'MANAGER',
+				})
+				.expect(400);
+
+			expect(response.body).toEqual({
+				statusCode: 400,
+				message: ['property role should not exist'],
+				timestamp: expect.any(String),
+			});
 		});
 
 		it('GET /accommodations/invalid-id should return 400', async () => {

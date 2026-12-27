@@ -16,6 +16,24 @@ services:
       timeout: 5s
       retries: 5
 
+  # Only for the back end tests: docker compose up -d --wait db-test
+  db-test:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: heartland
+      POSTGRES_PASSWORD: heartland123
+      POSTGRES_DB: heartland_test
+    ports:
+      - "127.0.0.1:5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U heartland -d heartland_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
   backend:
     build:
       context: ./backend-nest
@@ -39,7 +57,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "5173:8080"
     depends_on:
       - backend
 

@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { describe, expect, it } from 'vitest';
 import { localized, mapAmenity, mapCity, mapStatus, mapType } from './index';
 
 const mockT = ((key: string) => key) as TFunction;

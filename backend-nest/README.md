@@ -14,7 +14,7 @@ REST API for the Heartland Homes vacation rental platform. Built with NestJS, Ty
 | Docs | Swagger (auto-generated) |
 | Security | Helmet, CORS, ThrottlerGuard, bcrypt |
 | Linter | Biome (strict config) |
-| Tests | Jest (unit + e2e) |
+| Tests | Jest (unit tests, and API tests on a real PostgreSQL database) |
 
 ## Getting Started
 
@@ -47,7 +47,7 @@ Swagger: http://localhost:3000/api/docs
 | `npm run biome:check` | Lint check |
 | `npm run check` | type-check + biome:check |
 | `npm run test` | Run unit tests |
-| `npm run test:e2e` | Run E2E tests |
+| `npm run test:e2e` | Run API tests; first start their database: `docker compose up -d --wait db-test` |
 | `npm run test:cov` | Test coverage |
 
 ## Project Structure

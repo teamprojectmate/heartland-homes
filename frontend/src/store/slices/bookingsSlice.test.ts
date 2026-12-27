@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { describe, expect, it } from 'vitest';
 import bookingsReducer from './bookingsSlice';
 
 const createTestStore = () =>
