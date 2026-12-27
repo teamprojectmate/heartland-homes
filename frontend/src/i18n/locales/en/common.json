@@ -53,8 +53,7 @@
 		"menu": "Menu",
 		"mobileMenu": "Mobile menu",
 		"closeMenu": "Close menu",
-		"backToHome": "Back to Home",
-		"loginViaGoogle": "Sign in with Google"
+		"backToHome": "Back to Home"
 	},
 	"notFound": {
 		"title": "404",

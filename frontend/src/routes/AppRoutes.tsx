@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Route, Routes } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import Login from '../pages/Auth/Login';
-import LoginSuccess from '../pages/Auth/LoginSuccess';
 import ProtectedRoute from '../pages/Auth/ProtectedRoute';
 import Register from '../pages/Auth/Register';
 
@@ -93,8 +92,6 @@ const AppRoutes = () => {
 					</PageWrapper>
 				}
 			/>
-			<Route path="/auth/success" element={<LoginSuccess />} />
-			<Route path="/login/success" element={<LoginSuccess />} />
 			<Route
 				path="/register"
 				element={

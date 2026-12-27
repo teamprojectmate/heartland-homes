@@ -53,8 +53,7 @@
 		"menu": "Меню",
 		"mobileMenu": "Мобільне меню",
 		"closeMenu": "Закрити меню",
-		"backToHome": "На головну",
-		"loginViaGoogle": "Увійти через Google"
+		"backToHome": "На головну"
 	},
 	"notFound": {
 		"title": "404",
