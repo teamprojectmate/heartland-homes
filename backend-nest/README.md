@@ -70,6 +70,8 @@ src/
 
 See `.env.example` for required variables.
 
+`DATABASE_URL_UNPOOLED` is optional: the direct database address, needed when `DATABASE_URL` goes through a connection pooler. When it is set, every Prisma command (migrate, reset, studio) uses it. The app and the seed always use `DATABASE_URL`.
+
 ## License
 
 MIT

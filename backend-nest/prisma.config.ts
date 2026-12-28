@@ -10,6 +10,9 @@ export default defineConfig({
     seed: "npx ts-node prisma/seed.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations take a lock. Behind a connection pooler it can outlive the run and stop the next one,
+    // so they need the direct address.
+    // An empty value counts as missing.
+    url: process.env["DATABASE_URL_UNPOOLED"] || process.env["DATABASE_URL"],
   },
 });
