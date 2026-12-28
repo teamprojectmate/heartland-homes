@@ -13,11 +13,6 @@
   box-shadow: $box-shadow-sm;
   transition: all 0.2s ease;
 
-  &:focus {
-    outline: none;
-    box-shadow: $box-shadow-focus;
-  }
-
   // автоматично генеруємо стилі
   @each $status, $colors in $badge-status-colors {
     &.#{$status} {

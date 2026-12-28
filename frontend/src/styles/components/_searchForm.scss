@@ -8,17 +8,15 @@
   max-width: 920px;
   padding: 0.5rem;
   margin: 0 auto;
-  background: rgb(255 255 255 / 95%);
-  border: 1px solid rgb(255 255 255 / 60%);
+  background: var(--bg-surface);
+  border: 1px solid var(--field-border);
   border-radius: 60px;
   box-shadow:
     0 8px 32px rgb(0 0 0 / 12%),
     0 2px 8px rgb(0 0 0 / 6%);
 
-  @supports (backdrop-filter: blur(16px)) {
-    background: rgb(255 255 255 / 88%);
-    backdrop-filter: saturate(180%) blur(16px);
-  }
+  // The form is a light card on the dark banner
+  --focus-ring: var(--focus-on-page);
 
   .search-input-group {
     position: relative;
@@ -46,8 +44,9 @@
     }
 
     &:focus-within {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
       background: rgb(0 0 0 / 5%);
-      box-shadow: inset 0 0 0 2px var(--color-primary);
     }
 
     label {
@@ -101,6 +100,11 @@
       cursor: pointer;
       background: transparent;
       border: none;
+
+      // The frame is drawn around the whole field
+      &:focus-visible {
+        outline: none;
+      }
 
       .placeholder-value {
         font-weight: 400;
@@ -165,8 +169,8 @@
 
         &.active {
           font-weight: 600;
-          color: #0f766e;
-          background: #f0fdfa;
+          color: var(--color-primary);
+          background: var(--bg-surface-hover);
         }
 
         .type-icon {
@@ -188,13 +192,12 @@
     margin-left: 0.25rem;
     font-size: 1rem;
     font-weight: 700;
-    color: #fff;
     letter-spacing: 0.01em;
     border-radius: 50px;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
-      box-shadow: 0 4px 16px rgb(15 118 110 / 35%);
+      box-shadow: var(--shadow-md);
       transform: scale(1.04);
     }
 
@@ -217,13 +220,6 @@
 }
 
 [data-theme='dark'] .search-form-container {
-  background: rgb(30 41 59 / 90%);
-  border-color: rgb(255 255 255 / 8%);
-
-  @supports (backdrop-filter: blur(16px)) {
-    background: rgb(30 41 59 / 80%);
-  }
-
   .search-input-group {
     &:not(:last-of-type)::after {
       background: rgb(255 255 255 / 12%);
@@ -270,11 +266,6 @@
 
         &:hover {
           background: #334155;
-        }
-
-        &.active {
-          color: #14b8a6;
-          background: rgb(20 184 166 / 12%);
         }
       }
     }

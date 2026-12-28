@@ -37,7 +37,7 @@ ul {
   color: var(--text-heading);
   text-decoration: none;
 
-  @include underline($primary-color, 3px, 99px, 8px);
+  @include underline(var(--color-primary), 3px, 99px, 8px);
 
   &:hover {
     color: var(--color-primary);

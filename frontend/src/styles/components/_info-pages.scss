@@ -15,8 +15,8 @@
       width: 42px;
       height: 42px;
       padding: 10px;
-      color: $white-color;
-      background: $primary-color;
+      color: var(--text-on-primary);
+      background: var(--color-primary);
       border-radius: 50%;
       box-shadow: var(--shadow-card);
     }
@@ -201,9 +201,8 @@
     font-size: 1rem;
     color: var(--text-primary);
     resize: vertical;
-    outline: none;
     background: var(--bg-surface);
-    border: 1px solid var(--card-border);
+    border: 1px solid var(--field-border);
     border-radius: $radius;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
@@ -213,7 +212,6 @@
 
     &:focus {
       border-color: var(--color-primary);
-      box-shadow: 0 0 0 3px rgb(15 118 110 / 12%);
     }
   }
 }
@@ -230,14 +228,9 @@
   gap: 1rem;
   align-items: center;
   padding: 1.5rem;
-  color: #0f766e;
-  background: #f0fdfa;
+  color: var(--tone-success-text);
+  background: var(--tone-success-bg);
   border-radius: $radius-lg;
-
-  [data-theme='dark'] & {
-    color: #14b8a6;
-    background: rgb(20 184 166 / 10%);
-  }
 }
 
 /* Lead text */

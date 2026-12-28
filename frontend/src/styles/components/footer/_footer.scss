@@ -1,11 +1,12 @@
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
-@use 'sass:color';
 
 .footer {
   padding: $spacer-xl $spacer-lg $spacer-lg;
-  color: $white-color;
-  background-color: $primary-600;
+  color: var(--dark-panel-text);
+  background-color: var(--dark-panel-bg);
+
+  --focus-ring: var(--focus-on-dark);
 
   &__inner {
     display: flex;
@@ -18,12 +19,13 @@
   //  блок для пропозиції (auth-only)
   &__property {
     padding: $spacer-lg;
-    color: var(--footer-property-color);
+    color: var(--text-primary);
     text-align: center;
-    background-color: var(--footer-property-bg);
+    background-color: var(--bg-surface);
     border-radius: $radius-lg;
     box-shadow: var(--shadow-sm);
-    backdrop-filter: saturate(180%) blur(10px);
+
+    --focus-ring: var(--focus-on-page);
 
     &__title {
       margin-bottom: $spacer-sm;
@@ -88,12 +90,13 @@
 
     &__link {
       font-size: $font-size-sm;
-      color: $white-color;
+      color: var(--dark-panel-text);
       text-decoration: none;
       transition: color 0.2s ease;
 
       &:hover {
-        color: color.adjust($primary-color, $lightness: 15%);
+        color: var(--dark-panel-accent);
+        text-decoration: underline;
       }
     }
   }
@@ -115,7 +118,7 @@
       display: flex;
       gap: $spacer-sm;
       align-items: center;
-      color: $white-color;
+      color: var(--dark-panel-text);
       text-decoration: none;
       transition: color 0.2s ease;
 
@@ -124,7 +127,8 @@
       }
 
       &:hover {
-        color: color.adjust($primary-color, $lightness: 15%);
+        color: var(--dark-panel-accent);
+        text-decoration: underline;
       }
     }
   }
@@ -141,14 +145,14 @@
       justify-content: center;
       width: 36px;
       height: 36px;
-      color: $white-color;
-      background: rgba($white-color, 0.1);
+      color: var(--dark-panel-text);
+      background: var(--dark-panel-hover);
       border-radius: 50%;
       transition: all 0.3s ease;
 
       &:hover {
-        color: $primary-600;
-        background: $white-color;
+        color: var(--dark-panel-bg);
+        background: var(--dark-panel-accent);
       }
 
       svg {
@@ -162,11 +166,11 @@
   &__copyright {
     padding-top: $spacer-md;
     text-align: center;
-    border-top: 1px solid rgba($white-color, 0.2);
+    border-top: 1px solid var(--dark-panel-border);
 
     &__text {
       font-size: $font-size-sm;
-      color: rgba($white-color, 0.7);
+      color: var(--dark-panel-muted);
     }
   }
 }

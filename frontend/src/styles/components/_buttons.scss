@@ -1,6 +1,5 @@
 @use '../abstract/variables' as *;
 @use '../abstract/mixins' as *;
-@use 'sass:color';
 @use 'sass:map';
 
 // core
@@ -141,35 +140,5 @@
 @media (max-width: $breakpoint-xs) {
   .btn {
     box-shadow: 0 4px 10px rgb(16 24 40 / 10%);
-  }
-}
-
-// Dark-mode overrides for button variants that use static SCSS colors
-.btn-secondary {
-  color: var(--btn-secondary-fg);
-  background: var(--btn-secondary-bg);
-  border-color: var(--btn-secondary-bd);
-
-  &:hover {
-    background: var(--btn-secondary-hover);
-  }
-}
-
-.btn-outline {
-  color: var(--btn-outline-fg);
-  border-color: var(--btn-outline-bd);
-
-  &:hover {
-    background: var(--btn-outline-hover);
-  }
-}
-
-.btn-chip {
-  color: var(--btn-chip-fg);
-  background: var(--btn-chip-bg);
-  border-color: var(--btn-chip-bd);
-
-  &:hover {
-    background: var(--btn-chip-hover);
   }
 }

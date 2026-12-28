@@ -97,7 +97,7 @@
 
 // Link underline indicator
 
-@mixin underline($color: $primary-color, $thickness: 3px, $radius: 99px, $offset: 10px) {
+@mixin underline($color: var(--color-primary), $thickness: 3px, $radius: 99px, $offset: 10px) {
   position: relative;
 
   &::after {

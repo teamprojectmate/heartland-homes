@@ -9,10 +9,6 @@
   border-radius: $radius-lg;
   box-shadow: var(--shadow-card);
 
-  @supports (backdrop-filter: blur(10px)) {
-    backdrop-filter: saturate(160%) blur(10px);
-  }
-
   .filters-row {
     display: flex;
     flex-wrap: wrap;
@@ -39,14 +35,12 @@
       font-size: $font-size-sm;
       color: var(--text-primary);
       background: var(--bg-input);
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--field-border);
       border-radius: $radius-md;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
       &:focus {
-        outline: none;
         border-color: var(--color-primary);
-        box-shadow: 0 0 0 3px rgb(15 118 110 / 12%);
       }
 
       &::placeholder {
@@ -73,7 +67,7 @@
     }
 
     .btn-primary:hover {
-      box-shadow: 0 4px 12px rgb(15 118 110 / 25%);
+      box-shadow: var(--shadow-md);
       transform: translateY(-1px);
     }
   }

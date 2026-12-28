@@ -16,7 +16,7 @@
     margin-bottom: $spacer-sm;
     font-size: $font-size-lg;
     font-weight: 700;
-    color: $primary-700;
+    color: var(--text-heading);
   }
 
   p {

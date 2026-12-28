@@ -11,7 +11,6 @@
   border: 1px solid var(--card-border);
   border-radius: $radius;
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(12px);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,

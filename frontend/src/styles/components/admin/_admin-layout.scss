@@ -1,7 +1,6 @@
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
 @use '../../components/buttons' as *;
-@use 'sass:color';
 
 .admin-layout {
   display: flex;
@@ -16,14 +15,16 @@
   gap: 2.5rem;
   width: 280px;
   padding: 2.5rem 1.5rem;
-  color: $surface-color;
-  background: $gray-900;
+  color: var(--dark-panel-text);
+  background: var(--dark-panel-bg);
+
+  --focus-ring: var(--focus-on-dark);
 
   .admin-brand {
     margin-bottom: 2rem;
     font-size: $font-size-xl;
     font-weight: 700;
-    color: $primary-color;
+    color: var(--dark-panel-text);
     text-align: center;
   }
 
@@ -42,14 +43,14 @@
       padding: 1rem 1.2rem;
       font-size: $font-size-lg;
       font-weight: 600;
-      color: $surface-color;
+      color: var(--dark-panel-text);
       text-decoration: none;
       border-radius: $radius-md;
       transition: all 0.25s ease;
 
       &:hover {
-        background: $gray-700;
-        border-left: 4px solid $primary-color;
+        background: var(--dark-panel-hover);
+        border-left: 4px solid var(--dark-panel-accent);
       }
 
       .icon {

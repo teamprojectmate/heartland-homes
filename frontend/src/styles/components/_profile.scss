@@ -12,7 +12,6 @@
   border: 1px solid var(--card-border);
   border-radius: $radius-lg;
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(12px);
 
   @include card-shadow-transition;
 
@@ -52,7 +51,6 @@
 
       &:focus {
         border-color: var(--color-primary);
-        box-shadow: 0 0 0 3px rgba($primary-color, 0.25);
       }
 
       // коли поле пусте → label у центрі
