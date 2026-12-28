@@ -205,6 +205,8 @@ PORT=3000
 FRONTEND_URL="http://localhost:5173"
 ```
 
+`DATABASE_URL_UNPOOLED` is optional: the direct database address, needed only when `DATABASE_URL` goes through a connection pooler, as on Render with Neon. When it is set, every Prisma command uses it instead of `DATABASE_URL`, so do not set it locally.
+
 ### Spring Boot Backend (`backend/.env`)
 ```env
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/booking

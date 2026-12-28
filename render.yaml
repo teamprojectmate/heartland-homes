@@ -19,6 +19,8 @@ services:
         value: 3000
       - key: DATABASE_URL
         sync: false
+      - key: DATABASE_URL_UNPOOLED # the direct address, for migrations
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRATION
