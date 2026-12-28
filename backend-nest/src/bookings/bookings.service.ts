@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma, Role } from '@prisma/client';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateBookingDto } from './dto/create-booking.dto';
 import type { SearchBookingDto } from './dto/search-booking.dto';
@@ -20,7 +21,10 @@ const BOOKING_INCLUDE = {
 
 @Injectable()
 export class BookingsService {
-	constructor(private prisma: PrismaService) {}
+	constructor(
+		private prisma: PrismaService,
+		private demo: DemoService,
+	) {}
 
 	async findAll(dto: SearchBookingDto) {
 		const where: Prisma.BookingWhereInput = {};
@@ -130,6 +134,8 @@ export class BookingsService {
 			throw new ForbiddenException('You can only edit your own bookings');
 		}
 
+		await this.demo.checkBookingChange(booking, dto, userId, userRole);
+
 		if (dto.accommodationId !== undefined && dto.accommodationId !== booking.accommodationId) {
 			throw new BadRequestException('Accommodation of a booking cannot be changed');
 		}
@@ -187,6 +193,8 @@ export class BookingsService {
 		if (booking.userId !== userId && userRole !== 'MANAGER') {
 			throw new ForbiddenException('You can only cancel your own bookings');
 		}
+
+		await this.demo.checkBookingDelete(userId, userRole);
 
 		// Deleting cascades to the payment — never wipe the record of money already paid
 		if (booking.payment?.status === 'PAID') {

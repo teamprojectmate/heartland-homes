@@ -117,8 +117,12 @@ export class AccommodationsController {
 	@UseGuards(JwtAuthGuard, RolesGuard)
 	@Roles(Role.MANAGER)
 	@ApiBearerAuth()
-	updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateStatusDto) {
-		return this.accommodationsService.updateStatus(id, dto.status);
+	updateStatus(
+		@Param('id', ParseIntPipe) id: number,
+		@Body() dto: UpdateStatusDto,
+		@CurrentUser() user: JwtPayload,
+	) {
+		return this.accommodationsService.updateStatus(id, dto.status, user.sub, user.role);
 	}
 
 	@ApiOperation({ summary: 'Delete accommodation (owner or manager)' })

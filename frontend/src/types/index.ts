@@ -17,6 +17,7 @@ export type User = {
 	role?: string;
 	roles?: string[];
 	cleanRole?: UserRole;
+	isDemo?: boolean;
 };
 
 export type Accommodation = {
@@ -40,6 +41,8 @@ export type Accommodation = {
 	location?: string;
 	locationUk?: string;
 	images?: string[];
+	/** Set only for the listings of the public demo */
+	demoKind?: 'SEED' | 'PRACTICE' | null;
 };
 
 export type Booking = {
@@ -50,6 +53,8 @@ export type Booking = {
 	checkOutDate: string;
 	status: BookingStatus;
 	totalPrice?: number;
+	/** A booking on which the demo manager tries the statuses */
+	isPractice?: boolean;
 	accommodation?: Accommodation;
 	user?: User;
 	payment?: Payment;

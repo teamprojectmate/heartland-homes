@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Payment } from '@prisma/client';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingsService } from './bookings.service';
 
@@ -53,6 +54,12 @@ const mockAccommodation = {
 	updatedAt: new Date(),
 };
 
+// The rules of the demo are tested on the real database
+const mockDemoService = {
+	checkBookingChange: jest.fn(),
+	checkBookingDelete: jest.fn(),
+};
+
 describe('BookingsService', () => {
 	let service: BookingsService;
 
@@ -64,7 +71,11 @@ describe('BookingsService', () => {
 		);
 
 		const module: TestingModule = await Test.createTestingModule({
-			providers: [BookingsService, { provide: PrismaService, useValue: mockPrismaService }],
+			providers: [
+				BookingsService,
+				{ provide: PrismaService, useValue: mockPrismaService },
+				{ provide: DemoService, useValue: mockDemoService },
+			],
 		}).compile();
 
 		service = module.get<BookingsService>(BookingsService);

@@ -8,6 +8,8 @@ import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { TableSkeleton } from '../../components/skeletons';
+import StatusBadge from '../../components/status/StatusBadge';
+import { useDemoRules } from '../../hooks/useDemoRules';
 import { useEnrichedBookings } from '../../hooks/useEnrichedBookings';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -36,6 +38,7 @@ type EnrichedBookingRow = {
 	checkOutDate: string;
 	totalPrice?: number | null;
 	status: string;
+	isPractice?: boolean;
 	payment?: { status?: string } | null;
 };
 
@@ -48,6 +51,7 @@ const AdminBookings = () => {
 
 	const [usersMap, setUsersMap] = useState<Record<string, User>>({});
 	const isMobile = useIsMobile();
+	const { isDemoManager, canSetBookingStatus } = useDemoRules();
 
 	const enrichedBookings = useEnrichedBookings(
 		bookings as unknown as Booking[],
@@ -152,6 +156,7 @@ const AdminBookings = () => {
 			label: t('booking.bookingStatus'),
 			render: (b: Record<string, unknown>) => {
 				const row = b as unknown as EnrichedBookingRow;
+				if (!canSetBookingStatus(row)) return <StatusBadge status={row.status} />;
 				return (
 					<StatusSelect
 						type="booking"
@@ -210,14 +215,16 @@ const AdminBookings = () => {
 							>
 								<FaInfoCircle />
 							</Link>
-							<button
-								type="button"
-								className="btn-icon btn-danger"
-								onClick={() => handleDelete(b.id as number)}
-								title={t('admin.deleteBooking')}
-							>
-								<TrashIcon className="w-4 h-4" />
-							</button>
+							{!isDemoManager && (
+								<button
+									type="button"
+									className="btn-icon btn-danger"
+									onClick={() => handleDelete(b.id as number)}
+									title={t('admin.deleteBooking')}
+								>
+									<TrashIcon className="w-4 h-4" />
+								</button>
+							)}
 						</div>
 					)}
 				/>

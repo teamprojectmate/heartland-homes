@@ -98,11 +98,11 @@ const BookingCard = ({
 									{t('booking.pay')}
 								</button>
 							)}
-							{!isPaid && booking.status !== 'CANCELED' && (
+							{onCancel && !isPaid && booking.status !== 'CANCELED' && (
 								<button
 									type="button"
 									className="btn btn-danger"
-									onClick={() => onCancel?.(booking.id)}
+									onClick={() => onCancel(booking.id)}
 								>
 									{t('booking.cancelBooking')}
 								</button>

@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Prisma, Role } from '@prisma/client';
 import Stripe from 'stripe';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreatePaymentDto } from './dto/create-payment.dto';
 import type { SearchPaymentDto } from './dto/search-payment.dto';
@@ -30,6 +31,7 @@ export class PaymentsService {
 	constructor(
 		private prisma: PrismaService,
 		private configService: ConfigService,
+		private demo: DemoService,
 	) {
 		const stripeKey = this.configService.get<string>('STRIPE_SECRET_KEY');
 		if (stripeKey?.startsWith('sk_')) {
@@ -197,6 +199,8 @@ export class PaymentsService {
 		if (payment.booking.userId !== userId && userRole !== 'MANAGER') {
 			throw new ForbiddenException('You can only cancel your own payments');
 		}
+
+		await this.demo.checkPaymentCancel(payment.booking.userId, userId, userRole);
 
 		if (payment.status === 'PAID') {
 			throw new BadRequestException('Cannot cancel a paid payment');

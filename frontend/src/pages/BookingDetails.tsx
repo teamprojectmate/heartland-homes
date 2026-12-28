@@ -6,6 +6,7 @@ import { cancelBooking, fetchBookingById } from '../api/bookings/bookingsService
 import AccommodationImage from '../components/AccommodationImage';
 import ErrorState from '../components/ErrorState';
 import { FormSkeleton } from '../components/skeletons';
+import { useDemoRules } from '../hooks/useDemoRules';
 import { useLoadById, useOpenId } from '../hooks/useLoadById';
 import { useAppDispatch } from '../store/hooks';
 import { deleteBooking } from '../store/slices/bookingsSlice';
@@ -22,6 +23,7 @@ const BookingDetails = () => {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
+	const { isDemoManager } = useDemoRules();
 
 	// The booking already includes its accommodation and payment
 	const {
@@ -191,12 +193,12 @@ const BookingDetails = () => {
 							{t('booking.pay')}
 						</button>
 					)}
-					{!isPaid && enrichedBooking.status !== 'CANCELED' && (
+					{!isDemoManager && !isPaid && enrichedBooking.status !== 'CANCELED' && (
 						<button type="button" className="btn btn-danger" onClick={handleCancel}>
 							{t('booking.cancelBooking')}
 						</button>
 					)}
-					{enrichedBooking.status === 'CANCELED' && (
+					{!isDemoManager && enrichedBooking.status === 'CANCELED' && (
 						<button type="button" className="btn btn-secondary" onClick={handleDelete}>
 							{t('booking.deleteBooking')} <FaTrash />
 						</button>

@@ -8,6 +8,7 @@ import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { FormSkeleton } from '../../components/skeletons';
+import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch } from '../../store/hooks';
 import { deleteBooking, updateBookingStatus } from '../../store/slices/bookingsSlice';
 import type { Accommodation, Booking, BookingStatus } from '../../types';
@@ -23,6 +24,7 @@ const AdminBookingDetails = () => {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
+	const { isDemoManager, canSetBookingStatus } = useDemoRules();
 
 	const [booking, setBooking] = useState<Booking | null>(null);
 	const [accommodation, setAccommodation] = useState<Accommodation | null>(null);
@@ -148,10 +150,14 @@ const AdminBookingDetails = () => {
 						className="booking-details-actions"
 						style={{ marginTop: '1.5rem', display: 'flex', gap: '1rem', alignItems: 'center' }}
 					>
-						<StatusSelect type="booking" value={booking.status} onChange={handleStatusChange} />
-						<button type="button" className="btn-danger" onClick={handleDelete}>
-							{t('common.delete')}
-						</button>
+						{canSetBookingStatus(booking) && (
+							<StatusSelect type="booking" value={booking.status} onChange={handleStatusChange} />
+						)}
+						{!isDemoManager && (
+							<button type="button" className="btn-danger" onClick={handleDelete}>
+								{t('common.delete')}
+							</button>
+						)}
 					</div>
 				</div>
 			</div>

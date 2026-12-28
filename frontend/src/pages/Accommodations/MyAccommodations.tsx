@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import ErrorState from '../../components/ErrorState';
 import StatusBadge from '../../components/status/StatusBadge';
 import { useCancellableLoad } from '../../hooks/useCancellableLoad';
+import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loadMyAccommodations, removeAccommodation } from '../../store/slices/accommodationsSlice';
 import { localized, mapCity } from '../../utils/translations';
@@ -14,6 +15,7 @@ const MyAccommodations = () => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const dispatch = useAppDispatch();
+	const { canChangeListing } = useDemoRules();
 	const { items, loading, loadError, requestId } = useAppSelector((s) => s.accommodations);
 	// Until its own request starts, the shared list still holds the listings of the previous page
 	const [previousRequestId] = useState(requestId);
@@ -64,16 +66,23 @@ const MyAccommodations = () => {
 									<StatusBadge status={acc.status ?? ''} context="accommodation" />
 								</td>
 								<td>
-									<Link to={`/my-accommodations/edit/${acc.id}`} className="btn-icon btn-secondary">
-										<FaEdit />
-									</Link>
-									<button
-										type="button"
-										className="btn-icon btn-danger"
-										onClick={() => handleDelete(acc.id)}
-									>
-										<FaTrash />
-									</button>
+									{canChangeListing(acc) && (
+										<>
+											<Link
+												to={`/my-accommodations/edit/${acc.id}`}
+												className="btn-icon btn-secondary"
+											>
+												<FaEdit />
+											</Link>
+											<button
+												type="button"
+												className="btn-icon btn-danger"
+												onClick={() => handleDelete(acc.id)}
+											>
+												<FaTrash />
+											</button>
+										</>
+									)}
 								</td>
 							</tr>
 						))}

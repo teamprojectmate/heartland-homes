@@ -46,6 +46,12 @@
 		"Registration failed": "Registration failed",
 		"No internet connection": "No internet connection. Check your network and try again.",
 		"The server is not answering": "The demo server is not answering. Please try again in a minute.",
-		"No answer, the booking may exist": "The server did not answer in time. It may still have done this: look at “My Bookings” before you try again."
+		"No answer, the booking may exist": "The server did not answer in time. It may still have done this: look at “My Bookings” before you try again.",
+		"Demo accounts cannot be changed": "Demo accounts cannot be changed",
+		"The demo manager cannot change users": "The demo manager cannot change users",
+		"The demo manager can only approve practice listings and change the status of practice bookings": "The demo manager can only approve or reject practice listings and change the status of practice bookings",
+		"The demo manager cannot cancel payments of other people": "The demo manager cannot cancel other people’s payments",
+		"This listing belongs to the demo and cannot be changed": "This listing belongs to the demo and cannot be changed",
+		"A practice listing can only be approved or rejected": "A practice listing can only be approved or rejected"
 	}
 }

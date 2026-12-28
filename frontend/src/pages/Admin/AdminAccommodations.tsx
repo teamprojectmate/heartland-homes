@@ -6,9 +6,9 @@ import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import Pagination from '../../components/Pagination';
-import StatusSelect from '../../components/selects/StatusSelect';
 import { TableSkeleton } from '../../components/skeletons';
 import { useCancellableLoad } from '../../hooks/useCancellableLoad';
+import { useDemoRules } from '../../hooks/useDemoRules';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
@@ -18,9 +18,11 @@ import {
 	setAdminPage,
 	updateAccommodationStatusAsync,
 } from '../../store/slices/accommodationsSlice';
+import type { Accommodation } from '../../types';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminTable from '../Admin/AdminTable';
 import AdminAccommodationCard from './AdminAccommodationCard';
+import AdminListingStatus from './AdminListingStatus';
 
 import '../../styles/components/admin/_admin.scss';
 import '../../styles/components/badges/_badges.scss';
@@ -47,6 +49,7 @@ const AdminAccommodations = () => {
 	const isManager = user?.cleanRole === 'MANAGER';
 
 	const isMobile = useIsMobile();
+	const { isDemoManager, canChangeListing } = useDemoRules();
 
 	useEffect(() => {
 		if (!isManager) navigate('/');
@@ -125,16 +128,36 @@ const AdminAccommodations = () => {
 				key: 'status',
 				label: t('admin.status'),
 				render: (acc: Record<string, unknown>) => (
-					<StatusSelect
-						type="accommodation"
-						value={acc.status as string}
-						onChange={(newStatus: string) => handleStatusChange(acc.id as number, newStatus)}
+					<AdminListingStatus
+						listing={acc as unknown as Accommodation}
+						onChange={handleStatusChange}
 					/>
 				),
 			},
 		],
 		[handleStatusChange, t, lang],
 	);
+
+	const renderActions = (acc: Record<string, unknown>) =>
+		canChangeListing(acc) && (
+			<div className="action-buttons">
+				<Link
+					to={`/admin/accommodations/edit/${acc.id}`}
+					className="btn-icon btn-secondary"
+					title={t('common.edit')}
+				>
+					<FaEdit />
+				</Link>
+				<button
+					type="button"
+					className="btn-icon btn-danger"
+					onClick={() => handleDelete(acc.id as number)}
+					title={t('common.delete')}
+				>
+					<FaTrash />
+				</button>
+			</div>
+		);
 
 	if (loading) return <TableSkeleton rows={5} columns={6} />;
 	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
@@ -174,25 +197,7 @@ const AdminAccommodations = () => {
 						<AdminTable
 							columns={columns}
 							data={accommodations}
-							actions={(acc) => (
-								<div className="action-buttons">
-									<Link
-										to={`/admin/accommodations/edit/${acc.id}`}
-										className="btn-icon btn-secondary"
-										title={t('common.edit')}
-									>
-										<FaEdit />
-									</Link>
-									<button
-										type="button"
-										className="btn-icon btn-danger"
-										onClick={() => handleDelete(acc.id as number)}
-										title={t('common.delete')}
-									>
-										<FaTrash />
-									</button>
-								</div>
-							)}
+							actions={isDemoManager ? undefined : renderActions}
 						/>
 					)}
 

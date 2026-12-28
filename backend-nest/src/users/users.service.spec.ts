@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from './users.service';
 
@@ -17,6 +18,13 @@ const mockPrismaService = {
 const MANAGER_ID = 1;
 const CUSTOMER = { id: 5, email: 'c@test.com', role: 'CUSTOMER' };
 
+// The rules of the demo are tested on the real database
+const mockDemoService = {
+	checkOwnProfile: jest.fn(),
+	checkManagingUsers: jest.fn(),
+	checkManagedUser: jest.fn(),
+};
+
 describe('UsersService', () => {
 	let service: UsersService;
 
@@ -24,7 +32,11 @@ describe('UsersService', () => {
 		jest.clearAllMocks();
 
 		const module: TestingModule = await Test.createTestingModule({
-			providers: [UsersService, { provide: PrismaService, useValue: mockPrismaService }],
+			providers: [
+				UsersService,
+				{ provide: PrismaService, useValue: mockPrismaService },
+				{ provide: DemoService, useValue: mockDemoService },
+			],
 		}).compile();
 
 		service = module.get(UsersService);

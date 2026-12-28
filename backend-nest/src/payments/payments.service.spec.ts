@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SearchPaymentDto } from './dto/search-payment.dto';
 import { PaymentsService } from './payments.service';
@@ -39,6 +40,11 @@ const mockConfigService = {
 	get: jest.fn((key: string) => configValues[key]),
 };
 
+// The rules of the demo are tested on the real database
+const mockDemoService = {
+	checkPaymentCancel: jest.fn(),
+};
+
 describe('PaymentsService', () => {
 	let service: PaymentsService;
 
@@ -49,6 +55,7 @@ describe('PaymentsService', () => {
 			providers: [
 				PaymentsService,
 				{ provide: PrismaService, useValue: mockPrismaService },
+				{ provide: DemoService, useValue: mockDemoService },
 				{ provide: ConfigService, useValue: mockConfigService },
 			],
 		}).compile();

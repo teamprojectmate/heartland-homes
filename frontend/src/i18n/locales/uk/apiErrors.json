@@ -46,6 +46,12 @@
 		"Registration failed": "Помилка реєстрації",
 		"No internet connection": "Немає з'єднання з інтернетом. Перевірте мережу й спробуйте ще раз.",
 		"The server is not answering": "Демосервер не відповідає. Спробуйте ще раз за хвилину.",
-		"No answer, the booking may exist": "Сервер не відповів вчасно, але міг виконати дію. Перш ніж пробувати ще раз, перегляньте «Мої бронювання»."
+		"No answer, the booking may exist": "Сервер не відповів вчасно, але міг виконати дію. Перш ніж пробувати ще раз, перегляньте «Мої бронювання».",
+		"Demo accounts cannot be changed": "Демоакаунти не можна змінювати",
+		"The demo manager cannot change users": "Демо-менеджер не може змінювати користувачів",
+		"The demo manager can only approve practice listings and change the status of practice bookings": "Демо-менеджер може лише схвалювати чи відхиляти тренувальні помешкання і змінювати статус тренувальних бронювань",
+		"The demo manager cannot cancel payments of other people": "Демо-менеджер не може скасовувати чужі платежі",
+		"This listing belongs to the demo and cannot be changed": "Це помешкання належить до демо, його не можна змінювати",
+		"A practice listing can only be approved or rejected": "Тренувальне помешкання можна лише схвалити або відхилити"
 	}
 }

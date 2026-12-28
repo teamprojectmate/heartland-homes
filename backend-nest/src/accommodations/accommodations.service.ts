@@ -7,6 +7,7 @@ import {
 import type { AccommodationStatus, Prisma, Role } from '@prisma/client';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateAccommodationDto } from './dto/create-accommodation.dto';
 import type { SearchAccommodationDto } from './dto/search-accommodation.dto';
@@ -31,7 +32,10 @@ const visibleTo = (viewer?: JwtPayload): Prisma.AccommodationWhereInput => {
 
 @Injectable()
 export class AccommodationsService {
-	constructor(private prisma: PrismaService) {}
+	constructor(
+		private prisma: PrismaService,
+		private demo: DemoService,
+	) {}
 
 	async search(dto: SearchAccommodationDto, viewer?: JwtPayload) {
 		const where: Prisma.AccommodationWhereInput = { AND: visibleTo(viewer) };
@@ -132,6 +136,8 @@ export class AccommodationsService {
 			throw new ForbiddenException('You can only edit your own accommodations');
 		}
 
+		await this.demo.checkListingChange(accommodation, userId, userRole);
+
 		// An owner's edit goes back to moderation, so an approved listing cannot be changed unchecked
 		const data: Prisma.AccommodationUpdateInput = isManager
 			? dto
@@ -140,8 +146,9 @@ export class AccommodationsService {
 		return this.prisma.accommodation.update({ where: { id }, data });
 	}
 
-	async updateStatus(id: number, status: AccommodationStatus) {
-		await this.findExisting(id);
+	async updateStatus(id: number, status: AccommodationStatus, userId: number, userRole: Role) {
+		const accommodation = await this.findExisting(id);
+		await this.demo.checkListingStatus(accommodation, status, userId, userRole);
 
 		return this.prisma.accommodation.update({
 			where: { id },
@@ -169,6 +176,8 @@ export class AccommodationsService {
 		if (accommodation.userId !== userId && userRole !== 'MANAGER') {
 			throw new ForbiddenException('You can only delete your own accommodations');
 		}
+
+		await this.demo.checkListingChange(accommodation, userId, userRole);
 
 		// Deleting cascades to bookings and payments — never wipe records of money already paid
 		const paidBookings = await this.prisma.booking.count({

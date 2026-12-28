@@ -41,6 +41,7 @@ const mockUser: User = {
 	lastName: 'Doe',
 	role: 'CUSTOMER',
 	refreshToken: null,
+	isDemo: false,
 	createdAt: new Date(),
 	updatedAt: new Date(),
 };
