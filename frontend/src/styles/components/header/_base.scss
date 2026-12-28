@@ -19,7 +19,8 @@ body.no-scroll {
     align-items: center;
     justify-content: space-between;
     max-width: $max-width-2xl;
-    padding-block: $spacer-sm;
+    min-height: 68px;
+    padding-block: $spacer-sm * 0.5;
     padding-inline: clamp($container-pad-min, 3vw, $container-pad-max);
     margin: 0 auto;
   }

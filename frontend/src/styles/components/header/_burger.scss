@@ -37,7 +37,7 @@
     }
   }
 
-  @include media(lg) {
+  @include full-nav {
     display: none;
   }
 }

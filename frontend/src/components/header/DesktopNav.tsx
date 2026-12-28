@@ -1,4 +1,3 @@
-import { LogIn, LogOut, UserPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import { useSignInState } from '../../hooks/useSignInState';
@@ -17,7 +16,7 @@ const DesktopNav = ({ isAuthenticated, isCustomer, isManager, onLogout }: Deskto
 	const signInState = useSignInState();
 
 	return (
-		<nav className="nav-desktop" aria-label={t('nav.mainNav')}>
+		<nav className={`nav-desktop ${isManager ? 'nav-long' : ''}`} aria-label={t('nav.mainNav')}>
 			<ul>
 				<NavLinks isAuthenticated={isAuthenticated} isCustomer={isCustomer} isManager={isManager} />
 			</ul>
@@ -25,18 +24,18 @@ const DesktopNav = ({ isAuthenticated, isCustomer, isManager, onLogout }: Deskto
 			{isAuthenticated ? (
 				<div className="nav-actions">
 					<SettingsBar />
-					<button type="button" className="btn-chip logout" onClick={onLogout}>
-						<LogOut className="nav-icon" /> {t('nav.logout')}
+					<button type="button" className="nav-link" onClick={onLogout}>
+						{t('nav.logout')}
 					</button>
 				</div>
 			) : (
 				<div className="nav-actions">
 					<SettingsBar />
-					<NavLink to="/login" state={signInState} className="btn-chip primary">
-						<LogIn className="nav-icon" /> {t('nav.login')}
+					<NavLink to="/login" state={signInState} className="nav-link">
+						{t('nav.login')}
 					</NavLink>
-					<NavLink to="/register" state={signInState} className="btn-chip secondary">
-						<UserPlus className="nav-icon" /> {t('nav.register')}
+					<NavLink to="/register" state={signInState} className="btn-primary">
+						{t('nav.register')}
 					</NavLink>
 				</div>
 			)}

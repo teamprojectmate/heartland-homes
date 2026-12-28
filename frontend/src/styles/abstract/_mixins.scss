@@ -141,6 +141,21 @@
   }
 }
 
+// The width where the header shows all its links and the menu button goes.
+// A manager has more links than fit at the first width.
+
+@mixin full-nav {
+  @include media(lg) {
+    &:not(.nav-long) {
+      @content;
+    }
+  }
+
+  @include media(xl) {
+    @content;
+  }
+}
+
 // Navigation links
 
 @mixin nav-link-base {

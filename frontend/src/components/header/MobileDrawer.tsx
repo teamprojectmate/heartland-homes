@@ -30,7 +30,7 @@ const MobileDrawer = ({
 	return (
 		<div
 			id="mobile-drawer"
-			className={`drawer ${open ? 'open' : ''} ${adminMode ? 'admin-mode' : ''}`}
+			className={`drawer ${open ? 'open' : ''} ${adminMode ? 'admin-mode' : ''} ${isManager ? 'nav-long' : ''}`}
 			role="dialog"
 			aria-modal="true"
 			aria-label={t('nav.mobileMenu')}

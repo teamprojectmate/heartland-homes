@@ -9,6 +9,10 @@ import '../styles/components/_buttons.scss';
 import DesktopNav from './header/DesktopNav';
 import MobileDrawer from './header/MobileDrawer';
 
+// The same widths as in the `full-nav` mixin
+const FULL_NAV_WIDTH = 1024;
+const FULL_NAV_WIDTH_MANAGER = 1280;
+
 const Header = () => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
@@ -39,27 +43,22 @@ const Header = () => {
 	}, [open]);
 
 	useEffect(() => {
-		const DESKTOP_BREAKPOINT = 1024;
+		const fullNavWidth = isManager ? FULL_NAV_WIDTH_MANAGER : FULL_NAV_WIDTH;
 		const handleResize = () => {
-			if (window.innerWidth >= DESKTOP_BREAKPOINT) {
+			if (window.innerWidth >= fullNavWidth) {
 				setOpen(false);
 			}
 		};
 		window.addEventListener('resize', handleResize);
 		return () => window.removeEventListener('resize', handleResize);
-	}, []);
+	}, [isManager]);
 
 	return (
 		<>
 			<header className="main-header">
 				<div className="container header-container">
 					<Link className="brand" to="/" aria-label="Heartland Homes">
-						<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-							<path
-								fill="currentColor"
-								d="M12 2.4c-3.9 0-7 3-7 6.7 0 5.5 7 12.3 7 12.3s7-6.8 7-12.3c0-3.7-3.1-6.7-7-6.7Zm0 9.1a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4Z"
-							/>
-						</svg>
+						<img src="/icon.svg" alt="" width="32" height="32" />
 						<span>Heartland Homes</span>
 					</Link>
 
@@ -72,7 +71,7 @@ const Header = () => {
 
 					<button
 						type="button"
-						className={`burger ${open ? 'open' : ''}`}
+						className={`burger ${open ? 'open' : ''} ${isManager ? 'nav-long' : ''}`}
 						aria-label={t('nav.menu')}
 						aria-controls="mobile-drawer"
 						aria-expanded={open}

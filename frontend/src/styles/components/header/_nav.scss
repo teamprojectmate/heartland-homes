@@ -3,28 +3,38 @@
 
 .nav-desktop {
   display: none;
-  gap: 1.2rem;
+  gap: $spacer-sm;
   align-items: center;
 
-  @include media(lg) {
+  @include full-nav {
     display: flex;
-    gap: 2rem;
-    align-items: center;
+  }
+
+  ul {
+    gap: 0.875rem;
+  }
+
+  @include media(xl) {
+    gap: $spacer;
+
+    ul {
+      gap: $spacer-md;
+    }
+  }
+
+  // Words alone keep the bar in one row; the menu on a phone has room for icons
+  .nav-icon {
+    display: none;
+  }
+
+  .nav-link {
+    @include underline(var(--color-primary), 2px, 99px, 0);
   }
 }
 
 ul {
   display: flex;
   gap: 1.5rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.nav-list {
-  display: flex;
-  gap: 1.3rem;
-  align-items: center;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -38,13 +48,18 @@ ul {
 }
 
 .nav-link {
+  display: inline-block;
   padding: 0.5rem 0;
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: inherit;
+  font-size: $font-size-sm;
+  font-weight: 500;
+  line-height: inherit;
   color: var(--text-heading);
+  white-space: nowrap;
   text-decoration: none;
-
-  @include underline(var(--color-primary), 3px, 99px, 8px);
+  cursor: pointer;
+  background: none;
+  border: 0;
 
   &:hover {
     color: var(--color-primary);

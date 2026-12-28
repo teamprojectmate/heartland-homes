@@ -117,11 +117,5 @@ $button-variants: (
     fg: var(--text-on-danger),
     bd: var(--danger-solid),
     hover-bg: var(--danger-solid-hover)
-  ),
-  chip: (
-    bg: var(--bg-surface-hover),
-    fg: var(--color-primary),
-    bd: var(--border-color),
-    hover-bg: var(--border-color)
   )
 );
