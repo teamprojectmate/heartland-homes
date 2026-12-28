@@ -9,12 +9,14 @@ import { loadAccommodations, resetFilters, setFilters } from '../store/slices/ac
 const Home = () => {
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
-	const { items, loading, error } = useAppSelector((state) => state.accommodations);
+	const { items, loading, loadError } = useAppSelector((state) => state.accommodations);
 
-	useEffect(() => {
+	const loadTopAccommodations = useCallback(() => {
 		dispatch(resetFilters());
 		dispatch(loadAccommodations({ pageable: { page: 0, size: 3 } }));
 	}, [dispatch]);
+
+	useEffect(loadTopAccommodations, [loadTopAccommodations]);
 
 	const handleSearch = useCallback(
 		(e: React.FormEvent, formData: Record<string, string>) => {
@@ -36,7 +38,12 @@ const Home = () => {
 	return (
 		<div className="home-page">
 			<HeroSection onSearch={handleSearch} />
-			<AccommodationsSection loading={loading} error={error} accommodations={topAccommodations} />
+			<AccommodationsSection
+				loading={loading}
+				error={loadError}
+				accommodations={topAccommodations}
+				onRetry={loadTopAccommodations}
+			/>
 			<OffersSection />
 		</div>
 	);

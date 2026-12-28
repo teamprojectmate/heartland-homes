@@ -1,14 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { fetchBookingById } from '../../api/bookings/bookingsService';
+import ErrorState from '../../components/ErrorState';
 import StatusBadge from '../../components/status/StatusBadge';
+import { useLoadById, useOpenId } from '../../hooks/useLoadById';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearPaymentsError, createPayment } from '../../store/slices/paymentsSlice';
-import type { Booking } from '../../types';
+import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { calcNights, formatDate } from '../../utils/dateCalc';
 import { localized, mapCity } from '../../utils/translations';
 import '../../styles/components/payment/_payment-checkout.scss';
+
+/** Leaves for the Stripe page; false when the address is not a safe one. */
+const openCheckout = (sessionUrl: string | undefined): boolean => {
+	if (!sessionUrl) return false;
+	try {
+		if (new URL(sessionUrl).protocol !== 'https:') return false;
+	} catch {
+		return false;
+	}
+	window.location.href = sessionUrl;
+	return true;
+};
 
 const Payment = () => {
 	const { t, i18n } = useTranslation();
@@ -16,77 +30,34 @@ const Payment = () => {
 	const dispatch = useAppDispatch();
 	const { bookingId } = useParams();
 
-	const { payment: newPayment, createStatus } = useAppSelector((s) => s.payments);
+	const createStatus = useAppSelector((s) => s.payments.createStatus);
 
-	const [booking, setBooking] = useState<Booking | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [loadFailed, setLoadFailed] = useState(false);
+	// The booking already includes its accommodation and payment — no extra requests needed
+	const { data: booking, loading, error, load } = useLoadById(fetchBookingById, bookingId);
+	const openIdRef = useOpenId(bookingId);
 
 	useEffect(() => {
 		dispatch(clearPaymentsError());
 	}, [dispatch]);
-
-	useEffect(() => {
-		if (!bookingId) {
-			setLoadFailed(true);
-			setLoading(false);
-			return;
-		}
-
-		let isCurrent = true;
-		setLoading(true);
-		setLoadFailed(false);
-
-		// The booking already includes its accommodation and payment — no extra requests needed
-		fetchBookingById(bookingId)
-			.then((data) => {
-				if (isCurrent) setBooking(data);
-			})
-			.catch(() => {
-				if (isCurrent) setLoadFailed(true);
-			})
-			.finally(() => {
-				if (isCurrent) setLoading(false);
-			});
-
-		return () => {
-			isCurrent = false;
-		};
-	}, [bookingId]);
 
 	const existingPayment = booking?.payment ?? null;
 	const nights = booking ? calcNights(booking.checkInDate, booking.checkOutDate) : 0;
 	// The amount the server charges wins; the client-side estimate is only a fallback for display
 	const amount = existingPayment?.amount ?? nights * (booking?.accommodation?.dailyRate ?? 0);
 
-	const handlePay = () => {
+	const handlePay = async () => {
 		// Reuse the Stripe session only while the payment is still pending; a canceled/failed one is recreated
-		if (existingPayment?.status === 'PENDING' && existingPayment.sessionUrl) {
-			try {
-				const url = new URL(existingPayment.sessionUrl);
-				if (url.protocol === 'https:') {
-					window.location.href = existingPayment.sessionUrl;
-					return;
-				}
-			} catch {
-				/* invalid URL — fall through */
-			}
-		}
-		dispatch(createPayment({ bookingId: Number(bookingId), paymentType: 'PAYMENT' }));
-	};
+		if (existingPayment?.status === 'PENDING' && openCheckout(existingPayment.sessionUrl)) return;
 
-	useEffect(() => {
-		if (newPayment?.sessionUrl) {
-			try {
-				const url = new URL(newPayment.sessionUrl as string);
-				if (url.protocol === 'https:') {
-					window.location.href = newPayment.sessionUrl as string;
-				}
-			} catch {
-				/* invalid URL — ignore */
-			}
-		}
-	}, [newPayment]);
+		const result = await dispatch(
+			createPayment({ bookingId: Number(bookingId), paymentType: 'PAYMENT' }),
+		);
+		// The visitor may have opened another booking while the server was waking up
+		if (openIdRef.current !== bookingId) return;
+		if (createPayment.fulfilled.match(result)) openCheckout(result.payload.sessionUrl);
+		// The payment may exist already: the next try must see it
+		else load();
+	};
 
 	if (loading)
 		return (
@@ -95,11 +66,11 @@ const Payment = () => {
 			</div>
 		);
 
-	if (loadFailed || !booking)
+	if (error || !booking)
 		return (
 			<div className="payment-page">
 				<div className="payment-card payment-checkout">
-					<p className="text-center">{t('payment.loadError')}</p>
+					<ErrorState message={getApiErrorMessage(error, t('payment.loadError'))} onRetry={load} />
 					<Link to="/my-bookings" className="payment-button">
 						{t('payment.backToBookings')}
 					</Link>

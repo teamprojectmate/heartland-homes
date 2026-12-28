@@ -3,16 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import AccommodationList from '../../pages/Accommodations/AccommodationList';
 import type { Accommodation } from '../../types';
-import Notification from '../Notification';
+import ErrorState from '../ErrorState';
 import { CardSkeleton } from '../skeletons';
 
 type AccommodationsSectionProps = {
 	loading: boolean;
 	error: string | null;
 	accommodations: Accommodation[];
+	onRetry: () => void;
 };
 
-const AccommodationsSection = ({ loading, error, accommodations }: AccommodationsSectionProps) => {
+const AccommodationsSection = ({
+	loading,
+	error,
+	accommodations,
+	onRetry,
+}: AccommodationsSectionProps) => {
 	const { t } = useTranslation();
 
 	return (
@@ -33,7 +39,7 @@ const AccommodationsSection = ({ loading, error, accommodations }: Accommodation
 						<CardSkeleton />
 					</div>
 				)}
-				{error && <Notification message={error} type="danger" />}
+				{error && <ErrorState message={error} onRetry={onRetry} />}
 				{!loading && !error && <AccommodationList accommodations={accommodations} />}
 			</div>
 		</section>

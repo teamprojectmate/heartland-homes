@@ -42,7 +42,7 @@ const Register = () => {
 			<div className="auth-card">
 				<h2 className="auth-title">{t('auth.registerTitle')}</h2>
 
-				{isError && <Notification message={message} type="error" />}
+				{isError && <Notification message={message} type="danger" />}
 				{isSuccess && <Notification message={t('auth.registerSuccess')} type="success" />}
 
 				<form onSubmit={handleSubmit(onSubmit)}>

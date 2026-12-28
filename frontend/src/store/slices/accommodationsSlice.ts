@@ -92,6 +92,9 @@ const initialState = {
 	size: 10,
 	sort: null as string | null,
 	loading: false,
+	/** A failed load: stays on the page until the next try. */
+	loadError: null as string | null,
+	/** A failed action, such as a delete: shown over the page. */
 	error: null as string | null,
 	filters: {
 		city: null as string | null,
@@ -134,7 +137,7 @@ const accommodationsSlice = createSlice({
 			// Public load
 			.addCase(loadAccommodations.pending, (s) => {
 				s.loading = true;
-				s.error = null;
+				s.loadError = null;
 			})
 			.addCase(loadAccommodations.fulfilled, (s, { payload }) => {
 				s.loading = false;
@@ -146,13 +149,13 @@ const accommodationsSlice = createSlice({
 			})
 			.addCase(loadAccommodations.rejected, (s, { payload }) => {
 				s.loading = false;
-				s.error = (payload as string) ?? null;
+				s.loadError = (payload as string) ?? null;
 			})
 
 			// Admin load
 			.addCase(loadAdminAccommodations.pending, (s) => {
 				s.loading = true;
-				s.error = null;
+				s.loadError = null;
 			})
 			.addCase(loadAdminAccommodations.fulfilled, (s, { payload }) => {
 				s.loading = false;
@@ -164,13 +167,13 @@ const accommodationsSlice = createSlice({
 			})
 			.addCase(loadAdminAccommodations.rejected, (s, { payload }) => {
 				s.loading = false;
-				s.error = (payload as string) ?? null;
+				s.loadError = (payload as string) ?? null;
 			})
 
 			//  My accommodations load
 			.addCase(loadMyAccommodations.pending, (s) => {
 				s.loading = true;
-				s.error = null;
+				s.loadError = null;
 			})
 			.addCase(loadMyAccommodations.fulfilled, (s, { payload }) => {
 				s.loading = false;
@@ -182,7 +185,14 @@ const accommodationsSlice = createSlice({
 			})
 			.addCase(loadMyAccommodations.rejected, (s, { payload }) => {
 				s.loading = false;
-				s.error = (payload as string) ?? null;
+				s.loadError = (payload as string) ?? null;
+			})
+
+			.addCase(removeAccommodation.pending, (s) => {
+				s.error = null;
+			})
+			.addCase(updateAccommodationStatusAsync.pending, (s) => {
+				s.error = null;
 			})
 
 			// Admin remove

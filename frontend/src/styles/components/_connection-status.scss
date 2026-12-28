@@ -1,0 +1,30 @@
+@use '../abstract/variables' as *;
+
+.connection-status {
+  position: fixed;
+  right: 0;
+  bottom: 20px;
+  left: 0;
+  z-index: $z-tooltip;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.connection-status-text {
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  color: #1e3a8a;
+  text-align: center;
+  background: #dbeafe;
+  border: 1px solid rgb(30 58 138 / 20%);
+  border-radius: $radius-lg;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+}
+
+[data-theme='dark'] .connection-status-text {
+  color: #dbeafe;
+  background: #1e3a8a;
+  border-color: rgb(219 234 254 / 25%);
+}

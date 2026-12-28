@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -7,6 +7,7 @@ import {
 	getAccommodationById,
 	updateMyAccommodation,
 } from '../../api/accommodations/accommodationService';
+import ErrorState from '../../components/ErrorState';
 import MapPicker from '../../components/MapPicker';
 import Notification from '../../components/Notification';
 import { useUnsavedChangesWarning } from '../../hooks/useUnsavedChangesWarning';
@@ -51,13 +52,15 @@ const EditMyAccommodation = () => {
 		},
 	});
 
+	const [loadError, setLoadError] = useState<unknown>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [dataLoaded, setDataLoaded] = useState(false);
 	useUnsavedChangesWarning(isDirty);
 
-	useEffect(() => {
+	const load = useCallback(() => {
 		if (!id) return;
+		setLoadError(null);
 		getAccommodationById(id)
 			.then((data) => {
 				const { region, rest } = stripRegionFromLocation(data.location || '');
@@ -80,8 +83,10 @@ const EditMyAccommodation = () => {
 				});
 				setDataLoaded(true);
 			})
-			.catch(() => setError(t('accommodations.errorLoading')));
-	}, [id, reset, t]);
+			.catch((err: unknown) => setLoadError(err));
+	}, [id, reset]);
+
+	useEffect(load, [load]);
 
 	const handleMapSelect = ({ latitude, longitude }: { latitude: string; longitude: string }) => {
 		setValue('latitude', latitude);
@@ -130,7 +135,14 @@ const EditMyAccommodation = () => {
 		}
 	};
 
-	if (!dataLoaded && !error) return <p>{t('common.loading')}</p>;
+	if (loadError)
+		return (
+			<ErrorState
+				message={getApiErrorMessage(loadError, t('accommodations.errorLoading'))}
+				onRetry={load}
+			/>
+		);
+	if (!dataLoaded) return <p>{t('common.loading')}</p>;
 
 	const latValue = watch('latitude');
 	const lngValue = watch('longitude');

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
+import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import Pagination from '../../components/Pagination';
 import StatusSelect from '../../components/selects/StatusSelect';
@@ -9,6 +10,7 @@ import { TableSkeleton } from '../../components/skeletons';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
+	clearAccommodationsError,
 	loadAdminAccommodations,
 	removeAccommodation,
 	setPage,
@@ -37,6 +39,7 @@ const AdminAccommodations = () => {
 	const {
 		items: accommodations,
 		loading,
+		loadError,
 		error,
 		page,
 		totalPages,
@@ -132,12 +135,22 @@ const AdminAccommodations = () => {
 	);
 
 	if (loading) return <TableSkeleton rows={5} columns={6} />;
+	if (loadError)
+		return (
+			<ErrorState message={loadError} onRetry={() => dispatch(loadAdminAccommodations({ page }))} />
+		);
 
 	return (
 		<div className="container admin-page-container">
 			<h1 className="section-heading text-center">{t('accommodations.manageTitle')}</h1>
 
-			{error && <Notification message={error} type="danger" />}
+			{error && (
+				<Notification
+					message={error}
+					type="danger"
+					onClose={() => dispatch(clearAccommodationsError())}
+				/>
+			)}
 
 			<div className="text-end mb-3">
 				<Link to="/accommodations/new" className="btn-primary">

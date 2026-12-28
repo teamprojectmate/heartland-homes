@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import Notification from '../../components/Notification';
+import ErrorState from '../../components/ErrorState';
 import { FormSkeleton } from '../../components/skeletons';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchProfile, updateProfile } from '../../store/slices/userSlice';
@@ -11,7 +11,7 @@ import { type ProfileFormData, profileSchema } from '../../validation/schemas';
 const Profile = () => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
-	const { profile, loading, error } = useAppSelector((state) => state.user);
+	const { profile, loading, loadError } = useAppSelector((state) => state.user);
 
 	const {
 		register,
@@ -46,7 +46,7 @@ const Profile = () => {
 			<div className="profile-card">
 				<h1 className="auth-title">{t('profile.title')}</h1>
 
-				{error && <Notification message={String(error)} type="danger" />}
+				{loadError && <ErrorState message={loadError} onRetry={() => dispatch(fetchProfile())} />}
 				{loading && <FormSkeleton />}
 
 				{!loading && profile && (

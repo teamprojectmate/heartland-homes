@@ -27,7 +27,6 @@
 		"noDataForMap": "No data available for the map",
 		"errorOccurred": "An error occurred",
 		"unexpectedError": "Something went wrong. Please try again or return to the home page.",
-		"errorPrefix": "Error: {{message}}",
 		"any": "Any",
 		"currency": "UAH",
 		"currencySymbol": "UAH",
@@ -166,5 +165,9 @@
 		"address": "Kyiv, Khreshchatyk St., 12",
 		"usefulLinks": "Useful links",
 		"contactInfo": "Contact information"
+	},
+	"connection": {
+		"waking": "The demo server is waking up. The first visit can take up to a minute.",
+		"offline": "No internet connection. Please check your network."
 	}
 }

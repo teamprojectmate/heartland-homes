@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import Notification from '../../components/Notification';
+import ErrorState from '../../components/ErrorState';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loadMyAccommodations, removeAccommodation } from '../../store/slices/accommodationsSlice';
 import { localized, mapCity } from '../../utils/translations';
@@ -12,11 +12,13 @@ const MyAccommodations = () => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const dispatch = useAppDispatch();
-	const { items, loading, error } = useAppSelector((s) => s.accommodations);
+	const { items, loading, loadError } = useAppSelector((s) => s.accommodations);
 
-	useEffect(() => {
+	const load = useCallback(() => {
 		dispatch(loadMyAccommodations({ page: 0, size: 10 }));
 	}, [dispatch]);
+
+	useEffect(load, [load]);
 
 	const handleDelete = (id: number) => {
 		if (window.confirm(t('accommodations.deleteConfirm'))) {
@@ -25,12 +27,11 @@ const MyAccommodations = () => {
 	};
 
 	if (loading) return <p className="text-center mt-5">{t('common.loading')}</p>;
+	if (loadError) return <ErrorState message={loadError} onRetry={load} />;
 
 	return (
 		<div className="container page">
 			<h1 className="section-heading">{t('accommodations.myTitle')}</h1>
-
-			{error && <Notification message={error} type="danger" />}
 
 			<div className="text-end mb-3">
 				<Link to="/accommodations/new" className="btn-primary">

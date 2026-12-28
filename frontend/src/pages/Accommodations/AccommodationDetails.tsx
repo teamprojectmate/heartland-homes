@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { getAccommodationById } from '../../api/accommodations/accommodationService';
@@ -6,8 +5,9 @@ import BaseMap from '../../components/BaseMap';
 import { BookingForm } from '../../components/booking';
 import ErrorState from '../../components/ErrorState';
 import { FormSkeleton } from '../../components/skeletons';
+import { useLoadById } from '../../hooks/useLoadById';
 import { useAppSelector } from '../../store/hooks';
-import type { Accommodation } from '../../types';
+import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { getSafeImageUrl } from '../../utils/getSafeImageUrl';
 import { localized, mapAmenity, mapCity, mapType } from '../../utils/translations';
 import AccommodationGallery from './AccommodationGallery';
@@ -22,37 +22,18 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 	const { id: routeId } = useParams();
 	const id = propId || routeId;
 
-	const [accommodation, setAccommodation] = useState<Accommodation | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
+	const { data: accommodation, loading, error, load } = useLoadById(getAccommodationById, id);
 
 	const { isAuthenticated } = useAppSelector((state) => state.auth);
-
-	useEffect(() => {
-		if (!id) return;
-		const fetchAccommodation = async () => {
-			try {
-				const data = await getAccommodationById(id);
-				if (!data) {
-					setError(t('accommodations.notFoundError'));
-					return;
-				}
-				setAccommodation(data);
-			} catch (_err) {
-				/* error handled silently */
-				setError(t('accommodations.errorLoadingDetails'));
-			} finally {
-				setLoading(false);
-			}
-		};
-		fetchAccommodation();
-	}, [id, t]);
 
 	if (loading) return <FormSkeleton />;
 	if (error || !accommodation)
 		return (
 			<div className="container" style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-				<ErrorState message={error || t('accommodations.notFoundError')} />
+				<ErrorState
+					message={getApiErrorMessage(error, t('accommodations.errorLoadingDetails'))}
+					onRetry={load}
+				/>
 				<Link to="/accommodations" className="btn-primary" style={{ marginTop: '1rem' }}>
 					{t('common.back')}
 				</Link>

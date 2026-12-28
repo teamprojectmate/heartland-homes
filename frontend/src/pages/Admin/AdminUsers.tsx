@@ -16,7 +16,7 @@ import '../../styles/components/admin/_admin-tables.scss';
 const AdminUsers = () => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
-	const { items, loading, error } = useAppSelector((s) => s.user);
+	const { items, loading, loadError } = useAppSelector((s) => s.user);
 	const { user: currentUser } = useAppSelector((s) => s.auth);
 
 	const isMobile = useIsMobile();
@@ -36,7 +36,7 @@ const AdminUsers = () => {
 	};
 
 	if (loading) return <TableSkeleton />;
-	if (error) return <ErrorState message={String(error)} onRetry={() => dispatch(fetchUsers())} />;
+	if (loadError) return <ErrorState message={loadError} onRetry={() => dispatch(fetchUsers())} />;
 
 	const columns = [
 		{ key: 'id', label: 'ID' },
@@ -55,7 +55,6 @@ const AdminUsers = () => {
 	return (
 		<div className="container admin-page-container">
 			<h1 className="section-heading text-center">{t('admin.users')}</h1>
-			{error && <Notification message={error} type="danger" />}
 			{actionError && (
 				<Notification message={actionError} type="danger" onClose={() => setActionError(null)} />
 			)}

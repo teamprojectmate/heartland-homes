@@ -19,14 +19,18 @@ const Notification = ({
 	const { t } = useTranslation();
 	const [visible, setVisible] = useState(true);
 
+	// An error stays until it is read and closed
+	const closesByItself = type !== 'danger';
+
 	useEffect(() => {
+		if (!closesByItself) return;
 		const timer = setTimeout(() => {
 			setVisible(false);
 			onClose?.();
 		}, duration);
 
 		return () => clearTimeout(timer);
-	}, [duration, onClose]);
+	}, [closesByItself, duration, onClose]);
 
 	if (!visible || !message) return null;
 

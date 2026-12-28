@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ErrorState from '../../components/ErrorState';
 import Pagination from '../../components/Pagination';
@@ -13,17 +13,21 @@ import '../../styles/components/admin/_admin-tables.scss';
 const AdminPayments = () => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
-	const { payments, fetchStatus, error, totalPages } = useAppSelector((state) => state.payments);
+	const { payments, fetchStatus, loadError, totalPages } = useAppSelector(
+		(state) => state.payments,
+	);
 
 	const [statusFilter, setStatusFilter] = useState('');
 	const [page, setPage] = useState(0);
 
-	useEffect(() => {
+	const load = useCallback(() => {
 		dispatch(fetchAllPayments({ page, size: 5, status: statusFilter || undefined }));
 	}, [dispatch, page, statusFilter]);
 
+	useEffect(load, [load]);
+
 	if (fetchStatus === 'loading') return <TableSkeleton rows={5} columns={5} />;
-	if (error) return <ErrorState message={error} />;
+	if (loadError) return <ErrorState message={loadError} onRetry={load} />;
 
 	const columns = [
 		{ key: 'id', label: 'ID' },

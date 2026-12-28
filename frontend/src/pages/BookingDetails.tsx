@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaTrash } from 'react-icons/fa';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { cancelBooking, fetchBookingById } from '../api/bookings/bookingsService';
 import ErrorState from '../components/ErrorState';
 import { FormSkeleton } from '../components/skeletons';
+import { useLoadById, useOpenId } from '../hooks/useLoadById';
 import { useAppDispatch } from '../store/hooks';
 import { deleteBooking } from '../store/slices/bookingsSlice';
-import type { Booking } from '../types';
+import { getApiErrorMessage } from '../utils/accommodationPayload';
 import { calcNights, formatDate } from '../utils/dateCalc';
 import { fixDropboxUrl } from '../utils/fixDropboxUrl';
 import { localized, mapCity, mapStatus } from '../utils/translations';
@@ -24,33 +25,17 @@ const BookingDetails = () => {
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
 
-	const [booking, setBooking] = useState<Booking | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		const fetchBooking = async () => {
-			try {
-				if (!id) return;
-				const bookingData = await fetchBookingById(id);
-				if (!bookingData) {
-					setError(t('booking.notFoundError'));
-					setLoading(false);
-					return;
-				}
-
-				// The booking already includes its accommodation and payment
-				setBooking(bookingData);
-			} catch (_err) {
-				/* error handled silently */
-				setError(t('booking.loadError'));
-			} finally {
-				setLoading(false);
-			}
-		};
-
-		fetchBooking();
-	}, [id, t]);
+	// The booking already includes its accommodation and payment
+	const {
+		data: booking,
+		setData: setBooking,
+		loading,
+		error: loadError,
+		load,
+	} = useLoadById(fetchBookingById, id);
+	const openIdRef = useOpenId(id);
+	const [failedAction, setFailedAction] = useState<{ id?: string; message: string } | null>(null);
+	const actionError = failedAction?.id === id ? failedAction?.message : undefined;
 
 	const enrichedBooking = useMemo(() => {
 		if (!booking) return null;
@@ -89,10 +74,10 @@ const BookingDetails = () => {
 		if (window.confirm(t('booking.cancelConfirm'))) {
 			try {
 				await cancelBooking(Number(id));
+				if (openIdRef.current !== id) return;
 				setBooking((prev) => (prev ? { ...prev, status: 'CANCELED' as const } : prev));
-			} catch (_err) {
-				/* error handled silently */
-				setError(t('booking.cancelError'));
+			} catch {
+				setFailedAction({ id, message: t('booking.cancelError') });
 			}
 		}
 	};
@@ -101,12 +86,16 @@ const BookingDetails = () => {
 		if (window.confirm(t('booking.deleteConfirm'))) {
 			try {
 				await dispatch(deleteBooking(Number(id))).unwrap();
-				navigate('/my-bookings');
-			} catch (_err) {
-				/* error handled silently */
-				setError(t('booking.deleteError'));
+				if (openIdRef.current === id) navigate('/my-bookings');
+			} catch {
+				setFailedAction({ id, message: t('booking.deleteError') });
 			}
 		}
+	};
+
+	const handleRetry = () => {
+		setFailedAction(null);
+		load();
 	};
 
 	const handlePay = () => {
@@ -124,7 +113,13 @@ const BookingDetails = () => {
 	};
 
 	if (loading) return <FormSkeleton />;
-	if (error) return <ErrorState message={String(error)} />;
+	if (loadError || actionError)
+		return (
+			<ErrorState
+				message={actionError ?? getApiErrorMessage(loadError, t('booking.loadError'))}
+				onRetry={handleRetry}
+			/>
+		);
 	if (!enrichedBooking) return <p className="text-center">{t('booking.notFoundError')}</p>;
 
 	return (

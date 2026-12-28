@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import BaseMap from '../../components/BaseMap';
-import Notification from '../../components/Notification';
+import ErrorState from '../../components/ErrorState';
 import Pagination from '../../components/Pagination';
 import { CardSkeleton } from '../../components/skeletons';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -28,7 +28,7 @@ const Accommodations = () => {
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { items, loading, error, filters, page, totalPages } = useAppSelector(
+	const { items, loading, loadError, filters, page, totalPages } = useAppSelector(
 		(state) => state.accommodations,
 	);
 
@@ -95,7 +95,9 @@ const Accommodations = () => {
 						onResetFilters={handleResetFilters}
 					/>
 
-					{error && <Notification message={error} type="danger" />}
+					{loadError && (
+						<ErrorState message={loadError} onRetry={() => dispatch(loadAccommodations())} />
+					)}
 
 					{loading ? (
 						<div className="page-skeleton__grid">
@@ -106,7 +108,7 @@ const Accommodations = () => {
 							<CardSkeleton />
 							<CardSkeleton />
 						</div>
-					) : items.length > 0 ? (
+					) : !loadError && items.length > 0 ? (
 						<>
 							<AccommodationList accommodations={items} onCardHover={handleCardHover} />
 							<Pagination
@@ -116,7 +118,7 @@ const Accommodations = () => {
 							/>
 						</>
 					) : (
-						!error && <p className="text-center">{t('accommodations.notFound')}</p>
+						!loadError && <p className="text-center">{t('accommodations.notFound')}</p>
 					)}
 				</div>
 			</div>
