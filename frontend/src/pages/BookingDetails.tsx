@@ -12,6 +12,7 @@ import { useAppDispatch } from '../store/hooks';
 import { deleteBooking } from '../store/slices/bookingsSlice';
 import { getApiErrorMessage } from '../utils/accommodationPayload';
 import { calcNights, formatDate } from '../utils/dateCalc';
+import { formatMoney } from '../utils/formatMoney';
 import { localized, mapCity, mapStatus } from '../utils/translations';
 
 import '../styles/components/booking/_booking-card.scss';
@@ -173,9 +174,7 @@ const BookingDetails = () => {
 						<p className="total-price">
 							<strong>{t('booking.totalPrice')}:</strong>{' '}
 							{totalPrice ? (
-								<span className="price">
-									{totalPrice} {t('common.currency')}
-								</span>
+								<span className="price">{formatMoney(totalPrice)}</span>
 							) : (
 								<span className="text-muted">—</span>
 							)}
@@ -185,8 +184,7 @@ const BookingDetails = () => {
 
 				<div className="actions-card">
 					<div className="booking-price">
-						<span className="price">{totalPrice || '—'}</span>
-						<span className="currency">{t('common.currency')}</span>
+						<span className="price">{formatMoney(totalPrice)}</span>
 					</div>
 
 					{!hasPayment && enrichedBooking.status === 'PENDING' && (

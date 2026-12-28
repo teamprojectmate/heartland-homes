@@ -37,7 +37,7 @@ vi.mock('../../api/bookings/bookingsService', () => ({
 
 const accommodation = { id: 7, dailyRate: 100 } as Accommodation;
 
-const renderForm = () => {
+const renderForm = (listing = accommodation) => {
 	const store = configureStore({
 		reducer: { auth: authReducer, bookings: bookingsReducer },
 		preloadedState: {
@@ -47,17 +47,22 @@ const renderForm = () => {
 	const view = render(
 		<Provider store={store}>
 			<MemoryRouter>
-				<BookingForm accommodation={accommodation} />
+				<BookingForm accommodation={listing} />
 			</MemoryRouter>
 		</Provider>,
 	);
 	return { ...view, store };
 };
 
-const book = async () => {
+const pickDates = async () => {
 	const user = userEvent.setup();
 	await user.type(screen.getByLabelText('booking.checkInDate'), '06 Oct 2030');
 	await user.type(screen.getByLabelText('booking.checkOutDate'), '09 Oct 2030');
+	return user;
+};
+
+const book = async () => {
+	const user = await pickDates();
 	await user.click(screen.getByRole('button', { name: 'booking.bookNow' }));
 };
 
@@ -82,6 +87,15 @@ describe('BookingForm', () => {
 		renderForm();
 
 		expect(await screen.findByText('booking.bookedDatesError')).toBeInTheDocument();
+	});
+
+	it('shows the price of the whole stay', async () => {
+		vi.mocked(getBookedDates).mockResolvedValue([]);
+
+		renderForm({ ...accommodation, dailyRate: 1500 });
+		await pickDates();
+
+		expect(await screen.findByText('4 500 UAH')).toBeInTheDocument();
 	});
 
 	it('sends the selected calendar days without a time zone shift', async () => {

@@ -59,6 +59,7 @@
     }
 
     .price {
+      flex-wrap: wrap;
       font-weight: 700;
       color: var(--color-primary);
     }

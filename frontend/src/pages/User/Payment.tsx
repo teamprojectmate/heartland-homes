@@ -10,6 +10,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearPaymentsError, createPayment } from '../../store/slices/paymentsSlice';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { calcNights, formatDate } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import '../../styles/components/payment/_payment-checkout.scss';
 
@@ -43,8 +44,9 @@ const Payment = () => {
 
 	const existingPayment = booking?.payment ?? null;
 	const nights = booking ? calcNights(booking.checkInDate, booking.checkOutDate) : 0;
+	const dailyRate = booking?.accommodation?.dailyRate;
 	// The amount the server charges wins; the client-side estimate is only a fallback for display
-	const amount = existingPayment?.amount ?? nights * (booking?.accommodation?.dailyRate ?? 0);
+	const amount = existingPayment?.amount ?? (dailyRate ? nights * dailyRate : null);
 
 	const handlePay = async () => {
 		// Reuse the Stripe session only while the payment is still pending; a canceled/failed one is recreated
@@ -116,7 +118,7 @@ const Payment = () => {
 						{booking?.checkOutDate ? formatDate(booking.checkOutDate) : ''}
 					</p>
 					<p className="payment-amount">
-						<Banknote className="icon" /> {amount || '—'} ₴
+						<Banknote className="icon" /> {formatMoney(amount)}
 					</p>
 				</div>
 

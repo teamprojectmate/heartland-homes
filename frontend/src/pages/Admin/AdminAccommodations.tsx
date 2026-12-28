@@ -20,6 +20,7 @@ import {
 	updateAccommodationStatusAsync,
 } from '../../store/slices/accommodationsSlice';
 import type { Accommodation } from '../../types';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminTable from '../Admin/AdminTable';
 import AdminAccommodationCard from './AdminAccommodationCard';
@@ -100,9 +101,7 @@ const AdminAccommodations = () => {
 				label: t('admin.price'),
 				className: 'price',
 				render: (acc: Record<string, unknown>) => (
-					<span>
-						{String(acc.dailyRate)} {t('common.currency')}
-					</span>
+					<span>{formatMoney(acc.dailyRate as number)}</span>
 				),
 			},
 			{

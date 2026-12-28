@@ -8,6 +8,7 @@ import { useCancellableLoad } from '../../hooks/useCancellableLoad';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loadMyAccommodations, removeAccommodation } from '../../store/slices/accommodationsSlice';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import '../../styles/components/admin/_admin-tables.scss';
 
@@ -59,9 +60,7 @@ const MyAccommodations = () => {
 							<tr key={acc.id}>
 								<td>{localized(acc.name, acc.nameUk, lang)}</td>
 								<td>{mapCity(acc.city, t)}</td>
-								<td>
-									{acc.dailyRate} {t('common.currency')}
-								</td>
+								<td>{formatMoney(acc.dailyRate)}</td>
 								<td>
 									<StatusBadge status={acc.status ?? ''} context="accommodation" />
 								</td>

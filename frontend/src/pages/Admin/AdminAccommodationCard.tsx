@@ -5,6 +5,7 @@ import AccommodationImage from '../../components/AccommodationImage';
 import IconBadge from '../../components/IconBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import type { Accommodation } from '../../types';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminListingStatus from './AdminListingStatus';
 
@@ -41,7 +42,7 @@ const AdminAccommodationCard = ({ acc, onStatusChange, onDelete }: AdminAccommod
 						<strong>{t('admin.city')}:</strong> {mapCity(acc.city, t)}
 					</p>
 					<p className="price">
-						<strong>{t('admin.price')}:</strong> {acc.dailyRate} {t('common.currency')}
+						<strong>{t('admin.price')}:</strong> {formatMoney(acc.dailyRate)}
 					</p>
 				</div>
 

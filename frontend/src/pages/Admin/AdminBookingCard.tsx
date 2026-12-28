@@ -4,6 +4,7 @@ import AccommodationImage from '../../components/AccommodationImage';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { formatDate } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapStatus } from '../../utils/translations';
 
 import '../../styles/components/admin/_admin-bookings.scss';
@@ -96,8 +97,7 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 					</p>
 
 					<p className="price">
-						<strong>{t('booking.totalPrice')}:</strong>{' '}
-						{booking.totalPrice ? `${booking.totalPrice} ${t('common.currency')}` : '—'}
+						<strong>{t('booking.totalPrice')}:</strong> {formatMoney(booking.totalPrice)}
 					</p>
 
 					<p>

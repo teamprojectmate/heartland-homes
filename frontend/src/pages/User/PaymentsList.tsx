@@ -11,6 +11,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchPaymentsByUser, resetPaymentsList } from '../../store/slices/paymentsSlice';
 import type { Payment } from '../../types';
 import { formatDate } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized } from '../../utils/translations';
 import '../../styles/components/payment/_payments-list.scss';
 
@@ -116,7 +117,7 @@ const PaymentsList = () => {
 									<div className="payment-amount">
 										<div className="left">
 											<Banknote className="icon" />
-											{p.amount ?? '—'} {t('common.currency')}
+											{formatMoney(p.amount)}
 										</div>
 										<img src="/assets/visa.svg" alt="VISA" className="system-logo" />
 									</div>

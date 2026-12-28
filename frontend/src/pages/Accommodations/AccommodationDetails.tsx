@@ -12,6 +12,7 @@ import { useLoadById } from '../../hooks/useLoadById';
 import { useSignInState } from '../../hooks/useSignInState';
 import { useAppSelector } from '../../store/hooks';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapAmenity, mapCity, mapType } from '../../utils/translations';
 import AccommodationGallery from './AccommodationGallery';
 
@@ -118,10 +119,7 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 						<h5 className="booking-title">{t('accommodations.book')}</h5>
 
 						<div className="booking-price">
-							<div className="price-row">
-								<span className="price">{accommodation?.dailyRate || '—'}</span>
-								<span className="currency">{t('common.currency')}</span>
-							</div>
+							<div className="price">{formatMoney(accommodation?.dailyRate)}</div>
 							<div className="per-night">{t('common.perNight')}</div>
 						</div>
 

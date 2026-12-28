@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import AccommodationImage from '../../components/AccommodationImage';
 import IconBadge from '../../components/IconBadge';
 import type { Accommodation } from '../../types';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapType } from '../../utils/translations/index';
 
 const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) => {
@@ -47,7 +48,7 @@ const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) 
 				</p>
 
 				<p className="card-price">
-					{accommodation.dailyRate} {t('common.currency')} {t('common.perNight')}
+					{formatMoney(accommodation.dailyRate)} {t('common.perNight')}
 				</p>
 
 				<Link to={`/accommodations/${accommodation.id}`} className="btn btn-primary w-100">

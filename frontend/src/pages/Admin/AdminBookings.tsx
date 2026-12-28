@@ -20,6 +20,7 @@ import {
 import { fetchAllPayments } from '../../store/slices/paymentsSlice';
 import type { Booking, Payment, User } from '../../types';
 import { formatDateCompact } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized } from '../../utils/translations';
 import AdminBookingCard from './AdminBookingCard';
 import AdminTable from './AdminTable';
@@ -146,7 +147,7 @@ const AdminBookings = () => {
 			label: t('admin.price'),
 			render: (b: Record<string, unknown>) => {
 				const row = b as unknown as EnrichedBookingRow;
-				return row.totalPrice ? `${row.totalPrice} ${t('common.currency')}` : '—';
+				return formatMoney(row.totalPrice);
 			},
 		},
 		{

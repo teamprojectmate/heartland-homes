@@ -14,6 +14,7 @@ import { deleteBooking, updateBookingStatus } from '../../store/slices/bookingsS
 import type { Accommodation, Booking, BookingStatus } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { calcNights, formatDate } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 
 import '../../styles/components/booking/_booking-details.scss';
@@ -135,8 +136,7 @@ const AdminBookingDetails = () => {
 							<strong>{t('booking.checkOutDate')}:</strong> {formatDate(booking.checkOutDate)}
 						</p>
 						<p>
-							<strong>{t('booking.totalPrice')}:</strong>{' '}
-							{totalPrice ? `${totalPrice} ${t('common.currency')}` : '—'}
+							<strong>{t('booking.totalPrice')}:</strong> {formatMoney(totalPrice)}
 						</p>
 						<p>
 							<strong>{t('booking.status')}:</strong>{' '}
