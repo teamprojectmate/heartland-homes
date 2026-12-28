@@ -6,7 +6,7 @@
   margin-top: 2rem;
   overflow: hidden;
   border-radius: $radius;
-  box-shadow: $box-shadow-md;
+  box-shadow: var(--shadow-md);
 
   .leaflet-container {
     width: 100%;

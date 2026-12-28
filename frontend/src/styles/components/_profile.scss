@@ -53,7 +53,7 @@
         border-color: var(--color-primary);
       }
 
-      // коли поле пусте → label у центрі
+      // An empty field shows its label in the middle
       &:placeholder-shown + label {
         top: 50%;
         left: 1rem;
@@ -74,7 +74,7 @@
       transition: 0.2s ease all;
     }
 
-    // коли у фокусі або вже є текст → label вгорі
+    // Focus or text moves the label to the top
     input:focus + label,
     input:not(:placeholder-shown) + label {
       top: 0.5rem;

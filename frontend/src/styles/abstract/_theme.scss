@@ -35,6 +35,12 @@
   --shadow-md: 0 6px 20px rgb(15 27 45 / 12%);
   --shadow-card: 0 1px 3px rgb(15 27 45 / 6%), 0 4px 12px rgb(15 27 45 / 5%);
 
+  // The dimmed page behind a window or the menu
+  --overlay-bg: rgb(15 27 45 / 45%);
+
+  // The arrow of a select: a picture cannot read tokens, so its colour is written inside
+  --select-arrow: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 20 20' fill='none' stroke='%234a5568' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 8L10 12L14 8' stroke-width='2'/%3E%3C/svg%3E");
+
   // Skeleton
   --skeleton-base: #eef1f5;
   --skeleton-shine: #e1e6ee;
@@ -113,6 +119,8 @@
   --shadow-sm: 0 1px 3px rgb(0 0 0 / 30%);
   --shadow-md: 0 6px 20px rgb(0 0 0 / 40%);
   --shadow-card: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 20%);
+  --overlay-bg: rgb(0 0 0 / 65%);
+  --select-arrow: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 20 20' fill='none' stroke='%239aa8bc' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 8L10 12L14 8' stroke-width='2'/%3E%3C/svg%3E");
   --skeleton-base: #1a2438;
   --skeleton-shine: #24304a;
   --tone-info-bg: #14284a;

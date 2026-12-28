@@ -28,15 +28,11 @@
   }
 }
 
-// Використовуємо глобальні стилі форм з _forms.scss
-
-// Кнопки
 .admin-form .btn-primary {
   width: 100%;
   padding: 1rem 1.25rem;
 }
 
-// Анімація
 @keyframes fade-in-up {
   from {
     opacity: 0;

@@ -16,7 +16,7 @@
     margin: 0 auto;
   }
 
-  //  блок для пропозиції (auth-only)
+  // Only for people who are signed in
   &__property {
     padding: $spacer-lg;
     color: var(--text-primary);
@@ -43,7 +43,6 @@
     }
   }
 
-  //  основна сітка
   &__main {
     display: flex;
     flex-direction: column;
@@ -55,7 +54,6 @@
     }
   }
 
-  //  інформативні блоки
   &__links {
     display: grid;
     grid-template-columns: 1fr;
@@ -101,7 +99,6 @@
     }
   }
 
-  //  контакти
   &__contacts {
     display: flex;
     flex-direction: column;
@@ -133,7 +130,6 @@
     }
   }
 
-  //  соцмережі
   &__social {
     display: flex;
     gap: $spacer-md;
@@ -162,7 +158,6 @@
     }
   }
 
-  //  копірайт
   &__copyright {
     padding-top: $spacer-md;
     text-align: center;

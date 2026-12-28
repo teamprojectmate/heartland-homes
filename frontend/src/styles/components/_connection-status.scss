@@ -15,16 +15,10 @@
 .connection-status-text {
   padding: 0.75rem 1.25rem;
   font-weight: 600;
-  color: #1e3a8a;
+  color: var(--tone-info-text);
   text-align: center;
-  background: #dbeafe;
-  border: 1px solid rgb(30 58 138 / 20%);
+  background: var(--tone-info-bg);
+  border: 1px solid currentcolor;
   border-radius: $radius-lg;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
-}
-
-[data-theme='dark'] .connection-status-text {
-  color: #dbeafe;
-  background: #1e3a8a;
-  border-color: rgb(219 234 254 / 25%);
+  box-shadow: var(--shadow-md);
 }

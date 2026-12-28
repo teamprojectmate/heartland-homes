@@ -40,6 +40,6 @@
   &.active {
     color: var(--text-primary);
     background: var(--bg-surface);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+    box-shadow: var(--shadow-sm);
   }
 }

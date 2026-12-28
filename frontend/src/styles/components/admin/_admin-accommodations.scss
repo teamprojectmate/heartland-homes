@@ -83,9 +83,9 @@
     padding: 0.35rem 0.7rem;
     font-size: $font-size-sm;
     font-weight: 600;
-    color: $white-color;
+    color: var(--text-on-primary);
     border-radius: $radius-md;
-    box-shadow: $box-shadow-sm;
+    box-shadow: var(--shadow-sm);
   }
 }
 

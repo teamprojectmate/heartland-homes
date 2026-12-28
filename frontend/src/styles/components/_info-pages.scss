@@ -262,7 +262,7 @@
   transition: all 0.3s ease;
 
   &:hover {
-    box-shadow: $box-shadow-card-hover;
+    box-shadow: var(--shadow-md);
     transform: translateY(-4px);
   }
 
@@ -309,7 +309,7 @@
   transition: all 0.3s ease;
 
   &:hover {
-    box-shadow: $box-shadow-card-hover;
+    box-shadow: var(--shadow-md);
     transform: translateY(-4px);
   }
 

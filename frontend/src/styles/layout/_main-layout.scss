@@ -42,8 +42,6 @@ footer {
 // 3. Other Layout Components
 .container {
   width: 100%;
-
-  // замість max-width:100% — ставимо базову максимальну ширину
   max-width: $max-width-2xl;
   padding-inline: clamp($container-pad-min, 3.5vw, $container-pad-max);
   margin-inline: auto;
@@ -71,7 +69,7 @@ footer {
   flex-direction: column;
 }
 
-// інпути в flex/grid ніколи не роздувають ряд
+// A field never stretches its row in flex or grid
 input,
 select,
 textarea,
@@ -94,7 +92,6 @@ textarea,
   }
 }
 
-// єдине джерело правди для profile-card
 .profile-card {
   width: 100%;
   max-width: 720px;

@@ -73,7 +73,6 @@
   }
 }
 
-// variants via map (класи)
 @each $variant, $map in $button-variants {
   .btn-#{$variant} {
     @extend %btn;
@@ -81,7 +80,7 @@
     color: map.get($map, fg);
     background: map.get($map, bg);
     border: 1px solid map.get($map, bd);
-    box-shadow: $box-shadow-button;
+    box-shadow: var(--shadow-sm);
 
     &:hover {
       background: map.get($map, hover-bg);
@@ -139,6 +138,6 @@
 
 @media (max-width: $breakpoint-xs) {
   .btn {
-    box-shadow: 0 4px 10px rgb(16 24 40 / 10%);
+    box-shadow: var(--shadow-sm);
   }
 }

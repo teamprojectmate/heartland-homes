@@ -1,5 +1,4 @@
 @use '../abstract/variables' as *;
-@use 'sass:map';
 
 .status-select {
   padding: 0.4rem 0.75rem;
@@ -10,15 +9,14 @@
   cursor: pointer;
   border: 1px solid transparent;
   border-radius: $radius-sm;
-  box-shadow: $box-shadow-sm;
+  box-shadow: var(--shadow-sm);
   transition: all 0.2s ease;
 
-  // автоматично генеруємо стилі
-  @each $status, $colors in $badge-status-colors {
+  @each $status, $tone in $status-tones {
     &.#{$status} {
-      color: map.get($colors, color);
-      background-color: map.get($colors, bg);
-      border-color: map.get($colors, color);
+      color: var(--tone-#{$tone}-text);
+      background-color: var(--tone-#{$tone}-bg);
+      border-color: var(--tone-#{$tone}-text);
     }
   }
 }

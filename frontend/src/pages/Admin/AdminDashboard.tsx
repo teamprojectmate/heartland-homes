@@ -19,25 +19,25 @@ const AdminDashboard = () => {
 	return (
 		<div className="container page admin-dashboard">
 			<div className="dashboard-grid mt-5">
-				<Link to="/admin/accommodations" className="dashboard-card accent-green fade-in">
+				<Link to="/admin/accommodations" className="dashboard-card fade-in">
 					<FaBuilding className="dashboard-icon" />
 					<h3>{t('admin.accommodations')}</h3>
 					<p>{t('admin.manageObjects')}</p>
 				</Link>
 
-				<Link to="/admin/bookings" className="dashboard-card accent-blue fade-in delay-1">
+				<Link to="/admin/bookings" className="dashboard-card fade-in delay-1">
 					<FaClipboardList className="dashboard-icon" />
 					<h3>{t('admin.bookings')}</h3>
 					<p>{t('admin.viewConfirmBookings')}</p>
 				</Link>
 
-				<Link to="/admin/payments" className="dashboard-card accent-orange fade-in delay-2">
+				<Link to="/admin/payments" className="dashboard-card fade-in delay-2">
 					<FaMoneyBillWave className="dashboard-icon" />
 					<h3>{t('admin.payments')}</h3>
 					<p>{t('admin.viewManagePayments')}</p>
 				</Link>
 
-				<Link to="/admin/users" className="dashboard-card accent-purple fade-in delay-3">
+				<Link to="/admin/users" className="dashboard-card fade-in delay-3">
 					<FaUsers className="dashboard-icon" />
 					<h3>{t('admin.users')}</h3>
 					<p>{t('admin.manageAccess')}</p>

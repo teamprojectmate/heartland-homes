@@ -81,6 +81,8 @@ const TEXT_PAIRS = [
 
 const EDGE_PAIRS = [
 	...pairs(['--field-border'], PAGE_BACKGROUNDS),
+	// The icon of the error screen
+	...pairs(['--danger-solid'], PAGE_BACKGROUNDS),
 	...pairs(['--focus-on-page'], [...PAGE_BACKGROUNDS, ...TONE_BACKGROUNDS]),
 	...pairs(['--focus-on-dark'], ['--banner-bg', '--dark-panel-bg', '--dark-panel-hover']),
 ];

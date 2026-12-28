@@ -11,9 +11,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--field-border);
   border-radius: 60px;
-  box-shadow:
-    0 8px 32px rgb(0 0 0 / 12%),
-    0 2px 8px rgb(0 0 0 / 6%);
+  box-shadow: var(--shadow-md);
 
   // The form is a light card on the dark banner
   --focus-ring: var(--focus-on-page);
@@ -36,24 +34,24 @@
       width: 1px;
       height: 50%;
       content: '';
-      background: rgb(0 0 0 / 12%);
+      background: var(--border-color);
     }
 
     &:hover {
-      background: rgb(0 0 0 / 5%);
+      background: var(--bg-surface-hover);
     }
 
     &:focus-within {
       outline: 2px solid var(--focus-ring);
       outline-offset: -2px;
-      background: rgb(0 0 0 / 5%);
+      background: var(--bg-surface-hover);
     }
 
     label {
       margin-bottom: 0.15rem;
       font-size: 0.75rem;
       font-weight: 800;
-      color: #1f2937;
+      color: var(--text-primary);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -64,7 +62,7 @@
       padding: 0.2rem 0;
       font-size: 1rem;
       font-weight: 500;
-      color: #1f2937;
+      color: var(--text-primary);
       appearance: none;
       cursor: pointer;
       outline: none;
@@ -73,7 +71,7 @@
 
       &::placeholder {
         font-weight: 400;
-        color: #9ca3af;
+        color: var(--text-muted);
       }
 
       &:focus {
@@ -95,7 +93,7 @@
       font-size: 1rem;
       font-weight: 500;
       line-height: normal;
-      color: #1f2937;
+      color: var(--text-primary);
       text-align: left;
       cursor: pointer;
       background: transparent;
@@ -108,7 +106,7 @@
 
       .placeholder-value {
         font-weight: 400;
-        color: #9ca3af;
+        color: var(--text-muted);
       }
 
       .selected-value {
@@ -123,7 +121,7 @@
 
       .chevron {
         flex-shrink: 0;
-        color: #6b7280;
+        color: var(--text-secondary);
         transition: transform 0.2s ease;
 
         &.open {
@@ -143,12 +141,10 @@
       padding: 0.4rem;
       margin: 0;
       list-style: none;
-      background: #fff;
-      border: 1px solid #e5e7eb;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
-      box-shadow:
-        0 10px 40px rgb(0 0 0 / 12%),
-        0 2px 8px rgb(0 0 0 / 6%);
+      box-shadow: var(--shadow-md);
       animation: dropdown-in 0.15s ease-out;
 
       .dropdown-item {
@@ -158,13 +154,13 @@
         padding: 0.65rem 0.9rem;
         font-size: 0.95rem;
         font-weight: 500;
-        color: #374151;
+        color: var(--text-primary);
         cursor: pointer;
         border-radius: 8px;
         transition: background 0.15s ease;
 
         &:hover {
-          background: #f3f4f6;
+          background: var(--bg-surface-hover);
         }
 
         &.active {
@@ -216,59 +212,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-[data-theme='dark'] .search-form-container {
-  .search-input-group {
-    &:not(:last-of-type)::after {
-      background: rgb(255 255 255 / 12%);
-    }
-
-    &:hover {
-      background: rgb(255 255 255 / 6%);
-    }
-
-    &:focus-within {
-      background: rgb(255 255 255 / 6%);
-    }
-
-    label {
-      color: #cbd5e1;
-    }
-
-    .form-control {
-      color: #e2e8f0;
-
-      &::placeholder {
-        color: #64748b;
-      }
-    }
-
-    .custom-select-trigger {
-      color: #e2e8f0;
-
-      .placeholder-value {
-        color: #64748b;
-      }
-
-      .chevron {
-        color: #94a3b8;
-      }
-    }
-
-    .custom-select-dropdown {
-      background: #1e293b;
-      border-color: #334155;
-
-      .dropdown-item {
-        color: #e2e8f0;
-
-        &:hover {
-          background: #334155;
-        }
-      }
-    }
   }
 }
 

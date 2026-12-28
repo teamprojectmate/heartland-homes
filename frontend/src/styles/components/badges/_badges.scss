@@ -4,8 +4,9 @@
 .badge {
   @include badge-base;
 
-  // fallback → якщо не задано background
-  &:not([style*='background']) {
+  // Until a badge gets its own background. :where() keeps this rule weaker than a status tone,
+  // because some pages load this file again after the tones.
+  &:where(:not([style*='background'])) {
     font-weight: 600;
     color: var(--badge-default-color);
     background: var(--badge-default-bg);
@@ -13,25 +14,13 @@
   }
 }
 
-// Автоматична генерація типів житла і зручностей
-@each $name, $color in $badge-colors {
-  .badge-type-#{$name},
-  .badge-amenity-#{$name} {
-    color: $white-color;
-    background: $color;
-  }
-}
-
-// кількість спалень
 .badge-size {
   font-weight: 600;
   color: var(--badge-size-color);
   background: var(--badge-size-bg);
   border: 1px solid var(--badge-size-border);
-
 }
 
-// група
 .badge-group {
   display: flex;
   flex-wrap: wrap;

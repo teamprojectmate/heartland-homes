@@ -35,7 +35,7 @@
     box-shadow 0.25s ease;
 
   &:hover {
-    box-shadow: $box-shadow-card-hover;
+    box-shadow: var(--shadow-md);
     transform: translateY(-6px);
   }
 
@@ -55,29 +55,14 @@
 
 .dashboard-icon {
   font-size: 2.4rem;
-  transition:
-    color 0.3s ease,
-    transform 0.3s ease;
+  color: var(--color-primary);
+  transition: transform 0.3s ease;
 
   .dashboard-card:hover & {
     transform: scale(1.15);
   }
 }
 
-// Акценти
-.accent-green .dashboard-icon {
-  color: $success-color;
-}
-
-.accent-blue .dashboard-icon {
-  color: var(--color-primary);
-}
-
-.accent-purple .dashboard-icon {
-  color: #9333ea;
-}
-
-// Анімація появи
 @keyframes fade-in-up {
   from {
     opacity: 0;

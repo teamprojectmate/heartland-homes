@@ -13,9 +13,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--field-border);
   border-radius: 50px;
-  box-shadow:
-    0 4px 20px rgb(0 0 0 / 8%),
-    0 1px 4px rgb(0 0 0 / 4%);
+  box-shadow: var(--shadow-md);
 }
 
 .filter-field {
@@ -37,17 +35,17 @@
     width: 1px;
     height: 50%;
     content: '';
-    background: rgb(0 0 0 / 10%);
+    background: var(--border-color);
   }
 
   &:hover {
-    background: rgb(0 0 0 / 4%);
+    background: var(--bg-surface-hover);
   }
 
   &:focus-within {
     outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
-    background: rgb(0 0 0 / 4%);
+    background: var(--bg-surface-hover);
   }
 
   label {
@@ -56,7 +54,7 @@
     font-size: 0.65rem;
     font-weight: 800;
     line-height: 1;
-    color: #1f2937;
+    color: var(--text-primary);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -83,7 +81,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   line-height: 1.6rem;
-  color: #1f2937;
+  color: var(--text-primary);
   appearance: none;
   cursor: pointer;
   background: transparent;
@@ -96,7 +94,7 @@
 
   &::placeholder {
     font-weight: 400;
-    color: #9ca3af;
+    color: var(--text-muted);
   }
 }
 
@@ -110,7 +108,7 @@
 
   .placeholder-value {
     font-weight: 400;
-    color: #9ca3af;
+    color: var(--text-muted);
   }
 
   .selected-value {
@@ -124,7 +122,7 @@
     position: absolute;
     top: 50%;
     right: 0.75rem;
-    color: #6b7280;
+    color: var(--text-secondary);
     transform: translateY(-50%);
     transition: transform 0.2s ease;
 
@@ -144,12 +142,10 @@
   min-width: 100%;
   padding: 0.3rem;
   list-style: none;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
-  box-shadow:
-    0 8px 30px rgb(0 0 0 / 10%),
-    0 2px 6px rgb(0 0 0 / 5%);
+  box-shadow: var(--shadow-md);
   animation: filter-dropdown-in 0.15s ease-out;
 
   .dropdown-item {
@@ -159,13 +155,13 @@
     padding: 0.5rem 0.75rem;
     font-size: 0.88rem;
     font-weight: 500;
-    color: #374151;
+    color: var(--text-primary);
     cursor: pointer;
     border-radius: 6px;
     transition: background 0.15s ease;
 
     &:hover {
-      background: #f3f4f6;
+      background: var(--bg-surface-hover);
     }
 
     &.active {
@@ -236,80 +232,16 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  color: #6b7280;
+  color: var(--text-secondary);
   cursor: pointer;
-  background: rgb(0 0 0 / 5%);
+  background: var(--bg-surface-hover);
   border: none;
   border-radius: 50%;
   transition: background 0.2s ease, color 0.2s ease;
 
   &:hover {
-    color: #dc2626;
-    background: rgb(220 38 38 / 8%);
-  }
-}
-
-// ── Dark theme ──
-[data-theme='dark'] {
-  .filter-field {
-    &:not(:last-of-type)::after {
-      background: rgb(255 255 255 / 10%);
-    }
-
-    &:hover {
-      background: rgb(255 255 255 / 5%);
-    }
-
-    &:focus-within {
-      background: rgb(255 255 255 / 5%);
-    }
-
-    label {
-      color: #cbd5e1;
-    }
-  }
-
-  .filter-input {
-    color: #e2e8f0;
-
-    &::placeholder {
-      color: #64748b;
-    }
-  }
-
-  .filter-select-trigger {
-    color: #e2e8f0;
-
-    .placeholder-value {
-      color: #64748b;
-    }
-
-    .chevron {
-      color: #94a3b8;
-    }
-  }
-
-  .filter-dropdown {
-    background: #1e293b;
-    border-color: #334155;
-
-    .dropdown-item {
-      color: #e2e8f0;
-
-      &:hover {
-        background: #334155;
-      }
-    }
-  }
-
-  .btn-filter-reset {
-    color: #94a3b8;
-    background: rgb(255 255 255 / 6%);
-
-    &:hover {
-      color: #f87171;
-      background: rgb(248 113 113 / 10%);
-    }
+    color: var(--tone-danger-text);
+    background: var(--tone-danger-bg);
   }
 }
 

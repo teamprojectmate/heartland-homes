@@ -1,6 +1,5 @@
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
-@use 'sass:map';
 
 .badge-status {
   display: inline-block;
@@ -12,11 +11,10 @@
   letter-spacing: 0.02em;
   border-radius: $radius-md;
 
-  // Автоматично застосовуємо кольори з мапи
-  @each $status, $colors in $badge-status-colors {
+  @each $status, $tone in $status-tones {
     &.badge-status-#{$status} {
-      color: map.get($colors, color);
-      background-color: map.get($colors, bg);
+      color: var(--tone-#{$tone}-text);
+      background-color: var(--tone-#{$tone}-bg);
     }
   }
 }

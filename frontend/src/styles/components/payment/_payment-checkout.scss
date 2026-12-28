@@ -81,7 +81,7 @@
     font-size: 1.1rem;
     font-weight: 700;
     border-radius: $radius-md;
-    box-shadow: $box-shadow-button;
+    box-shadow: var(--shadow-sm);
     transition: transform 0.2s ease;
 
     &:hover {

@@ -25,7 +25,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: rgb(15 15 20 / 45%);
+  background: var(--overlay-bg);
   opacity: 0;
   transition: opacity 0.3s ease;
 
@@ -52,7 +52,7 @@
   background: var(--drawer-bg);
   border-left: 1px solid var(--drawer-border);
   border-radius: $radius-lg 0 0 $radius-lg;
-  box-shadow: $box-shadow-lg;
+  box-shadow: var(--shadow-md);
   transform: translateX(100%);
   transition: transform 0.35s ease;
 
@@ -68,7 +68,6 @@
   transform: translateX(0);
 }
 
-// Навігація
 .drawer-nav {
   display: flex;
   flex-direction: column;
@@ -82,7 +81,6 @@
   }
 }
 
-// Кнопки
 .drawer-actions {
   display: flex;
   flex-direction: column;
@@ -113,7 +111,6 @@
   }
 }
 
-// Кнопка закриття
 .drawer-close {
   position: relative;
   display: flex;

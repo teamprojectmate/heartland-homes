@@ -110,7 +110,6 @@
   padding: 2rem;
 }
 
-// Ховаємо sidebar на мобільному і планшеті
 @media (max-width: $breakpoint-lg) {
   .admin-sidebar {
     display: none;
