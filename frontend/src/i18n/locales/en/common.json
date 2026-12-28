@@ -27,7 +27,6 @@
 		"noDataForMap": "No data available for the map",
 		"errorOccurred": "An error occurred",
 		"unexpectedError": "Something went wrong. Please try again or return to the home page.",
-		"errorPrefix": "Error: {{message}}",
 		"any": "Any",
 		"currency": "UAH",
 		"currencySymbol": "UAH",
@@ -119,7 +118,7 @@
 	},
 	"searchForm": {
 		"city": "Where",
-		"cityPlaceholder": "Search by city...",
+		"anyCity": "Any city",
 		"type": "Type",
 		"selectType": "Any type",
 		"priceFrom": "Min price",
@@ -144,7 +143,8 @@
 		"checkOutRequired": "Select a date",
 		"checkOutAfterCheckIn": "Must be after check-in date",
 		"firstNameRequired": "First name is required",
-		"lastNameRequired": "Last name is required"
+		"lastNameRequired": "Last name is required",
+		"imageHttps": "The picture address must start with https://"
 	},
 	"footer": {
 		"support": "Support",
@@ -166,5 +166,9 @@
 		"address": "Kyiv, Khreshchatyk St., 12",
 		"usefulLinks": "Useful links",
 		"contactInfo": "Contact information"
+	},
+	"connection": {
+		"waking": "The demo server is waking up. The first visit can take up to a minute.",
+		"offline": "No internet connection. Please check your network."
 	}
 }

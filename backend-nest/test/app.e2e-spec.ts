@@ -1,7 +1,14 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { User } from '@prisma/client';
 import request from 'supertest';
-import { clearDatabase, createAccommodation, createUser, startTestApp } from './test-app';
+import { PrismaService } from '../src/prisma/prisma.service';
+import {
+	authHeader,
+	clearDatabase,
+	createAccommodation,
+	createUser,
+	startTestApp,
+} from './test-app';
 
 const REGISTRATION = {
 	email: 'test@test.com',
@@ -25,6 +32,31 @@ describe('Heartland Homes API (e2e)', () => {
 	beforeEach(async () => {
 		await clearDatabase(app);
 		manager = await createUser(app, 'manager@test.com', 'MANAGER');
+	});
+
+	// ── Health ──
+
+	it('GET /health should name the running commit and never be cached', async () => {
+		const response = await request(app.getHttpServer()).get('/health').expect(200);
+
+		expect(response.body).toEqual({ status: 'ok', commit: 'test-commit' });
+		expect(response.headers['cache-control']).toBe('no-store');
+	});
+
+	it('should answer the last requests before it leaves the database', async () => {
+		const stoppingApp = await startTestApp();
+		const order: string[] = [];
+		stoppingApp.getHttpServer().on('close', () => order.push('server'));
+		const prisma = stoppingApp.get(PrismaService);
+		const disconnect = prisma.$disconnect.bind(prisma);
+		jest.spyOn(prisma, '$disconnect').mockImplementation(async () => {
+			order.push('database');
+			await disconnect();
+		});
+
+		await stoppingApp.close();
+
+		expect(order).toEqual(['server', 'database']);
 	});
 
 	// ── Public endpoints ──
@@ -194,6 +226,58 @@ describe('Heartland Homes API (e2e)', () => {
 				statusCode: 400,
 				message: ['property role should not exist'],
 				timestamp: expect.any(String),
+			});
+		});
+
+		describe('picture address of an accommodation', () => {
+			const send = (method: 'post' | 'put', path: string, body: object) =>
+				request(app.getHttpServer())
+					[method](path)
+					.set('Authorization', authHeader(app, manager))
+					.send(body);
+			const create = (image?: unknown) =>
+				send('post', '/accommodations', {
+					name: 'House',
+					type: 'HOUSE',
+					city: 'Kyiv',
+					dailyRate: 100,
+					amenities: ['WiFi'],
+					image,
+				});
+
+			it.each([
+				'http://example.com/a.jpg',
+				'example.com/a.jpg',
+				'https://',
+				'https://example.com/a b.jpg',
+				'javascript:alert(1)//https://example.com',
+				42,
+			])('should reject %s', async (image) => {
+				await create(image).expect(400);
+				const { id } = await createAccommodation(app, manager.id);
+				await send('put', `/accommodations/${id}`, { image }).expect(400);
+			});
+
+			it.each([
+				[undefined, null],
+				['', ''],
+				[' https://example.com/a.jpg?w=800 ', 'https://example.com/a.jpg?w=800'],
+			])('should accept %j', async (image, saved) => {
+				const response = await create(image).expect(201);
+
+				expect(response.body.image).toBe(saved);
+			});
+
+			it('should keep an old address when another field changes, and let it be removed', async () => {
+				const image = 'http://example.com/old.jpg';
+				const { id } = await createAccommodation(app, manager.id, { image });
+				const path = `/accommodations/${id}`;
+
+				const renamed = await send('put', path, { name: 'New name' }).expect(200);
+				expect(renamed.body).toMatchObject({ name: 'New name', image });
+
+				const cleared = await send('put', path, { image: '' }).expect(200);
+				expect(cleared.body.image).toBe('');
 			});
 		});
 

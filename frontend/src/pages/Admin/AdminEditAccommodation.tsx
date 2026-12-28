@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -7,9 +7,10 @@ import {
 	getAccommodationById,
 	updateAccommodation,
 } from '../../api/accommodations/accommodationService';
+import AccommodationImage from '../../components/AccommodationImage';
+import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { getApiErrorMessage, parseAmenities } from '../../utils/accommodationPayload';
-import { getSafeImageUrl } from '../../utils/getSafeImageUrl';
 import { getTypeTranslations, mapAmenity, mapType } from '../../utils/translations/index';
 import {
 	type AdminAccommodationFormData,
@@ -45,35 +46,38 @@ const AdminEditAccommodation = () => {
 		},
 	});
 
+	const [loadError, setLoadError] = useState<unknown>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 
+	const load = useCallback(async () => {
+		if (!id) return;
+		setLoading(true);
+		setLoadError(null);
+		try {
+			const data = await getAccommodationById(id);
+			reset({
+				name: data.name || '',
+				type: data.type || '',
+				location: data.location || data.address || '',
+				city: data.city || '',
+				latitude: String(data.latitude || ''),
+				longitude: String(data.longitude || ''),
+				size: String(data.size || ''),
+				amenities: data.amenities?.join(', ') || '',
+				dailyRate: String(data.dailyRate ?? ''),
+				image: data.image || data.imageUrl || '',
+			});
+		} catch (err: unknown) {
+			setLoadError(err);
+		} finally {
+			setLoading(false);
+		}
+	}, [id, reset]);
+
 	useEffect(() => {
-		const fetchAccommodation = async () => {
-			setLoading(true);
-			try {
-				if (!id) return;
-				const data = await getAccommodationById(id);
-				reset({
-					name: data.name || '',
-					type: data.type || '',
-					location: data.location || data.address || '',
-					city: data.city || '',
-					latitude: String(data.latitude || ''),
-					longitude: String(data.longitude || ''),
-					size: String(data.size || ''),
-					amenities: data.amenities?.join(', ') || '',
-					dailyRate: String(data.dailyRate ?? ''),
-					image: data.image || data.imageUrl || '',
-				});
-			} catch {
-				setError(t('accommodations.errorLoading'));
-			} finally {
-				setLoading(false);
-			}
-		};
-		fetchAccommodation();
-	}, [id, reset, t]);
+		load();
+	}, [load]);
 
 	const onSubmit = async (formData: AdminAccommodationFormData) => {
 		setLoading(true);
@@ -100,6 +104,13 @@ const AdminEditAccommodation = () => {
 	const imageValue = watch('image');
 
 	if (loading) return <p className="text-center">{t('common.loading')}</p>;
+	if (loadError)
+		return (
+			<ErrorState
+				message={getApiErrorMessage(loadError, t('accommodations.errorLoading'))}
+				onRetry={load}
+			/>
+		);
 
 	return (
 		<div className="container page">
@@ -205,10 +216,11 @@ const AdminEditAccommodation = () => {
 				<div className="form-group">
 					<label htmlFor="admin-edit-image">{t('accommodationForm.imageUrl')}</label>
 					<input type="text" id="admin-edit-image" {...register('image')} />
+					{errors.image && <span className="form-error">{t(errors.image.message ?? '')}</span>}
 					{imageValue && (
 						<div className="image-preview">
-							<img
-								src={getSafeImageUrl(imageValue)}
+							<AccommodationImage
+								src={imageValue}
 								alt={t('accommodationForm.imagePreview')}
 								className="preview-img"
 							/>

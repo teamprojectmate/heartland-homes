@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { BookingList } from '../../components/booking/index';
 import EmptyState from '../../components/EmptyState';
+import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { CardSkeleton } from '../../components/skeletons';
 import { useEnrichedBookings } from '../../hooks/useEnrichedBookings';
@@ -13,15 +14,20 @@ import { fetchPaymentsByUser } from '../../store/slices/paymentsSlice';
 import '../../styles/components/booking/_bookings.scss';
 import '../../styles/components/_cards.scss';
 
+const NO_NOTIFICATION = { message: '', type: '' };
+
 const MyBookings = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
 
-	const [notification, setNotification] = useState({ message: '', type: '' });
+	const [notification, setNotification] = useState(NO_NOTIFICATION);
+	const clearNotification = useCallback(() => setNotification(NO_NOTIFICATION), []);
 
 	const { isAuthenticated, user } = useAppSelector((state) => state.auth);
-	const { bookings, status, error, page, totalPages } = useAppSelector((state) => state.bookings);
+	const { bookings, status, loadError, page, totalPages } = useAppSelector(
+		(state) => state.bookings,
+	);
 	const { payments } = useAppSelector((state) => state.payments);
 
 	const enrichedBookings = useEnrichedBookings(
@@ -87,6 +93,14 @@ const MyBookings = () => {
 		);
 	}
 
+	if (loadError)
+		return (
+			<ErrorState
+				message={loadError}
+				onRetry={() => dispatch(fetchMyBookings({ page, size: 5 }))}
+			/>
+		);
+
 	const filteredBookings = enrichedBookings.filter((booking) => booking.status !== 'CANCELED');
 
 	const hasActiveBookingsOnThisPage = filteredBookings.length > 0;
@@ -94,9 +108,12 @@ const MyBookings = () => {
 	return (
 		<div className="container page">
 			<h1 className="text-center">{t('booking.myBookings')}</h1>
-			{error && <Notification message={error} type="danger" />}
 			{notification.message && (
-				<Notification message={notification.message} type={notification.type} />
+				<Notification
+					message={notification.message}
+					type={notification.type}
+					onClose={clearNotification}
+				/>
 			)}
 
 			{hasActiveBookingsOnThisPage ? (

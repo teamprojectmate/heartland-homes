@@ -121,6 +121,24 @@ describe('accommodationSchema', () => {
 		const result = accommodationSchema.safeParse({ ...validData, dailyRate: '-50' });
 		expect(result.success).toBe(false);
 	});
+
+	it.each(['', 'https://example.com/a.jpg', ' HTTPS://example.com/a.jpg?w=1 '])(
+		'accepts the picture address "%s"',
+		(image) => {
+			expect(accommodationSchema.safeParse({ ...validData, image }).success).toBe(true);
+		},
+	);
+
+	it.each([
+		'http://example.com/a.jpg',
+		'example.com/a.jpg',
+		'https://',
+		'https:///a.jpg',
+		'https://example.com/a b.jpg',
+		'javascript:alert(1)//https://example.com',
+	])('refuses the picture address "%s"', (image) => {
+		expect(accommodationSchema.safeParse({ ...validData, image }).success).toBe(false);
+	});
 });
 
 describe('profileSchema', () => {

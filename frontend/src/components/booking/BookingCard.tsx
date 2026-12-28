@@ -3,14 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { Booking } from '../../types';
 import { formatDate } from '../../utils/dateCalc';
-import { fixDropboxUrl } from '../../utils/fixDropboxUrl';
 import { localized, mapCity } from '../../utils/translations';
+import AccommodationImage from '../AccommodationImage';
 import BookingStatusBlock from '../BookingStatusBlock';
 import StatusSelect from '../selects/StatusSelect';
 
 import '../../styles/components/booking/_booking-card.scss';
-
-const fallbackImage = '/no-image.png';
 
 type BookingCardProps = {
 	booking: Booking;
@@ -31,9 +29,6 @@ const BookingCard = ({
 }: BookingCardProps) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
-	const imageUrl = booking.accommodation?.image
-		? fixDropboxUrl(booking.accommodation.image)
-		: fallbackImage;
 
 	const hasPayment = !!booking.payment;
 	const isPaid = booking.payment?.status === 'PAID';
@@ -41,18 +36,13 @@ const BookingCard = ({
 	return (
 		<div className="booking-card">
 			<div className="booking-card-image-wrapper">
-				<img
-					src={imageUrl}
+				<AccommodationImage
+					src={booking.accommodation?.image}
 					alt={
 						localized(booking.accommodation?.name, booking.accommodation?.nameUk, lang) ||
 						t('accommodations.imageAlt')
 					}
 					className="booking-card-image"
-					onError={(e) => {
-						const target = e.target as HTMLImageElement;
-						target.onerror = null;
-						target.src = fallbackImage;
-					}}
 				/>
 			</div>
 

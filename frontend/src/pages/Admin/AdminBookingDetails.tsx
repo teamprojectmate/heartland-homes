@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getAccommodationById } from '../../api/accommodations/accommodationService';
 import { fetchBookingById } from '../../api/bookings/bookingsService';
+import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import StatusSelect from '../../components/selects/StatusSelect';
@@ -10,13 +11,11 @@ import { FormSkeleton } from '../../components/skeletons';
 import { useAppDispatch } from '../../store/hooks';
 import { deleteBooking, updateBookingStatus } from '../../store/slices/bookingsSlice';
 import type { Accommodation, Booking, BookingStatus } from '../../types';
+import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { calcNights, formatDate } from '../../utils/dateCalc';
-import { fixDropboxUrl } from '../../utils/fixDropboxUrl';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 
 import '../../styles/components/booking/_booking-details.scss';
-
-const fallbackImage = '/no-image.png';
 
 const AdminBookingDetails = () => {
 	const { t, i18n } = useTranslation();
@@ -30,33 +29,30 @@ const AdminBookingDetails = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
-	useEffect(() => {
-		const fetchData = async () => {
+	const load = useCallback(async () => {
+		if (!id) return;
+		setLoading(true);
+		setError(null);
+		try {
+			const bookingData = await fetchBookingById(id);
+			setBooking(bookingData);
+
 			try {
-				if (!id) return;
-				const bookingData = await fetchBookingById(id);
-				if (!bookingData) {
-					setError(t('booking.notFoundError'));
-					setLoading(false);
-					return;
-				}
-				setBooking(bookingData);
-
-				try {
-					const acc = await getAccommodationById(bookingData.accommodationId);
-					setAccommodation(acc);
-				} catch {
-					/* accommodation fetch failed silently */
-				}
+				const acc = await getAccommodationById(bookingData.accommodationId);
+				setAccommodation(acc);
 			} catch {
-				setError(t('booking.loadError'));
-			} finally {
-				setLoading(false);
+				/* accommodation fetch failed silently */
 			}
-		};
-
-		fetchData();
+		} catch (err: unknown) {
+			setError(getApiErrorMessage(err, t('booking.loadError')));
+		} finally {
+			setLoading(false);
+		}
 	}, [id, t]);
+
+	useEffect(() => {
+		load();
+	}, [load]);
 
 	const [actionError, setActionError] = useState<string | null>(null);
 
@@ -85,7 +81,7 @@ const AdminBookingDetails = () => {
 	if (error || !booking)
 		return (
 			<div className="container" style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-				<ErrorState message={error || t('booking.notFoundError')} />
+				<ErrorState message={error || t('booking.notFoundError')} onRetry={load} />
 				<Link to="/admin/bookings" className="btn-primary" style={{ marginTop: '1rem' }}>
 					{t('common.back')}
 				</Link>
@@ -95,7 +91,6 @@ const AdminBookingDetails = () => {
 	const { label: statusLabel, color: statusColor } = mapStatus(booking.status, t);
 	const nights = calcNights(booking.checkInDate, booking.checkOutDate);
 	const totalPrice = accommodation ? nights * accommodation.dailyRate : null;
-	const imageUrl = accommodation?.image ? fixDropboxUrl(accommodation.image) : fallbackImage;
 
 	return (
 		<div className="booking-details-page container">
@@ -111,13 +106,12 @@ const AdminBookingDetails = () => {
 
 			<div className="booking-details-card">
 				<div className="booking-details-image">
-					<img
-						src={imageUrl}
+					<AccommodationImage
+						src={accommodation?.image}
 						alt={
 							localized(accommodation?.name, accommodation?.nameUk, lang) ||
 							t('accommodations.imageAlt')
 						}
-						onError={(e) => (e.currentTarget.src = fallbackImage)}
 					/>
 				</div>
 

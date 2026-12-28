@@ -130,12 +130,11 @@ jobs:
     needs: [frontend, backend, secrets]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15 # longer than the wait for the new version below
     permissions: {}
 
     steps:
       # "ref" is the commit that passed the checks: without it Render takes the newest one.
-      # Success means that the deploy started, its result is only on Render.
       - name: Ask Render to deploy this commit
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -143,3 +142,23 @@ jobs:
           curl --fail --silent --show-error --output /dev/null \
             --proto '=https' --max-time 60 --request POST \
             "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"
+
+      # The old version keeps answering until the new one is ready, and for good if the deploy fails,
+      # so an answer alone proves nothing: it has to come from this commit.
+      - name: Wait until this commit answers
+        env:
+          HEALTH_URL: https://heartland-homes-api.onrender.com/health
+          WAIT_SECONDS: 600
+          PAUSE_SECONDS: 10
+        run: |
+          while [ "$SECONDS" -lt "$WAIT_SECONDS" ]; do
+            live="$(curl --fail --silent --max-time 30 "$HEALTH_URL" | jq --raw-output '.commit' || true)"
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              echo "Live after ${SECONDS} s"
+              exit 0
+            fi
+            echo "${SECONDS} s: the API answers with commit '${live:-none}'"
+            sleep "$PAUSE_SECONDS"
+          done
+          echo "::error::${GITHUB_SHA} is not live after ${WAIT_SECONDS} s. See Events of heartland-homes-api on Render."
+          exit 1

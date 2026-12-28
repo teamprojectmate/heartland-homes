@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Accommodation } from '../../types';
 import AccommodationCard from './AccommodationCard';
 import '../../styles/components/accommodation/_accommodations-list.scss';
@@ -10,12 +11,13 @@ const AccommodationList = ({
 	accommodations: Accommodation[];
 	onCardHover?: (id: number | null) => void;
 }) => {
+	const { t } = useTranslation();
 	const handleMouseEnter = useCallback((id: number) => () => onCardHover?.(id), [onCardHover]);
 
 	const handleMouseLeave = useCallback(() => onCardHover?.(null), [onCardHover]);
 
 	if (!accommodations || accommodations.length === 0) {
-		return <p className="text-center">No accommodations available.</p>;
+		return <p className="text-center">{t('accommodations.notFound')}</p>;
 	}
 
 	return (

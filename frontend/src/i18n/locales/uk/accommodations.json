@@ -38,7 +38,6 @@
 		"type": "Тип",
 		"region": "Область",
 		"city": "Місто",
-		"cityPlaceholder": "Наприклад, Київ",
 		"street": "Вулиця / район",
 		"houseNumber": "Номер будинку",
 		"apartment": "Квартира / офіс",

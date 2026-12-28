@@ -48,20 +48,27 @@ export const mapType = (type: string, t: TFunction) => {
 	return { label: t(config.i18nKey), icon: config.icon, color: config.color };
 };
 
-// City config with i18n keys
-const cityKeys: Record<string, { i18nKey: string }> = {
-	kyiv: { i18nKey: 'cities.kyiv' },
-	lviv: { i18nKey: 'cities.lviv' },
-	odesa: { i18nKey: 'cities.odesa' },
-	bukovel: { i18nKey: 'cities.bukovel' },
-	dnipro: { i18nKey: 'cities.dnipro' },
-	kharkiv: { i18nKey: 'cities.kharkiv' },
+/** `value` is what the API stores; `ukName` lets an old link with the Ukrainian name work. */
+export const CITIES = [
+	{ value: 'Kyiv', ukName: 'Київ', i18nKey: 'cities.kyiv' },
+	{ value: 'Lviv', ukName: 'Львів', i18nKey: 'cities.lviv' },
+	{ value: 'Odesa', ukName: 'Одеса', i18nKey: 'cities.odesa' },
+	{ value: 'Bukovel', ukName: 'Буковель', i18nKey: 'cities.bukovel' },
+	{ value: 'Dnipro', ukName: 'Дніпро', i18nKey: 'cities.dnipro' },
+	{ value: 'Kharkiv', ukName: 'Харків', i18nKey: 'cities.kharkiv' },
+];
+
+export const findCity = (name: string) => {
+	const lower = name.trim().toLowerCase();
+	return CITIES.find(({ value, ukName }) =>
+		[value, ukName].some((known) => known.toLowerCase() === lower),
+	);
 };
 
 // Map city name with i18n
 export const mapCity = (city: string | undefined, t?: TFunction): string => {
 	if (!city) return '';
-	const config = cityKeys[city.toLowerCase()];
+	const config = findCity(city);
 	if (config && t) return t(config.i18nKey);
 	return city;
 };

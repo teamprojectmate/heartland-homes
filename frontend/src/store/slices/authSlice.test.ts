@@ -35,6 +35,14 @@ describe('authSlice', () => {
 		});
 	});
 
+	it('signing out ends the check of the saved session', () => {
+		const store = createTestStore();
+		store.dispatch({ type: 'auth/login/pending' });
+		store.dispatch({ type: 'auth/logout/fulfilled' });
+
+		expect(store.getState().auth.isLoading).toBe(false);
+	});
+
 	describe('setUser action', () => {
 		it('should set user and isAuthenticated', () => {
 			const store = createTestStore();

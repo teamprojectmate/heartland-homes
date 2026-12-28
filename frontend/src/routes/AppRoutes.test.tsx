@@ -1,5 +1,5 @@
 import '../i18n';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -146,7 +146,8 @@ describe('AppRoutes', () => {
 
 			if (ROLES_WITH_ACCESS[access].includes(role)) {
 				expect(await screen.findByText(`page ${page}`)).toBeInTheDocument();
-				expect(document.title).toBe(title && `${title} | Heartland Homes`);
+				// The title is set just after the page appears
+				await waitFor(() => expect(document.title).toBe(title && `${title} | Heartland Homes`));
 				return;
 			}
 

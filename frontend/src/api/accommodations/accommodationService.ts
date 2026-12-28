@@ -21,6 +21,7 @@ const ALLOWED_KEYS = [
 
 export const fetchAccommodations = async (
 	params: Record<string, unknown> = {},
+	signal?: AbortSignal,
 ): Promise<PaginatedResponse<Accommodation>> => {
 	const cleanedParams = Object.fromEntries(
 		Object.entries(params).filter(
@@ -32,6 +33,7 @@ export const fetchAccommodations = async (
 	);
 	const response = await api.get<PaginatedResponse<Accommodation>>('/accommodations/search', {
 		params: cleanedParams,
+		signal,
 	});
 	return response.data;
 };
@@ -69,20 +71,18 @@ export const updateMyAccommodation = async (
 export const fetchAdminAccommodations = async (
 	page = 0,
 	size = 10,
+	signal?: AbortSignal,
 ): Promise<PaginatedResponse<Accommodation>> => {
 	const response = await api.get<PaginatedResponse<Accommodation>>('/accommodations', {
 		params: { page, size },
+		signal,
 	});
 	return response.data;
 };
 
-export const fetchMyAccommodations = async (
-	page = 0,
-	size = 10,
-): Promise<PaginatedResponse<Accommodation>> => {
-	const response = await api.get<PaginatedResponse<Accommodation>>('/accommodations/me', {
-		params: { page, size },
-	});
+/** The API sends all own listings at once, without pages. */
+export const fetchMyAccommodations = async (signal?: AbortSignal): Promise<Accommodation[]> => {
+	const response = await api.get<Accommodation[]>('/accommodations/me', { signal });
 	return response.data;
 };
 

@@ -14,6 +14,9 @@ type UserState = {
 	profile: Record<string, unknown> | null;
 	items: Record<string, unknown>[];
 	loading: boolean;
+	/** A failed load: stays on the page until the next try. */
+	loadError: string | null;
+	/** A failed action: shown over the page. */
 	error: string | null;
 };
 
@@ -21,6 +24,7 @@ const initialState: UserState = {
 	profile: savedProfile ? JSON.parse(savedProfile) : null,
 	items: [],
 	loading: false,
+	loadError: null,
 	error: null,
 };
 
@@ -92,13 +96,28 @@ const userSlice = createSlice({
 			})
 			.addCase(fetchProfile.pending, (s) => {
 				s.loading = true;
+				s.loadError = null;
 			})
 			.addCase(fetchProfile.rejected, (s, { payload }) => {
 				s.loading = false;
+				s.loadError = payload as string;
+			})
+			.addCase(updateProfile.pending, (s) => {
+				s.error = null;
+			})
+			.addCase(updateProfile.rejected, (s, { payload }) => {
 				s.error = payload as string;
 			})
 
 			// USERS
+			.addCase(fetchUsers.pending, (s) => {
+				s.loading = true;
+				s.loadError = null;
+			})
+			.addCase(fetchUsers.rejected, (s, { payload }) => {
+				s.loading = false;
+				s.loadError = payload as string;
+			})
 			.addCase(fetchUsers.fulfilled, (s, { payload }) => {
 				s.items = payload;
 				s.loading = false;

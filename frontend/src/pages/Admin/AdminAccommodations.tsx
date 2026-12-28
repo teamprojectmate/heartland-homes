@@ -2,19 +2,22 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
+import AccommodationImage from '../../components/AccommodationImage';
+import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import Pagination from '../../components/Pagination';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { TableSkeleton } from '../../components/skeletons';
+import { useCancellableLoad } from '../../hooks/useCancellableLoad';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
+	clearAccommodationsError,
 	loadAdminAccommodations,
 	removeAccommodation,
-	setPage,
+	setAdminPage,
 	updateAccommodationStatusAsync,
 } from '../../store/slices/accommodationsSlice';
-import { fixDropboxUrl } from '../../utils/fixDropboxUrl';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminTable from '../Admin/AdminTable';
 import AdminAccommodationCard from './AdminAccommodationCard';
@@ -24,8 +27,6 @@ import '../../styles/components/badges/_badges.scss';
 import '../../styles/components/_status-select.scss';
 import '../../styles/components/admin/_admin-tables.scss';
 import '../../styles/components/admin/_admin-accommodations.scss';
-
-const fallbackImage = '/assets/no-image.svg';
 
 const AdminAccommodations = () => {
 	const { t, i18n } = useTranslation();
@@ -37,20 +38,25 @@ const AdminAccommodations = () => {
 	const {
 		items: accommodations,
 		loading,
+		loadError,
 		error,
-		page,
+		adminPage: page,
 		totalPages,
 	} = useAppSelector((s) => s.accommodations);
+
+	const isManager = user?.cleanRole === 'MANAGER';
 
 	const isMobile = useIsMobile();
 
 	useEffect(() => {
-		if (!user || user.cleanRole !== 'MANAGER') {
-			navigate('/');
-			return;
-		}
-		dispatch(loadAdminAccommodations({ page }));
-	}, [user, navigate, dispatch, page]);
+		if (!isManager) navigate('/');
+	}, [isManager, navigate]);
+
+	const load = useCallback(
+		() => (isManager ? dispatch(loadAdminAccommodations({ page })) : undefined),
+		[isManager, dispatch, page],
+	);
+	const reload = useCancellableLoad(load);
 
 	const handleDelete = (id: number) => {
 		if (window.confirm(t('admin.deleteAccommodation'))) {
@@ -105,14 +111,13 @@ const AdminAccommodations = () => {
 				key: 'image',
 				label: t('admin.image'),
 				render: (acc: Record<string, unknown>) => (
-					<img
-						src={acc.image ? fixDropboxUrl(acc.image as string) : fallbackImage}
+					<AccommodationImage
+						src={acc.image as string | undefined}
 						alt={
 							localized(acc.name as string, acc.nameUk as string | undefined, lang) ||
 							t('accommodations.imageAlt')
 						}
 						className="table-img"
-						onError={(e) => (e.currentTarget.src = fallbackImage)}
 					/>
 				),
 			},
@@ -132,12 +137,19 @@ const AdminAccommodations = () => {
 	);
 
 	if (loading) return <TableSkeleton rows={5} columns={6} />;
+	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
 
 	return (
 		<div className="container admin-page-container">
 			<h1 className="section-heading text-center">{t('accommodations.manageTitle')}</h1>
 
-			{error && <Notification message={error} type="danger" />}
+			{error && (
+				<Notification
+					message={error}
+					type="danger"
+					onClose={() => dispatch(clearAccommodationsError())}
+				/>
+			)}
 
 			<div className="text-end mb-3">
 				<Link to="/accommodations/new" className="btn-primary">
@@ -187,7 +199,7 @@ const AdminAccommodations = () => {
 					<Pagination
 						page={page}
 						totalPages={totalPages}
-						onPageChange={(newPage: number) => dispatch(setPage(newPage))}
+						onPageChange={(newPage: number) => dispatch(setAdminPage(newPage))}
 					/>
 				</>
 			) : (

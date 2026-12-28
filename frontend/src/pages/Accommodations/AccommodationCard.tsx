@@ -1,26 +1,22 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import AccommodationImage from '../../components/AccommodationImage';
 import type { Accommodation } from '../../types';
-import { getSafeImageUrl } from '../../utils/getSafeImageUrl';
 import { localized, mapCity, mapType } from '../../utils/translations/index';
-
-const fallbackImage = '/no-image.png';
 
 const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
-	const imageUrl = getSafeImageUrl(accommodation.image);
 
 	const { label, icon, color } = mapType(accommodation.type, t);
 
 	return (
 		<div className="card-custom">
-			<img
-				src={imageUrl}
+			<AccommodationImage
+				src={accommodation.image}
 				alt={accommodation.location || t('accommodations.imageAlt')}
 				className="card-img-top-custom"
-				onError={(e) => (e.currentTarget.src = fallbackImage)}
 			/>
 
 			<div className="card-body">

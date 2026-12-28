@@ -5,25 +5,27 @@ import {
 	fetchPaymentsByUser as fetchPaymentsByUserService,
 	getAllPaymentsService,
 } from '../../api/payments/paymentService';
-import { getApiErrorMessage } from '../../utils/accommodationPayload';
+import { getApiErrorMessage, MAY_BE_DONE } from '../../utils/accommodationPayload';
 
 type PaymentsState = {
-	payment: Record<string, unknown> | null;
 	payments: Record<string, unknown>[];
 	totalPages: number;
 	createStatus: string;
 	fetchStatus: string;
 	cancelStatus: string;
+	/** A failed load: stays on the page until the next try. */
+	loadError: string | null;
+	/** A failed action: shown over the page. */
 	error: string | null;
 };
 
 const initialState: PaymentsState = {
-	payment: null,
 	payments: [],
 	totalPages: 1,
 	createStatus: 'idle',
 	fetchStatus: 'idle',
 	cancelStatus: 'idle',
+	loadError: null,
 	error: null,
 };
 
@@ -38,7 +40,7 @@ export const createPayment = createAsyncThunk(
 			const response = await createPaymentService(bookingId, paymentType);
 			return response;
 		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to create payment'));
+			return rejectWithValue(getApiErrorMessage(err, 'Failed to create payment', MAY_BE_DONE));
 		}
 	},
 );
@@ -94,7 +96,7 @@ const paymentsSlice = createSlice({
 			state.payments = [];
 			state.totalPages = 1;
 			state.fetchStatus = 'idle';
-			state.error = null;
+			state.loadError = null;
 		},
 		clearPaymentsError: (state) => {
 			state.error = null;
@@ -105,10 +107,10 @@ const paymentsSlice = createSlice({
 			// createPayment
 			.addCase(createPayment.pending, (state) => {
 				state.createStatus = 'loading';
+				state.error = null;
 			})
-			.addCase(createPayment.fulfilled, (state, action) => {
+			.addCase(createPayment.fulfilled, (state) => {
 				state.createStatus = 'succeeded';
-				state.payment = action.payload;
 			})
 			.addCase(createPayment.rejected, (state, action) => {
 				state.createStatus = 'failed';
@@ -118,6 +120,7 @@ const paymentsSlice = createSlice({
 			// fetchPaymentsByUser
 			.addCase(fetchPaymentsByUser.pending, (state) => {
 				state.fetchStatus = 'loading';
+				state.loadError = null;
 			})
 			.addCase(fetchPaymentsByUser.fulfilled, (state, action) => {
 				state.fetchStatus = 'succeeded';
@@ -126,12 +129,13 @@ const paymentsSlice = createSlice({
 			})
 			.addCase(fetchPaymentsByUser.rejected, (state, action) => {
 				state.fetchStatus = 'failed';
-				state.error = action.payload as string;
+				state.loadError = action.payload as string;
 			})
 
 			//  cancelPayment
 			.addCase(cancelPayment.pending, (state) => {
 				state.cancelStatus = 'loading';
+				state.error = null;
 			})
 			.addCase(cancelPayment.fulfilled, (state, action) => {
 				state.cancelStatus = 'succeeded';
@@ -147,6 +151,7 @@ const paymentsSlice = createSlice({
 			// fetchAllPayments (admin)
 			.addCase(fetchAllPayments.pending, (state) => {
 				state.fetchStatus = 'loading';
+				state.loadError = null;
 			})
 			.addCase(fetchAllPayments.fulfilled, (state, action) => {
 				state.fetchStatus = 'succeeded';
@@ -155,7 +160,7 @@ const paymentsSlice = createSlice({
 			})
 			.addCase(fetchAllPayments.rejected, (state, action) => {
 				state.fetchStatus = 'failed';
-				state.error = action.payload as string;
+				state.loadError = action.payload as string;
 			});
 	},
 });

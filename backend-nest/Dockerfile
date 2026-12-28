@@ -27,7 +27,7 @@ USER node
 EXPOSE 3000
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:3000/api/docs || exit 1
+  CMD wget -q -O /dev/null http://127.0.0.1:3000/health || exit 1
 
 # The same start as on Render: update the tables, then run the API
 CMD ["sh", "-c", "npx prisma migrate deploy && exec node dist/main.js"]

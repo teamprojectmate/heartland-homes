@@ -126,6 +126,7 @@ const authSlice = createSlice({
 				s.message = (payload as string) || 'Registration failed';
 			})
 			.addCase(logout.fulfilled, (s) => {
+				s.isLoading = false;
 				s.user = null;
 				s.isAuthenticated = false;
 			});

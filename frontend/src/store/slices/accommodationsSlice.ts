@@ -1,37 +1,26 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import {
+	createAsyncThunk,
+	createSlice,
+	isFulfilled,
+	isPending,
+	isRejected,
+	type PayloadAction,
+} from '@reduxjs/toolkit';
 import * as accommodationService from '../../api/accommodations/accommodationService';
 import type { Accommodation } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
+import type { SearchFilters } from '../../utils/accommodationSearch';
+
+export type SearchQuery = { filters: SearchFilters; page: number; size: number };
 
 export const loadAccommodations = createAsyncThunk(
 	'accommodations/load',
-	async (
-		// biome-ignore lint/suspicious/noConfusingVoidType: RTK requires void for optional thunk args
-		params: { pageable?: { page?: number; size?: number; sort?: string } } | void,
-		{ getState, rejectWithValue },
-	) => {
+	async ({ filters, page, size }: SearchQuery, { rejectWithValue, signal }) => {
 		try {
-			const state = (getState() as { accommodations: AccommodationsState }).accommodations;
-
-			const filters = {
-				city: state.filters.city || undefined,
-				type: state.filters.type || undefined,
-				minDailyRate: state.filters.minDailyRate ?? undefined,
-				maxDailyRate: state.filters.maxDailyRate ?? undefined,
-				status: 'PERMITTED',
-			};
-
-			const pageable = (params && 'pageable' in params ? params.pageable : null) || {
-				page: state.page,
-				size: state.size,
-				sort: state.sort,
-			};
-
-			const data = await accommodationService.fetchAccommodations({
-				...filters,
-				...pageable,
-			});
-			return data;
+			return await accommodationService.fetchAccommodations(
+				{ ...filters, status: 'PERMITTED', page, size },
+				signal,
+			);
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to load accommodations'));
 		}
@@ -40,9 +29,12 @@ export const loadAccommodations = createAsyncThunk(
 
 export const loadAdminAccommodations = createAsyncThunk(
 	'accommodations/loadAdmin',
-	async ({ page = 0, size = 10 }: { page?: number; size?: number }, { rejectWithValue }) => {
+	async (
+		{ page = 0, size = 10 }: { page?: number; size?: number },
+		{ rejectWithValue, signal },
+	) => {
 		try {
-			return await accommodationService.fetchAdminAccommodations(page, size);
+			return await accommodationService.fetchAdminAccommodations(page, size, signal);
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to load accommodations (admin)'));
 		}
@@ -51,9 +43,10 @@ export const loadAdminAccommodations = createAsyncThunk(
 
 export const loadMyAccommodations = createAsyncThunk(
 	'accommodations/loadMy',
-	async ({ page = 0, size = 10 }: { page?: number; size?: number }, { rejectWithValue }) => {
+	async (_: undefined, { rejectWithValue, signal }) => {
 		try {
-			return await accommodationService.fetchMyAccommodations(page, size);
+			const content = await accommodationService.fetchMyAccommodations(signal);
+			return { content, totalPages: 1, totalElements: content.length };
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to load your accommodations'));
 		}
@@ -84,46 +77,31 @@ export const updateAccommodationStatusAsync = createAsyncThunk(
 	},
 );
 
+const listLoads = [loadAccommodations, loadAdminAccommodations, loadMyAccommodations] as const;
+
 const initialState = {
 	items: [] as Accommodation[],
 	totalPages: 0,
 	totalElements: 0,
-	page: 0,
-	size: 10,
-	sort: null as string | null,
+	/** The search this list, its loading and its error belong to; null for the lists of other pages. */
+	query: null as SearchQuery | null,
+	/** Kept here so that a manager returns from the edit form to the same page. */
+	adminPage: 0,
+	/** The last request of the four pages that share this list. */
+	requestId: null as string | null,
 	loading: false,
+	/** A failed load: stays on the page until the next try. */
+	loadError: null as string | null,
+	/** A failed action, such as a delete: shown over the page. */
 	error: null as string | null,
-	filters: {
-		city: null as string | null,
-		type: null as string | null,
-		minDailyRate: null as number | null,
-		maxDailyRate: null as number | null,
-	},
-	adminMode: false,
-	myMode: false,
 };
-
-type AccommodationsState = typeof initialState;
 
 const accommodationsSlice = createSlice({
 	name: 'accommodations',
 	initialState,
 	reducers: {
-		setFilters(state, action) {
-			state.filters = { ...state.filters, ...action.payload };
-			state.page = 0;
-		},
-		resetFilters(state) {
-			state.filters = {
-				city: null,
-				type: null,
-				minDailyRate: null,
-				maxDailyRate: null,
-			};
-			state.page = 0;
-		},
-		setPage(state, action) {
-			state.page = action.payload;
+		setAdminPage(state, action: PayloadAction<number>) {
+			state.adminPage = action.payload;
 		},
 		clearAccommodationsError(state) {
 			state.error = null;
@@ -131,58 +109,11 @@ const accommodationsSlice = createSlice({
 	},
 	extraReducers: (builder) => {
 		builder
-			// Public load
-			.addCase(loadAccommodations.pending, (s) => {
-				s.loading = true;
+			.addCase(removeAccommodation.pending, (s) => {
 				s.error = null;
 			})
-			.addCase(loadAccommodations.fulfilled, (s, { payload }) => {
-				s.loading = false;
-				s.items = payload.content || [];
-				s.totalPages = payload.totalPages || 0;
-				s.totalElements = payload.totalElements || 0;
-				s.adminMode = false;
-				s.myMode = false;
-			})
-			.addCase(loadAccommodations.rejected, (s, { payload }) => {
-				s.loading = false;
-				s.error = (payload as string) ?? null;
-			})
-
-			// Admin load
-			.addCase(loadAdminAccommodations.pending, (s) => {
-				s.loading = true;
+			.addCase(updateAccommodationStatusAsync.pending, (s) => {
 				s.error = null;
-			})
-			.addCase(loadAdminAccommodations.fulfilled, (s, { payload }) => {
-				s.loading = false;
-				s.items = payload.content || [];
-				s.totalPages = payload.totalPages || 0;
-				s.totalElements = payload.totalElements || 0;
-				s.adminMode = true;
-				s.myMode = false;
-			})
-			.addCase(loadAdminAccommodations.rejected, (s, { payload }) => {
-				s.loading = false;
-				s.error = (payload as string) ?? null;
-			})
-
-			//  My accommodations load
-			.addCase(loadMyAccommodations.pending, (s) => {
-				s.loading = true;
-				s.error = null;
-			})
-			.addCase(loadMyAccommodations.fulfilled, (s, { payload }) => {
-				s.loading = false;
-				s.items = payload.content || [];
-				s.totalPages = payload.totalPages || 0;
-				s.totalElements = payload.totalElements || 0;
-				s.myMode = true;
-				s.adminMode = false;
-			})
-			.addCase(loadMyAccommodations.rejected, (s, { payload }) => {
-				s.loading = false;
-				s.error = (payload as string) ?? null;
 			})
 
 			// Admin remove
@@ -202,10 +133,30 @@ const accommodationsSlice = createSlice({
 				const { id, status } = action.payload;
 				const acc = state.items.find((item) => item.id === id);
 				if (acc) acc.status = status;
+			})
+
+			.addMatcher(isPending(...listLoads), (s, action) => {
+				s.requestId = action.meta.requestId;
+				s.query = loadAccommodations.pending.match(action) ? action.meta.arg : null;
+				s.loading = true;
+				s.loadError = null;
+			})
+			.addMatcher(isFulfilled(...listLoads), (s, { payload }) => {
+				s.loading = false;
+				s.items = payload.content || [];
+				s.totalPages = payload.totalPages || 0;
+				s.totalElements = payload.totalElements || 0;
+			})
+			.addMatcher(isRejected(...listLoads), (s, { payload, meta }) => {
+				// A cancelled request reports after the next one has started
+				if (meta.requestId !== s.requestId) return;
+				s.loading = false;
+				// Null for a cancelled request: it did not fail, and the list is still the old one
+				if (meta.aborted) s.query = null;
+				s.loadError = (payload as string) ?? null;
 			});
 	},
 });
 
-export const { setFilters, resetFilters, setPage, clearAccommodationsError } =
-	accommodationsSlice.actions;
+export const { setAdminPage, clearAccommodationsError } = accommodationsSlice.actions;
 export default accommodationsSlice.reducer;

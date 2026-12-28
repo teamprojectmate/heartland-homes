@@ -29,6 +29,11 @@ export class EnvironmentVariables {
 	@IsString()
 	@IsOptional()
 	STRIPE_WEBHOOK_SECRET?: string;
+
+	/** Set by Render itself. */
+	@IsString()
+	@IsOptional()
+	RENDER_GIT_COMMIT?: string;
 }
 
 export function validate(config: Record<string, unknown>) {

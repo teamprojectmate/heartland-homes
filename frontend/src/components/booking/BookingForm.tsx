@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays } from 'date-fns';
 import { uk } from 'date-fns/locale/uk';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DatePicker, { registerLocale } from 'react-datepicker';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { getBookedDates } from '../../api/accommodations/accommodationService';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { createBooking } from '../../store/slices/bookingsSlice';
+import { clearBookingsError, createBooking } from '../../store/slices/bookingsSlice';
 import '../../styles/components/booking/_booking-form.scss';
 import type { Accommodation } from '../../types';
 import {
@@ -30,16 +30,25 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 	const { t, i18n } = useTranslation();
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
-	const { status } = useAppSelector((state) => state.bookings);
+	const { createStatus } = useAppSelector((state) => state.bookings);
 	const { isAuthenticated } = useAppSelector((state) => state.auth);
 
 	const [bookedRanges, setBookedRanges] = useState<BookedRange[]>([]);
 	const [bookedDatesFailed, setBookedDatesFailed] = useState(false);
+	const isOpenRef = useRef(false);
+
+	useEffect(() => {
+		isOpenRef.current = true;
+		return () => {
+			isOpenRef.current = false;
+		};
+	}, []);
 
 	const {
 		control,
 		handleSubmit,
 		setError,
+		clearErrors,
 		formState: { errors },
 	} = useForm<BookingFormData>({
 		resolver: zodResolver(bookingSchema),
@@ -93,9 +102,14 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 			}),
 		);
 
+		// The visitor may have moved on while the server was waking up: then the page shows the error
+		if (!isOpenRef.current) return;
+
 		if (createBooking.fulfilled.match(resultAction)) {
 			navigate('/my-bookings');
 		} else {
+			// Here the form shows it, so the page must not show it a second time
+			dispatch(clearBookingsError());
 			setError('root', { message: resultAction.payload ?? t('booking.createError') });
 		}
 	};
@@ -167,10 +181,16 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 				</p>
 			)}
 
-			{errors.root && <Notification message={errors.root.message || ''} type="danger" />}
+			{errors.root && (
+				<Notification
+					message={errors.root.message || ''}
+					type="danger"
+					onClose={() => clearErrors('root')}
+				/>
+			)}
 
-			<button type="submit" className="btn-primary" disabled={status === 'loading'}>
-				{status === 'loading' ? t('booking.booking') : t('booking.bookNow')}
+			<button type="submit" className="btn-primary" disabled={createStatus === 'loading'}>
+				{createStatus === 'loading' ? t('booking.booking') : t('booking.bookNow')}
 			</button>
 		</form>
 	);

@@ -43,6 +43,9 @@
 		"Failed to update role": "Не вдалося оновити роль",
 		"Failed to delete user": "Не вдалося видалити користувача",
 		"Invalid email or password": "Невірна електронна пошта або пароль",
-		"Registration failed": "Помилка реєстрації"
+		"Registration failed": "Помилка реєстрації",
+		"No internet connection": "Немає з'єднання з інтернетом. Перевірте мережу й спробуйте ще раз.",
+		"The server is not answering": "Демосервер не відповідає. Спробуйте ще раз за хвилину.",
+		"No answer, the booking may exist": "Сервер не відповів вчасно, але міг виконати дію. Перш ніж пробувати ще раз, перегляньте «Мої бронювання»."
 	}
 }

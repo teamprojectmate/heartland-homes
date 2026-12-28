@@ -25,7 +25,7 @@ describe('Форма реєстрації', () => {
     cy.get('input[name="confirmPassword"]').type('password123');
     cy.get('button[type="submit"]').click();
 
-    cy.get('.notification-error').should('exist');
+    cy.get('.notification-danger').should('contain', 'Email already registered');
   });
 
   it('Помилка якщо паролі не співпадають', () => {

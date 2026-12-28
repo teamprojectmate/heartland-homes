@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import EmptyState from '../../components/EmptyState';
@@ -30,7 +30,7 @@ const PaymentsList = () => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const dispatch = useAppDispatch();
-	const { fetchStatus, error, totalPages } = useAppSelector((state) => state.payments);
+	const { fetchStatus, loadError, totalPages } = useAppSelector((state) => state.payments);
 	const { isAuthenticated, user } = useAppSelector((state) => state.auth);
 
 	const [page, setPage] = useState(0);
@@ -43,20 +43,20 @@ const PaymentsList = () => {
 		dispatch(resetPaymentsList());
 	}, [dispatch]);
 
-	useEffect(() => {
-		const loadPayments = async () => {
-			if (isAuthenticated && user?.id) {
-				const action = await dispatch(fetchPaymentsByUser({ userId: user.id, pageable }));
-				const payload = action.payload as { content?: Payment[] } | undefined;
-				const data = payload?.content || [];
+	const loadPayments = useCallback(async () => {
+		if (isAuthenticated && user?.id) {
+			const action = await dispatch(fetchPaymentsByUser({ userId: user.id, pageable }));
+			const payload = action.payload as { content?: Payment[] } | undefined;
+			const data = payload?.content || [];
 
-				// The API embeds the booking and its accommodation — no per-payment requests needed
-				setEnrichedPayments(data.map((p) => ({ ...p, accommodation: p.booking?.accommodation })));
-			}
-		};
-
-		loadPayments();
+			// The API embeds the booking and its accommodation — no per-payment requests needed
+			setEnrichedPayments(data.map((p) => ({ ...p, accommodation: p.booking?.accommodation })));
+		}
 	}, [dispatch, isAuthenticated, user, pageable]);
+
+	useEffect(() => {
+		loadPayments();
+	}, [loadPayments]);
 
 	if (fetchStatus === 'loading')
 		return (
@@ -68,7 +68,7 @@ const PaymentsList = () => {
 				</div>
 			</div>
 		);
-	if (fetchStatus === 'failed') return <ErrorState message={error || t('payment.loadError')} />;
+	if (loadError) return <ErrorState message={loadError} onRetry={loadPayments} />;
 
 	return (
 		<div className="container payments-page">

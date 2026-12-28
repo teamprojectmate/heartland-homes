@@ -2,7 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getAccommodationById } from '../../api/accommodations/accommodationService';
 import bookingsService from '../../api/bookings/bookingsService';
 import type { Accommodation, Booking, CreateBookingPayload } from '../../types';
-import { getApiErrorMessage } from '../../utils/accommodationPayload';
+import { getApiErrorMessage, MAY_BE_DONE } from '../../utils/accommodationPayload';
 import { calcNights } from '../../utils/dateCalc';
 
 type RawBooking = {
@@ -34,7 +34,12 @@ const enrichBookings = async (bookings: RawBooking[]) =>
 
 type BookingsState = {
 	bookings: Record<string, unknown>[];
+	/** Loading of a list. */
 	status: string;
+	createStatus: string;
+	/** A failed load: stays on the page until the next try. */
+	loadError: string | null;
+	/** A failed action: shown over the page. */
 	error: string | null;
 	page: number;
 	totalPages: number;
@@ -44,6 +49,8 @@ type BookingsState = {
 const initialState: BookingsState = {
 	bookings: [],
 	status: 'idle',
+	createStatus: 'idle',
+	loadError: null,
 	error: null,
 	page: 0,
 	totalPages: 0,
@@ -73,7 +80,7 @@ export const createBooking = createAsyncThunk<
 	try {
 		return await bookingsService.createBooking(bookingData);
 	} catch (err: unknown) {
-		return rejectWithValue(getApiErrorMessage(err, 'Failed to create booking'));
+		return rejectWithValue(getApiErrorMessage(err, 'Failed to create booking', MAY_BE_DONE));
 	}
 });
 
@@ -170,23 +177,23 @@ const bookingsSlice = createSlice({
 		builder
 			// Create booking
 			.addCase(createBooking.pending, (state) => {
-				state.status = 'loading';
+				state.createStatus = 'loading';
 				state.error = null;
 			})
 			.addCase(createBooking.fulfilled, (state, action) => {
-				state.status = 'succeeded';
+				state.createStatus = 'succeeded';
 				state.bookings.push(action.payload);
 				state.totalElements += 1;
 				state.totalPages = Math.ceil(state.totalElements / 5);
 			})
 			.addCase(createBooking.rejected, (state, { payload }) => {
-				state.status = 'failed';
+				state.createStatus = 'failed';
 				state.error = (payload as string) ?? null;
 			})
 			// Fetch bookings (admin)
 			.addCase(fetchBookings.pending, (state) => {
 				state.status = 'loading';
-				state.error = null;
+				state.loadError = null;
 			})
 			.addCase(fetchBookings.fulfilled, (state, action) => {
 				state.status = 'succeeded';
@@ -194,12 +201,12 @@ const bookingsSlice = createSlice({
 			})
 			.addCase(fetchBookings.rejected, (state, { payload }) => {
 				state.status = 'failed';
-				state.error = (payload as string) ?? null;
+				state.loadError = (payload as string) ?? null;
 			})
 			// Fetch my bookings
 			.addCase(fetchMyBookings.pending, (state) => {
 				state.status = 'loading';
-				state.error = null;
+				state.loadError = null;
 			})
 			.addCase(fetchMyBookings.fulfilled, (state, action) => {
 				state.status = 'succeeded';
@@ -207,7 +214,7 @@ const bookingsSlice = createSlice({
 			})
 			.addCase(fetchMyBookings.rejected, (state, { payload }) => {
 				state.status = 'failed';
-				state.error = (payload as string) ?? null;
+				state.loadError = (payload as string) ?? null;
 			})
 			// Change status
 			.addCase(changeBookingStatus.fulfilled, (state, action) => {

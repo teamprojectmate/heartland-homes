@@ -38,7 +38,6 @@
 		"type": "Type",
 		"region": "Region",
 		"city": "City",
-		"cityPlaceholder": "e.g., Kyiv",
 		"street": "Street / district",
 		"houseNumber": "House number",
 		"apartment": "Apartment / office",

@@ -43,7 +43,7 @@ const AdminBookings = () => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const dispatch = useAppDispatch();
-	const { bookings, status, error } = useAppSelector((state) => state.bookings);
+	const { bookings, status, loadError } = useAppSelector((state) => state.bookings);
 	const { payments } = useAppSelector((state) => state.payments);
 
 	const [usersMap, setUsersMap] = useState<Record<string, User>>({});
@@ -55,7 +55,7 @@ const AdminBookings = () => {
 		usersMap,
 	);
 
-	useEffect(() => {
+	const load = useCallback(() => {
 		dispatch(fetchBookings());
 		dispatch(fetchAllPayments());
 
@@ -72,9 +72,11 @@ const AdminBookings = () => {
 			});
 	}, [dispatch]);
 
+	useEffect(load, [load]);
+
 	const [actionError, setActionError] = useState<string | null>(null);
 
-	// Mutation errors are shown as a notice — the table stays visible (state.error would replace it)
+	// Mutation errors are shown as a notice — the table stays visible (state.loadError would replace it)
 	const handleStatusChange = useCallback(
 		async (booking: EnrichedBookingRow, newStatus: string) => {
 			const result = await dispatch(updateBookingStatus({ booking, status: newStatus }));
@@ -97,7 +99,7 @@ const AdminBookings = () => {
 	);
 
 	if (status === 'loading') return <TableSkeleton rows={5} columns={7} />;
-	if (error) return <ErrorState message={error} />;
+	if (loadError) return <ErrorState message={loadError} onRetry={load} />;
 
 	const columns = [
 		{ key: 'id', label: 'ID' },

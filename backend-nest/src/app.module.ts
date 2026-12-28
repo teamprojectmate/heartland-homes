@@ -5,6 +5,7 @@ import { AccommodationsModule } from './accommodations/accommodations.module';
 import { AuthModule } from './auth/auth.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { validate } from './config/env.validation';
+import { HealthController } from './health/health.controller';
 import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
@@ -28,5 +29,6 @@ const THROTTLE_LIMIT = 60;
 		BookingsModule,
 		PaymentsModule,
 	],
+	controllers: [HealthController],
 })
 export class AppModule {}

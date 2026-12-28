@@ -38,10 +38,11 @@ describe('bookingsSlice', () => {
 	describe('fetchBookings', () => {
 		it('pending should set loading and clear error', () => {
 			const store = createTestStore();
+			store.dispatch({ type: 'bookings/fetchBookings/rejected', payload: 'Old error' });
 			store.dispatch({ type: 'bookings/fetchBookings/pending' });
 
 			expect(store.getState().bookings.status).toBe('loading');
-			expect(store.getState().bookings.error).toBeNull();
+			expect(store.getState().bookings.loadError).toBeNull();
 		});
 
 		it('fulfilled should store bookings and set succeeded', () => {
@@ -63,7 +64,7 @@ describe('bookingsSlice', () => {
 			const state = store.getState().bookings;
 
 			expect(state.status).toBe('failed');
-			expect(state.error).toBe('Failed to fetch bookings');
+			expect(state.loadError).toBe('Failed to fetch bookings');
 		});
 	});
 
@@ -93,16 +94,17 @@ describe('bookingsSlice', () => {
 				payload: 'Failed to load your bookings',
 			});
 
-			expect(store.getState().bookings.error).toBe('Failed to load your bookings');
+			expect(store.getState().bookings.loadError).toBe('Failed to load your bookings');
 		});
 	});
 
 	describe('createBooking', () => {
 		it('pending should set loading', () => {
 			const store = createTestStore();
+			store.dispatch({ type: 'bookings/createBooking/rejected', payload: 'Old error' });
 			store.dispatch({ type: 'bookings/createBooking/pending' });
 
-			expect(store.getState().bookings.status).toBe('loading');
+			expect(store.getState().bookings.createStatus).toBe('loading');
 			expect(store.getState().bookings.error).toBeNull();
 		});
 
@@ -111,7 +113,15 @@ describe('bookingsSlice', () => {
 			store.dispatch({ type: 'bookings/createBooking/fulfilled', payload: mockBooking });
 
 			expect(store.getState().bookings.bookings).toContainEqual(mockBooking);
-			expect(store.getState().bookings.status).toBe('succeeded');
+			expect(store.getState().bookings.createStatus).toBe('succeeded');
+		});
+
+		it('should not change the state of the list', () => {
+			const store = createTestStore();
+			store.dispatch({ type: 'bookings/fetchMyBookings/pending' });
+			store.dispatch({ type: 'bookings/createBooking/rejected', payload: 'No answer' });
+
+			expect(store.getState().bookings.status).toBe('loading');
 		});
 
 		it('rejected should set error', () => {
@@ -122,7 +132,7 @@ describe('bookingsSlice', () => {
 			});
 
 			expect(store.getState().bookings.error).toBe('Selected dates are not available');
-			expect(store.getState().bookings.status).toBe('failed');
+			expect(store.getState().bookings.createStatus).toBe('failed');
 		});
 	});
 
