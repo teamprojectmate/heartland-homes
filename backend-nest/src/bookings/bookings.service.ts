@@ -19,6 +19,8 @@ const BOOKING_INCLUDE = {
 	payment: true,
 } as const;
 
+type BookingWithUser = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
+
 @Injectable()
 export class BookingsService {
 	constructor(
@@ -26,7 +28,7 @@ export class BookingsService {
 		private demo: DemoService,
 	) {}
 
-	async findAll(dto: SearchBookingDto) {
+	async findAll(dto: SearchBookingDto, viewerId: number, viewerRole: Role) {
 		const where: Prisma.BookingWhereInput = {};
 
 		if (dto.userId) {
@@ -48,7 +50,10 @@ export class BookingsService {
 			this.prisma.booking.count({ where }),
 		]);
 
-		return new PaginatedResponse(items, total, dto.page, dto.size);
+		const mask = await this.demo.emailMask(viewerId, viewerRole);
+		const content = items.map((booking) => ({ ...booking, user: mask(booking.user) }));
+
+		return new PaginatedResponse(content, total, dto.page, dto.size);
 	}
 
 	async findMyBookings(userId: number, dto: SearchBookingDto) {
@@ -92,7 +97,7 @@ export class BookingsService {
 			throw new ForbiddenException('You can only view your own bookings');
 		}
 
-		return booking;
+		return this.maskEmail(booking, userId, userRole);
 	}
 
 	async create(dto: CreateBookingDto, userId: number) {
@@ -165,7 +170,12 @@ export class BookingsService {
 		}
 
 		if (!datesChanged && !reactivated) {
-			return this.prisma.booking.update({ where: { id }, data, include: BOOKING_INCLUDE });
+			const updated = await this.prisma.booking.update({
+				where: { id },
+				data,
+				include: BOOKING_INCLUDE,
+			});
+			return this.maskEmail(updated, userId, userRole);
 		}
 
 		if (datesChanged) {
@@ -175,7 +185,7 @@ export class BookingsService {
 			this.validateDates(checkIn, checkOut);
 		}
 
-		return this.prisma.$transaction(async (tx) => {
+		const updated = await this.prisma.$transaction(async (tx) => {
 			await this.lockAccommodation(tx, booking.accommodationId);
 			await this.checkOverlap(tx, booking.accommodationId, checkIn, checkOut, id);
 
@@ -185,6 +195,7 @@ export class BookingsService {
 				include: BOOKING_INCLUDE,
 			});
 		});
+		return this.maskEmail(updated, userId, userRole);
 	}
 
 	async remove(id: number, userId: number, userRole: Role) {
@@ -203,6 +214,11 @@ export class BookingsService {
 
 		await this.prisma.booking.delete({ where: { id } });
 		return { message: 'Booking deleted' };
+	}
+
+	private async maskEmail(booking: BookingWithUser, viewerId: number, viewerRole: Role) {
+		const mask = await this.demo.emailMask(viewerId, viewerRole);
+		return { ...booking, user: mask(booking.user) };
 	}
 
 	/**

@@ -26,11 +26,14 @@ export class UsersService {
 		private demo: DemoService,
 	) {}
 
-	async findAll() {
-		return this.prisma.user.findMany({
+	async findAll(viewerId: number, viewerRole: Role) {
+		const users = await this.prisma.user.findMany({
 			select: USER_SELECT,
 			orderBy: { createdAt: 'desc' },
 		});
+		const mask = await this.demo.emailMask(viewerId, viewerRole);
+
+		return users.map((user) => mask(user));
 	}
 
 	async findMe(userId: number) {

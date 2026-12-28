@@ -40,8 +40,8 @@ export class UsersController {
 	@Get()
 	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)
-	findAll() {
-		return this.usersService.findAll();
+	findAll(@CurrentUser() user: JwtPayload) {
+		return this.usersService.findAll(user.sub, user.role);
 	}
 
 	@ApiOperation({ summary: 'Update user role (manager only)' })

@@ -6,6 +6,7 @@ import { DEMO_MESSAGES } from './demo.constants';
 
 const PRACTICE_LISTING_STATUSES: readonly AccommodationStatus[] = ['PERMITTED', 'REJECTED'];
 
+type Person = Pick<User, 'id' | 'email'>;
 type Listing = Pick<Accommodation, 'demoKind'>;
 
 /**
@@ -86,12 +87,28 @@ export class DemoService {
 		}
 	}
 
+	/**
+	 * What to do with a person in an answer to this viewer: everybody can become the demo manager,
+	 * so it gets `a***@***` instead of the emails of other people.
+	 */
+	async emailMask(viewerId: number, viewerRole: Role): Promise<<T extends Person>(person: T) => T> {
+		if (!(await this.isDemoManager(viewerId, viewerRole))) {
+			return (person) => person;
+		}
+		return (person) =>
+			person.id === viewerId ? person : { ...person, email: `${person.email.charAt(0)}***@***` };
+	}
+
+	private async isDemoManager(userId: number, role: Role): Promise<boolean> {
+		return role === 'MANAGER' && (await this.isDemoUser(userId));
+	}
+
 	private async refuseDemoManager(
 		actorId: number,
 		actorRole: Role,
 		message: string,
 	): Promise<void> {
-		if (actorRole === 'MANAGER' && (await this.isDemoUser(actorId))) {
+		if (await this.isDemoManager(actorId, actorRole)) {
 			throw new ConflictException(message);
 		}
 	}

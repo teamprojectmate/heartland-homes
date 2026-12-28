@@ -58,6 +58,7 @@ const mockAccommodation = {
 const mockDemoService = {
 	checkBookingChange: jest.fn(),
 	checkBookingDelete: jest.fn(),
+	emailMask: async () => (person: unknown) => person,
 };
 
 describe('BookingsService', () => {
