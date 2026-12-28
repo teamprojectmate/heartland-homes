@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import AccommodationImage from '../../components/AccommodationImage';
 import BaseMap from '../../components/BaseMap';
 import ErrorState from '../../components/ErrorState';
 import Pagination from '../../components/Pagination';
 import { CardSkeleton } from '../../components/skeletons';
 import { useAccommodationSearch } from '../../hooks/useAccommodationSearch';
 import type { Accommodation } from '../../types';
-import { getSafeImageUrl } from '../../utils/getSafeImageUrl';
 import { localized, mapCity } from '../../utils/translations';
 import AccommodationDetails from './AccommodationDetails';
 import AccommodationFilters from './AccommodationFilters';
@@ -24,11 +24,10 @@ const MapPopup = ({ acc, onOpen }: { acc: Accommodation; onOpen: () => void }) =
 
 	return (
 		<div style={{ width: '150px' }}>
-			<img
-				src={acc.image ? getSafeImageUrl(acc.image) : '/no-image.png'}
+			<AccommodationImage
+				src={acc.image}
 				alt={name || t('accommodations.accommodation')}
 				style={{ width: '100%', borderRadius: '6px', marginBottom: '6px', cursor: 'pointer' }}
-				onError={(e) => (e.currentTarget.src = '/no-image.png')}
 				onClick={onOpen}
 				onKeyDown={(e) => {
 					if (e.key === 'Enter') onOpen();

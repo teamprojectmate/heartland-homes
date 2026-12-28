@@ -43,12 +43,10 @@ export const loadAdminAccommodations = createAsyncThunk(
 
 export const loadMyAccommodations = createAsyncThunk(
 	'accommodations/loadMy',
-	async (
-		{ page = 0, size = 10 }: { page?: number; size?: number },
-		{ rejectWithValue, signal },
-	) => {
+	async (_: undefined, { rejectWithValue, signal }) => {
 		try {
-			return await accommodationService.fetchMyAccommodations(page, size, signal);
+			const content = await accommodationService.fetchMyAccommodations(signal);
+			return { content, totalPages: 1, totalElements: content.length };
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to load your accommodations'));
 		}

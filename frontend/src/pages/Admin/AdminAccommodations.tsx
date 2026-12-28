@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
+import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import Pagination from '../../components/Pagination';
@@ -17,7 +18,6 @@ import {
 	setAdminPage,
 	updateAccommodationStatusAsync,
 } from '../../store/slices/accommodationsSlice';
-import { fixDropboxUrl } from '../../utils/fixDropboxUrl';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminTable from '../Admin/AdminTable';
 import AdminAccommodationCard from './AdminAccommodationCard';
@@ -27,8 +27,6 @@ import '../../styles/components/badges/_badges.scss';
 import '../../styles/components/_status-select.scss';
 import '../../styles/components/admin/_admin-tables.scss';
 import '../../styles/components/admin/_admin-accommodations.scss';
-
-const fallbackImage = '/assets/no-image.svg';
 
 const AdminAccommodations = () => {
 	const { t, i18n } = useTranslation();
@@ -113,14 +111,13 @@ const AdminAccommodations = () => {
 				key: 'image',
 				label: t('admin.image'),
 				render: (acc: Record<string, unknown>) => (
-					<img
-						src={acc.image ? fixDropboxUrl(acc.image as string) : fallbackImage}
+					<AccommodationImage
+						src={acc.image as string | undefined}
 						alt={
 							localized(acc.name as string, acc.nameUk as string | undefined, lang) ||
 							t('accommodations.imageAlt')
 						}
 						className="table-img"
-						onError={(e) => (e.currentTarget.src = fallbackImage)}
 					/>
 				),
 			},

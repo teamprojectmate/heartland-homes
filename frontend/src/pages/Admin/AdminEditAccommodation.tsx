@@ -7,10 +7,10 @@ import {
 	getAccommodationById,
 	updateAccommodation,
 } from '../../api/accommodations/accommodationService';
+import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { getApiErrorMessage, parseAmenities } from '../../utils/accommodationPayload';
-import { getSafeImageUrl } from '../../utils/getSafeImageUrl';
 import { getTypeTranslations, mapAmenity, mapType } from '../../utils/translations/index';
 import {
 	type AdminAccommodationFormData,
@@ -216,10 +216,11 @@ const AdminEditAccommodation = () => {
 				<div className="form-group">
 					<label htmlFor="admin-edit-image">{t('accommodationForm.imageUrl')}</label>
 					<input type="text" id="admin-edit-image" {...register('image')} />
+					{errors.image && <span className="form-error">{t(errors.image.message ?? '')}</span>}
 					{imageValue && (
 						<div className="image-preview">
-							<img
-								src={getSafeImageUrl(imageValue)}
+							<AccommodationImage
+								src={imageValue}
 								alt={t('accommodationForm.imagePreview')}
 								className="preview-img"
 							/>

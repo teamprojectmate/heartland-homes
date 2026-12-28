@@ -79,7 +79,9 @@ describe('a server that does not answer', () => {
 		expect(screen.getByText(NOT_ANSWERING)).toBeInTheDocument();
 		expect(screen.queryByText(NOTHING_FOUND)).not.toBeInTheDocument();
 
-		vi.mocked(api.get).mockResolvedValue({ data: EMPTY_PAGE });
+		vi.mocked(api.get).mockImplementation(async (url) => ({
+			data: url === '/accommodations/me' ? [] : EMPTY_PAGE,
+		}));
 		fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 		expect(await screen.findByText(NOTHING_FOUND)).toBeInTheDocument();
 		expect(screen.queryByText(NOT_ANSWERING)).not.toBeInTheDocument();

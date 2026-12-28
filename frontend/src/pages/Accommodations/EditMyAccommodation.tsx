@@ -243,6 +243,7 @@ const EditMyAccommodation = () => {
 						placeholder="https://example.com/image.jpg"
 						{...register('image')}
 					/>
+					{errors.image && <span className="form-error">{t(errors.image.message ?? '')}</span>}
 				</div>
 
 				<button

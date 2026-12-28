@@ -9,6 +9,7 @@ import {
 	IsOptional,
 	IsPositive,
 	IsString,
+	Matches,
 	Max,
 	Min,
 } from 'class-validator';
@@ -16,6 +17,8 @@ import { trimString } from '../../common/transforms';
 
 const MAX_LATITUDE = 90;
 const MAX_LONGITUDE = 180;
+/** The forms have the same rule. An empty address removes the picture. */
+const HTTPS_OR_EMPTY = /^(https:\/\/[^\s/?#]\S*)?$/i;
 
 export class CreateAccommodationDto {
 	@Transform(trimString)
@@ -79,6 +82,8 @@ export class CreateAccommodationDto {
 	@IsString({ each: true })
 	amenities!: string[];
 
+	@Transform(trimString)
+	@Matches(HTTPS_OR_EMPTY, { message: 'image must be an https address or empty' })
 	@IsString()
 	@IsOptional()
 	image?: string;

@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { getAccommodationById } from '../../api/accommodations/accommodationService';
+import AccommodationImage from '../../components/AccommodationImage';
 import BaseMap from '../../components/BaseMap';
 import { BookingForm } from '../../components/booking';
 import ErrorState from '../../components/ErrorState';
 import { FormSkeleton } from '../../components/skeletons';
 import { useLoadById } from '../../hooks/useLoadById';
+import { useSignInState } from '../../hooks/useSignInState';
 import { useAppSelector } from '../../store/hooks';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
-import { getSafeImageUrl } from '../../utils/getSafeImageUrl';
 import { localized, mapAmenity, mapCity, mapType } from '../../utils/translations';
 import AccommodationGallery from './AccommodationGallery';
 
@@ -25,6 +26,9 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 	const { data: accommodation, loading, error, load } = useLoadById(getAccommodationById, id);
 
 	const { isAuthenticated } = useAppSelector((state) => state.auth);
+	const pageState = useSignInState();
+	// The window on the map has no address of its own: return to the page of the listing
+	const signInState = propId ? { from: { pathname: `/accommodations/${propId}` } } : pageState;
 
 	if (loading) return <FormSkeleton />;
 	if (error || !accommodation)
@@ -64,9 +68,9 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 						<AccommodationGallery
 							images={
 								accommodation.images?.length
-									? accommodation.images.map((img: string) => getSafeImageUrl(img))
+									? accommodation.images
 									: accommodation.image
-										? [getSafeImageUrl(accommodation.image)]
+										? [accommodation.image]
 										: []
 							}
 						/>
@@ -133,7 +137,7 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 						) : (
 							<div className="text-center">
 								<p className="text-muted mb-2">{t('accommodations.loginToBook')}</p>
-								<Link to="/login" className="btn btn-primary w-100">
+								<Link to="/login" state={signInState} className="btn btn-primary w-100">
 									{t('nav.login')}
 								</Link>
 							</div>
@@ -149,11 +153,10 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 						items={[accommodation]}
 						renderPopup={(acc) => (
 							<div style={{ width: '150px' }}>
-								<img
-									src={getSafeImageUrl(acc.image as string) || '/no-image.png'}
+								<AccommodationImage
+									src={acc.image}
 									alt={acc.name}
 									style={{ width: '100%', borderRadius: '6px', marginBottom: '6px' }}
-									onError={(e) => (e.currentTarget.src = '/no-image.png')}
 								/>
 								<strong>{localized(acc.name, acc.nameUk as string | undefined, lang)}</strong>
 								<div>{mapCity(acc.city, t)}</div>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getAccommodationById } from '../../api/accommodations/accommodationService';
 import { fetchBookingById } from '../../api/bookings/bookingsService';
+import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import StatusSelect from '../../components/selects/StatusSelect';
@@ -12,12 +13,9 @@ import { deleteBooking, updateBookingStatus } from '../../store/slices/bookingsS
 import type { Accommodation, Booking, BookingStatus } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { calcNights, formatDate } from '../../utils/dateCalc';
-import { fixDropboxUrl } from '../../utils/fixDropboxUrl';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 
 import '../../styles/components/booking/_booking-details.scss';
-
-const fallbackImage = '/no-image.png';
 
 const AdminBookingDetails = () => {
 	const { t, i18n } = useTranslation();
@@ -93,7 +91,6 @@ const AdminBookingDetails = () => {
 	const { label: statusLabel, color: statusColor } = mapStatus(booking.status, t);
 	const nights = calcNights(booking.checkInDate, booking.checkOutDate);
 	const totalPrice = accommodation ? nights * accommodation.dailyRate : null;
-	const imageUrl = accommodation?.image ? fixDropboxUrl(accommodation.image) : fallbackImage;
 
 	return (
 		<div className="booking-details-page container">
@@ -109,13 +106,12 @@ const AdminBookingDetails = () => {
 
 			<div className="booking-details-card">
 				<div className="booking-details-image">
-					<img
-						src={imageUrl}
+					<AccommodationImage
+						src={accommodation?.image}
 						alt={
 							localized(accommodation?.name, accommodation?.nameUk, lang) ||
 							t('accommodations.imageAlt')
 						}
-						onError={(e) => (e.currentTarget.src = fallbackImage)}
 					/>
 				</div>
 

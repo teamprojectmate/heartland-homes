@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
 import { loadAdminAccommodations } from '../../store/slices/accommodationsSlice';
 import { store } from '../../store/store';
+import { watchTexts } from '../../test/watchTexts';
 import Home from '../Home';
 import Accommodations from './Accommodations';
 
@@ -60,23 +61,6 @@ const open = (...addresses: string[]) => {
 		</Provider>,
 	);
 	return router;
-};
-
-/** Collects every text that appears on the page, also one that is there only for a moment. */
-const watchTexts = () => {
-	const shown: (string | null)[] = [];
-	const collect = (records: MutationRecord[]) => {
-		for (const { addedNodes, removedNodes } of records) {
-			for (const node of [...addedNodes, ...removedNodes]) shown.push(node.textContent);
-		}
-	};
-	const observer = new MutationObserver(collect);
-	observer.observe(document.body, { childList: true, subtree: true });
-	return () => {
-		collect(observer.takeRecords());
-		observer.disconnect();
-		return shown.join();
-	};
 };
 
 const addressOf = (router: ReturnType<typeof open>) =>

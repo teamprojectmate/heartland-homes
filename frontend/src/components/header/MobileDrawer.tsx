@@ -9,6 +9,7 @@ import {
 	FaUserPlus,
 } from 'react-icons/fa';
 import { NavLink } from 'react-router-dom';
+import { useSignInState } from '../../hooks/useSignInState';
 import SettingsBar from '../SettingsBar';
 import NavLinks from './NavLinks';
 
@@ -32,6 +33,7 @@ const MobileDrawer = ({
 	onLogout,
 }: MobileDrawerProps) => {
 	const { t } = useTranslation();
+	const signInState = useSignInState();
 
 	return (
 		<div
@@ -102,10 +104,15 @@ const MobileDrawer = ({
 						) : (
 							<div className="drawer-actions">
 								<SettingsBar />
-								<NavLink onClick={onClose} to="/login" className="btn-primary">
+								<NavLink onClick={onClose} to="/login" state={signInState} className="btn-primary">
 									<FaSignInAlt className="nav-icon" /> {t('nav.login')}
 								</NavLink>
-								<NavLink onClick={onClose} to="/register" className="btn-secondary">
+								<NavLink
+									onClick={onClose}
+									to="/register"
+									state={signInState}
+									className="btn-secondary"
+								>
 									<FaUserPlus className="nav-icon" /> {t('nav.register')}
 								</NavLink>
 							</div>

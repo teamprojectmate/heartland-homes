@@ -1,21 +1,16 @@
-export const fixDropboxUrl = (url: string) => {
-	if (!url) return '';
+const DROPBOX_HOSTS = ['dropbox.com', 'www.dropbox.com'];
 
-	if (url.includes('dl=0')) {
-		return url.replace('dl=0', 'raw=1');
+/** A Dropbox link opens a page with the file; `raw=1` makes it the file itself. */
+export const fixDropboxUrl = (address: string): string => {
+	let url: URL;
+	try {
+		url = new URL(address);
+	} catch {
+		return address; // a file of the site itself, or a mistyped address
 	}
+	if (!DROPBOX_HOSTS.includes(url.hostname)) return address;
 
-	if (url.includes('dl=1')) {
-		return url.replace('dl=1', 'raw=1');
-	}
-
-	if (url.includes('raw=1')) {
-		return url;
-	}
-
-	if (!url.includes('?')) {
-		return `${url}?raw=1`;
-	}
-
-	return url;
+	url.searchParams.delete('dl');
+	url.searchParams.set('raw', '1');
+	return url.href;
 };

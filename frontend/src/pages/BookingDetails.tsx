@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FaTrash } from 'react-icons/fa';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { cancelBooking, fetchBookingById } from '../api/bookings/bookingsService';
+import AccommodationImage from '../components/AccommodationImage';
 import ErrorState from '../components/ErrorState';
 import { FormSkeleton } from '../components/skeletons';
 import { useLoadById, useOpenId } from '../hooks/useLoadById';
@@ -10,13 +11,10 @@ import { useAppDispatch } from '../store/hooks';
 import { deleteBooking } from '../store/slices/bookingsSlice';
 import { getApiErrorMessage } from '../utils/accommodationPayload';
 import { calcNights, formatDate } from '../utils/dateCalc';
-import { fixDropboxUrl } from '../utils/fixDropboxUrl';
 import { localized, mapCity, mapStatus } from '../utils/translations';
 
 import '../styles/components/booking/_booking-card.scss';
 import '../styles/components/booking/_booking-details.scss';
-
-const fallbackImage = '/no-image.png';
 
 const BookingDetails = () => {
 	const { t, i18n } = useTranslation();
@@ -51,10 +49,6 @@ const BookingDetails = () => {
 
 	const hasPayment = !!enrichedBooking?.payment;
 	const isPaid = enrichedBooking?.payment?.status === 'PAID';
-	const imageUrl = enrichedBooking?.accommodation?.image
-		? fixDropboxUrl(enrichedBooking.accommodation.image)
-		: fallbackImage;
-
 	const { label: statusLabel, color: statusColor } = enrichedBooking
 		? mapStatus(enrichedBooking.status, t)
 		: { label: '—', color: '#ccc' };
@@ -128,7 +122,11 @@ const BookingDetails = () => {
 
 			<div className="details-grid">
 				<div className="booking-info-card">
-					<img src={imageUrl} alt={t('accommodations.accommodation')} className="booking-image" />
+					<AccommodationImage
+						src={enrichedBooking.accommodation?.image}
+						alt={t('accommodations.accommodation')}
+						className="booking-image"
+					/>
 					<div className="booking-info-header">
 						<h3 className="card-title">
 							{localized(

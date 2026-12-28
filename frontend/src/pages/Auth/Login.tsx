@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { FaEnvelope, FaHome, FaLock } from 'react-icons/fa';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, type Path, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { login, reset } from '../../store/slices/authSlice';
 import '../../styles/components/_auth.scss';
@@ -39,12 +39,12 @@ const Login = () => {
 	useEffect(() => {
 		if (!isAuthenticated || !user) return;
 
-		const rawPath = location.state?.from?.pathname || '/';
+		const from: Partial<Path> = location.state?.from ?? { pathname: '/' };
 		const userRole = user.cleanRole || (Array.isArray(user.roles) ? user.roles[0] : user.role);
 		const isManager = userRole === 'MANAGER';
 
 		// Don't redirect non-managers to admin routes
-		const redirectPath = rawPath.startsWith('/admin') && !isManager ? '/' : rawPath;
+		const redirectPath = from.pathname?.startsWith('/admin') && !isManager ? '/' : from;
 
 		navigate(redirectPath, { replace: true });
 	}, [isAuthenticated, user, navigate, location]);
@@ -54,7 +54,10 @@ const Login = () => {
 			<div className="auth-card">
 				<h2 className="auth-title">{t('auth.loginTitle')}</h2>
 				<p className="form-subtitle">
-					{t('auth.noAccount')} <Link to="/register">{t('auth.registerLink')}</Link>
+					{t('auth.noAccount')}{' '}
+					<Link to="/register" state={location.state}>
+						{t('auth.registerLink')}
+					</Link>
 				</p>
 
 				<form onSubmit={handleSubmit(onSubmit)}>

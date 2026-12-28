@@ -20,7 +20,14 @@ const V = {
 	firstNameRequired: 'validation.firstNameRequired',
 	lastNameRequired: 'validation.lastNameRequired',
 	amenitiesRequired: 'validation.amenitiesRequired',
+	imageHttps: 'validation.imageHttps',
 } as const;
+
+// The API has the same rule
+const imageAddress = z
+	.string()
+	.trim()
+	.regex(/^(https:\/\/[^\s/?#]\S*)?$/i, V.imageHttps);
 
 // ── Login ──
 export const loginSchema = z.object({
@@ -65,7 +72,7 @@ export const accommodationSchema = z.object({
 		.refine((val) => !Number.isNaN(Number(val)) && Number(val) > 0, {
 			message: V.dailyRatePositive,
 		}),
-	image: z.string(),
+	image: imageAddress,
 });
 
 export type AccommodationFormData = z.infer<typeof accommodationSchema>;
@@ -86,7 +93,7 @@ export const adminAccommodationSchema = z.object({
 		.refine((val) => !Number.isNaN(Number(val)) && Number(val) > 0, {
 			message: V.dailyRatePositive,
 		}),
-	image: z.string(),
+	image: imageAddress,
 });
 
 export type AdminAccommodationFormData = z.infer<typeof adminAccommodationSchema>;
@@ -108,7 +115,7 @@ export const editMyAccommodationSchema = z.object({
 		.refine((val) => !Number.isNaN(Number(val)) && Number(val) > 0, {
 			message: V.dailyRatePositive,
 		}),
-	image: z.string(),
+	image: imageAddress,
 });
 
 export type EditMyAccommodationFormData = z.infer<typeof editMyAccommodationSchema>;

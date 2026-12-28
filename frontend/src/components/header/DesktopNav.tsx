@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { FaSignInAlt, FaSignOutAlt, FaUserPlus } from 'react-icons/fa';
 import { NavLink } from 'react-router-dom';
+import { useSignInState } from '../../hooks/useSignInState';
 import SettingsBar from '../SettingsBar';
 import NavLinks from './NavLinks';
 
@@ -13,6 +14,7 @@ type DesktopNavProps = {
 
 const DesktopNav = ({ isAuthenticated, isCustomer, isManager, onLogout }: DesktopNavProps) => {
 	const { t } = useTranslation();
+	const signInState = useSignInState();
 
 	return (
 		<nav className="nav-desktop" aria-label={t('nav.mainNav')}>
@@ -30,10 +32,10 @@ const DesktopNav = ({ isAuthenticated, isCustomer, isManager, onLogout }: Deskto
 			) : (
 				<div className="nav-actions">
 					<SettingsBar />
-					<NavLink to="/login" className="btn-chip primary">
+					<NavLink to="/login" state={signInState} className="btn-chip primary">
 						<FaSignInAlt className="nav-icon" /> {t('nav.login')}
 					</NavLink>
-					<NavLink to="/register" className="btn-chip secondary">
+					<NavLink to="/register" state={signInState} className="btn-chip secondary">
 						<FaUserPlus className="nav-icon" /> {t('nav.register')}
 					</NavLink>
 				</div>

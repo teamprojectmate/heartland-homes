@@ -1,12 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { FaEdit, FaTrash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
+import AccommodationImage from '../../components/AccommodationImage';
 import StatusSelect from '../../components/selects/StatusSelect';
 import type { Accommodation } from '../../types';
-import { fixDropboxUrl } from '../../utils/fixDropboxUrl';
 import { localized, mapCity, mapType } from '../../utils/translations';
-
-const fallbackImage = '/assets/no-image.svg';
 
 type AdminAccommodationCardProps = {
 	acc: Accommodation;
@@ -17,16 +15,14 @@ type AdminAccommodationCardProps = {
 const AdminAccommodationCard = ({ acc, onStatusChange, onDelete }: AdminAccommodationCardProps) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
-	const image = acc.image ? fixDropboxUrl(acc.image) : fallbackImage;
 	const { label, icon, color } = mapType(acc.type as string, t);
 
 	return (
 		<div className="admin-accommodation-card">
-			<img
-				src={image}
+			<AccommodationImage
+				src={acc.image}
 				alt={localized(acc.name, acc.nameUk, lang) || t('accommodations.accommodation')}
 				className="accommodation-card-img"
-				onError={(e) => (e.currentTarget.src = fallbackImage)}
 			/>
 
 			<div className="accommodation-card-content">

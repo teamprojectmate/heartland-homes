@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { FaEnvelope, FaLock, FaUser } from 'react-icons/fa';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Notification from '../../components/Notification';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { register as registerUser, reset } from '../../store/slices/authSlice';
@@ -22,15 +22,16 @@ const Register = () => {
 
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
+	const location = useLocation();
 
 	const { isLoading, isError, isSuccess, message } = useAppSelector((state) => state.auth);
 
 	useEffect(() => {
 		if (isSuccess) {
-			navigate('/login');
+			navigate('/login', { state: location.state });
 		}
 		dispatch(reset());
-	}, [isSuccess, navigate, dispatch]);
+	}, [isSuccess, navigate, dispatch, location.state]);
 
 	const onSubmit = (data: RegisterFormData) => {
 		const { confirmPassword, ...payload } = data;
@@ -129,7 +130,10 @@ const Register = () => {
 				</form>
 
 				<p className="form-subtitle text-center">
-					{t('auth.haveAccount')} <Link to="/login">{t('auth.loginLink')}</Link>
+					{t('auth.haveAccount')}{' '}
+					<Link to="/login" state={location.state}>
+						{t('auth.loginLink')}
+					</Link>
 				</p>
 			</div>
 
