@@ -5,6 +5,8 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { DemoService } from '../demo/demo.service';
+import { DemoRestoreService } from '../demo/demo-restore.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { REFRESH_TOKEN_TYPE } from './auth.constants';
 import { AuthService } from './auth.service';
@@ -58,6 +60,8 @@ describe('AuthService', () => {
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: JwtService, useValue: mockJwtService },
 				{ provide: ConfigService, useValue: mockConfigService },
+				{ provide: DemoService, useValue: {} },
+				{ provide: DemoRestoreService, useValue: {} },
 			],
 		}).compile();
 

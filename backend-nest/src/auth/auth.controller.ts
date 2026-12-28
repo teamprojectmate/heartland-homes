@@ -4,6 +4,7 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { IsNotEmpty, IsString } from 'class-validator';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { AuthService } from './auth.service';
+import { DemoLoginDto } from './dto/demo-login.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -40,6 +41,15 @@ export class AuthController {
 	@Post('login')
 	login(@Body() dto: LoginDto) {
 		return this.authService.login(dto);
+	}
+
+	@ApiOperation({ summary: 'Log in to a public demo account, without a password' })
+	@ApiResponse({ status: 201, description: 'Login successful' })
+	@ApiResponse({ status: 400, description: 'Bad request — unknown role' })
+	@ApiResponse({ status: 404, description: 'Demo account not found' })
+	@Post('demo')
+	demoLogin(@Body() dto: DemoLoginDto) {
+		return this.authService.demoLogin(dto.role);
 	}
 
 	@ApiOperation({ summary: 'Refresh access token' })

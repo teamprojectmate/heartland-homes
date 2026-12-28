@@ -137,3 +137,11 @@ model Payment {
 
   @@map("payments")
 }
+
+/// One row: the day (in Kyiv) when the practice rows of the demo were last restored
+model DemoRestore {
+  id         Int       @id @default(1)
+  restoredOn DateTime? @db.Date
+
+  @@map("demo_restore")
+}

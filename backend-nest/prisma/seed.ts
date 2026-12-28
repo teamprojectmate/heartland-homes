@@ -156,6 +156,8 @@ async function main() {
 	await prisma.booking.deleteMany();
 	await prisma.accommodation.deleteMany();
 	await prisma.user.deleteMany();
+	// The practice rows are gone too: the next demo sign-in has to bring them back
+	await prisma.demoRestore.updateMany({ data: { restoredOn: null } });
 	console.log('Cleaned existing data');
 
 	const { admin, customer, customer2 } = await createUsers();

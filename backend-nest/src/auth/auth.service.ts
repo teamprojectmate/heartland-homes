@@ -4,6 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Role, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { DemoService } from '../demo/demo.service';
+import { DemoRestoreService } from '../demo/demo-restore.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { REFRESH_TOKEN_TYPE, type RefreshTokenPayload } from './auth.constants';
 import type { LoginDto } from './dto/login.dto';
@@ -32,6 +34,8 @@ export class AuthService {
 		private prisma: PrismaService,
 		private jwtService: JwtService,
 		private configService: ConfigService,
+		private demo: DemoService,
+		private demoRestore: DemoRestoreService,
 	) {
 		this.jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
 	}
@@ -75,6 +79,12 @@ export class AuthService {
 		}
 
 		return this.buildAuthResponse(user);
+	}
+
+	async demoLogin(role: Role): Promise<AuthResponse> {
+		const account = await this.demo.findAccount(role);
+		await this.demoRestore.restoreOncePerDay();
+		return this.buildAuthResponse(account);
 	}
 
 	async refresh(refreshToken: string): Promise<AuthResponse> {
