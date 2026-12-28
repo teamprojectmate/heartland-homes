@@ -1,8 +1,9 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import ErrorState from '../../components/ErrorState';
+import { useCancellableLoad } from '../../hooks/useCancellableLoad';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loadMyAccommodations, removeAccommodation } from '../../store/slices/accommodationsSlice';
 import { localized, mapCity } from '../../utils/translations';
@@ -14,11 +15,8 @@ const MyAccommodations = () => {
 	const dispatch = useAppDispatch();
 	const { items, loading, loadError } = useAppSelector((s) => s.accommodations);
 
-	const load = useCallback(() => {
-		dispatch(loadMyAccommodations({ page: 0, size: 10 }));
-	}, [dispatch]);
-
-	useEffect(load, [load]);
+	const load = useCallback(() => dispatch(loadMyAccommodations({ page: 0, size: 10 })), [dispatch]);
+	const reload = useCancellableLoad(load);
 
 	const handleDelete = (id: number) => {
 		if (window.confirm(t('accommodations.deleteConfirm'))) {
@@ -27,7 +25,7 @@ const MyAccommodations = () => {
 	};
 
 	if (loading) return <p className="text-center mt-5">{t('common.loading')}</p>;
-	if (loadError) return <ErrorState message={loadError} onRetry={load} />;
+	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
 
 	return (
 		<div className="container page">

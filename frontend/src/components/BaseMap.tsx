@@ -39,13 +39,17 @@ type MapItem = {
 	[key: string]: unknown;
 };
 
-type BaseMapProps = {
-	items?: MapItem[];
+type BaseMapProps<T extends MapItem> = {
+	items?: T[];
 	highlightedId?: number | null;
-	renderPopup?: (item: MapItem) => React.ReactNode;
+	renderPopup?: (item: T) => React.ReactNode;
 };
 
-const BaseMap = ({ items = [], highlightedId = null, renderPopup }: BaseMapProps) => {
+const BaseMap = <T extends MapItem>({
+	items = [],
+	highlightedId = null,
+	renderPopup,
+}: BaseMapProps<T>) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const mapRef = useRef<L.Map | null>(null);

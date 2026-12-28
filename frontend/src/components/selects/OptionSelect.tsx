@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from 'react';
+
+type Option = { value: string; label: string; icon?: string };
+
+type OptionSelectProps = {
+	id: string;
+	label: string;
+	/** Shown when nothing is chosen, and the first item of the list. */
+	anyLabel: string;
+	value: string;
+	options: Option[];
+	onChange: (value: string) => void;
+	look: keyof typeof LOOKS;
+};
+
+const LOOKS = {
+	search: {
+		field: 'search-input-group',
+		trigger: 'custom-select-trigger',
+		dropdown: 'custom-select-dropdown',
+		chevronSize: 14,
+	},
+	filter: {
+		field: 'filter-field',
+		trigger: 'filter-select-trigger',
+		dropdown: 'filter-dropdown',
+		chevronSize: 12,
+	},
+};
+
+const Chevron = ({ open, size }: { open: boolean; size: number }) => (
+	<svg
+		className={`chevron ${open ? 'open' : ''}`}
+		width={size}
+		height={size}
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		strokeWidth="2.5"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		aria-hidden="true"
+	>
+		<path d="m6 9 6 6 6-6" />
+	</svg>
+);
+
+const OptionLabel = ({ icon, label }: { icon?: string; label: string }) => (
+	<>
+		{icon && <span className="type-icon">{icon}</span>} {label}
+	</>
+);
+
+const OptionSelect = (props: OptionSelectProps) => {
+	const { id, label, anyLabel, value, options, onChange } = props;
+	const look = LOOKS[props.look];
+	const [open, setOpen] = useState(false);
+	const fieldRef = useRef<HTMLDivElement>(null);
+	const selected = options.find((option) => option.value === value);
+
+	useEffect(() => {
+		const handleClickOutside = (e: MouseEvent) => {
+			if (!fieldRef.current?.contains(e.target as Node)) setOpen(false);
+		};
+		document.addEventListener('mousedown', handleClickOutside);
+		return () => document.removeEventListener('mousedown', handleClickOutside);
+	}, []);
+
+	const choose = (next: string) => {
+		onChange(next);
+		setOpen(false);
+	};
+
+	return (
+		<div className={look.field} ref={fieldRef}>
+			<label htmlFor={id}>{label}</label>
+			<button
+				type="button"
+				id={id}
+				className={look.trigger}
+				onClick={() => setOpen((wasOpen) => !wasOpen)}
+				aria-haspopup="listbox"
+				aria-expanded={open}
+			>
+				<span className={selected ? 'selected-value' : 'placeholder-value'}>
+					{selected ? <OptionLabel icon={selected.icon} label={selected.label} /> : anyLabel}
+				</span>
+				<Chevron open={open} size={look.chevronSize} />
+			</button>
+			{open && (
+				<div className={look.dropdown} role="listbox">
+					{[{ value: '', label: anyLabel }, ...options].map((option: Option) => (
+						<div
+							key={option.value}
+							role="option"
+							tabIndex={0}
+							aria-selected={value === option.value}
+							className={`dropdown-item ${value === option.value ? 'active' : ''}`}
+							onClick={() => choose(option.value)}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter' || e.key === ' ') choose(option.value);
+							}}
+						>
+							<OptionLabel icon={option.icon} label={option.label} />
+						</div>
+					))}
+				</div>
+			)}
+		</div>
+	);
+};
+
+export default OptionSelect;

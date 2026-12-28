@@ -118,7 +118,7 @@
 	},
 	"searchForm": {
 		"city": "Where",
-		"cityPlaceholder": "Search by city...",
+		"anyCity": "Any city",
 		"type": "Type",
 		"selectType": "Any type",
 		"priceFrom": "Min price",

@@ -1,9 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { SearchFilters } from '../../utils/accommodationSearch';
 import SearchForm from '../SearchForm';
 
 type HeroSectionProps = {
-	onSearch: (e: React.FormEvent, formData: Record<string, string>) => void;
+	onSearch: (filters: SearchFilters) => void;
 };
 
 const HeroSection = ({ onSearch }: HeroSectionProps) => {

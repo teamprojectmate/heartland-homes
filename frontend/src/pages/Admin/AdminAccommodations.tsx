@@ -7,13 +7,14 @@ import Notification from '../../components/Notification';
 import Pagination from '../../components/Pagination';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { TableSkeleton } from '../../components/skeletons';
+import { useCancellableLoad } from '../../hooks/useCancellableLoad';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
 	clearAccommodationsError,
 	loadAdminAccommodations,
 	removeAccommodation,
-	setPage,
+	setAdminPage,
 	updateAccommodationStatusAsync,
 } from '../../store/slices/accommodationsSlice';
 import { fixDropboxUrl } from '../../utils/fixDropboxUrl';
@@ -41,19 +42,23 @@ const AdminAccommodations = () => {
 		loading,
 		loadError,
 		error,
-		page,
+		adminPage: page,
 		totalPages,
 	} = useAppSelector((s) => s.accommodations);
+
+	const isManager = user?.cleanRole === 'MANAGER';
 
 	const isMobile = useIsMobile();
 
 	useEffect(() => {
-		if (!user || user.cleanRole !== 'MANAGER') {
-			navigate('/');
-			return;
-		}
-		dispatch(loadAdminAccommodations({ page }));
-	}, [user, navigate, dispatch, page]);
+		if (!isManager) navigate('/');
+	}, [isManager, navigate]);
+
+	const load = useCallback(
+		() => (isManager ? dispatch(loadAdminAccommodations({ page })) : undefined),
+		[isManager, dispatch, page],
+	);
+	const reload = useCancellableLoad(load);
 
 	const handleDelete = (id: number) => {
 		if (window.confirm(t('admin.deleteAccommodation'))) {
@@ -135,10 +140,7 @@ const AdminAccommodations = () => {
 	);
 
 	if (loading) return <TableSkeleton rows={5} columns={6} />;
-	if (loadError)
-		return (
-			<ErrorState message={loadError} onRetry={() => dispatch(loadAdminAccommodations({ page }))} />
-		);
+	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
 
 	return (
 		<div className="container admin-page-container">
@@ -200,7 +202,7 @@ const AdminAccommodations = () => {
 					<Pagination
 						page={page}
 						totalPages={totalPages}
-						onPageChange={(newPage: number) => dispatch(setPage(newPage))}
+						onPageChange={(newPage: number) => dispatch(setAdminPage(newPage))}
 					/>
 				</>
 			) : (

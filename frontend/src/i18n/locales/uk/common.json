@@ -118,7 +118,7 @@
 	},
 	"searchForm": {
 		"city": "Куди",
-		"cityPlaceholder": "Пошук за містом...",
+		"anyCity": "Будь-яке місто",
 		"type": "Тип",
 		"selectType": "Будь-який",
 		"priceFrom": "Ціна від",

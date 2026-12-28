@@ -1,17 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
 import BaseMap from '../../components/BaseMap';
 import ErrorState from '../../components/ErrorState';
 import Pagination from '../../components/Pagination';
 import { CardSkeleton } from '../../components/skeletons';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import {
-	loadAccommodations,
-	resetFilters,
-	setFilters,
-	setPage,
-} from '../../store/slices/accommodationsSlice';
+import { useAccommodationSearch } from '../../hooks/useAccommodationSearch';
+import type { Accommodation } from '../../types';
 import { getSafeImageUrl } from '../../utils/getSafeImageUrl';
 import { localized, mapCity } from '../../utils/translations';
 import AccommodationDetails from './AccommodationDetails';
@@ -22,143 +16,103 @@ import AccommodationModal from './AccommodationModal';
 import '../../styles/components/accommodation/_accommodations-map.scss';
 import '../../styles/components/accommodation/_accommodations-list.scss';
 
-const Accommodations = () => {
+const SKELETON_KEYS = ['1', '2', '3', '4', '5', '6'];
+
+const MapPopup = ({ acc, onOpen }: { acc: Accommodation; onOpen: () => void }) => {
 	const { t, i18n } = useTranslation();
-	const lang = i18n.language;
-	const dispatch = useAppDispatch();
-	const navigate = useNavigate();
-	const location = useLocation();
-	const { items, loading, loadError, filters, page, totalPages } = useAppSelector(
-		(state) => state.accommodations,
-	);
+	const name = localized(acc.name, acc.nameUk, i18n.language);
 
-	const accommodationListRef = useRef(null);
+	return (
+		<div style={{ width: '150px' }}>
+			<img
+				src={acc.image ? getSafeImageUrl(acc.image) : '/no-image.png'}
+				alt={name || t('accommodations.accommodation')}
+				style={{ width: '100%', borderRadius: '6px', marginBottom: '6px', cursor: 'pointer' }}
+				onError={(e) => (e.currentTarget.src = '/no-image.png')}
+				onClick={onOpen}
+				onKeyDown={(e) => {
+					if (e.key === 'Enter') onOpen();
+				}}
+			/>
+			<strong>{name}</strong>
+			<div>{mapCity(acc.city, t)}</div>
+		</div>
+	);
+};
+
+type SearchResultsProps = {
+	search: ReturnType<typeof useAccommodationSearch>;
+	onPageChange: (page: number) => void;
+	onCardHover: (id: number | null) => void;
+};
+
+const SearchResults = ({ search, onPageChange, onCardHover }: SearchResultsProps) => {
+	const { t } = useTranslation();
+	const { items, page, totalPages, loading, loadError, reload } = search;
+
+	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
+	if (loading) {
+		return (
+			<div className="page-skeleton__grid">
+				{SKELETON_KEYS.map((key) => (
+					<CardSkeleton key={key} />
+				))}
+			</div>
+		);
+	}
+	if (items.length === 0) return <p className="text-center">{t('accommodations.notFound')}</p>;
+
+	return (
+		<>
+			<AccommodationList accommodations={items} onCardHover={onCardHover} />
+			<Pagination
+				page={page - 1}
+				totalPages={totalPages}
+				onPageChange={(newPage) => onPageChange(newPage + 1)}
+			/>
+		</>
+	);
+};
+
+const Accommodations = () => {
+	const { t } = useTranslation();
+	const search = useAccommodationSearch();
+	const headingRef = useRef<HTMLHeadingElement>(null);
 	const [highlightedId, setHighlightedId] = useState<number | null>(null);
-	const [selectedAccommodation, setSelectedAccommodation] = useState<{
-		id: number;
-		name?: string;
-	} | null>(null);
+	const [selectedId, setSelectedId] = useState<number | null>(null);
 
-	useEffect(() => {
-		const queryParams = new URLSearchParams(location.search);
-		const newFilters: Record<string, string> = {};
-		for (const [key, value] of queryParams.entries()) {
-			if (value !== 'null' && value !== '') {
-				newFilters[key] = value;
-			}
-		}
-		dispatch(setFilters(newFilters));
-		dispatch(loadAccommodations());
-	}, [dispatch, location.search]);
-
-	useEffect(() => {
-		return () => {
-			dispatch(resetFilters());
-			dispatch(setPage(0));
-		};
-	}, [dispatch]);
-
-	const handleApplyFilters = useCallback(
-		(e: React.FormEvent, formData: Record<string, string>) => {
-			e.preventDefault();
-			const newFilters = Object.fromEntries(
-				Object.entries(formData).filter(([_, v]) => v !== null && v !== ''),
-			);
-			navigate(`/accommodations?${new URLSearchParams(newFilters as Record<string, string>)}`);
-		},
-		[navigate],
-	);
-
-	const handleResetFilters = useCallback(() => {
-		dispatch(resetFilters());
-		dispatch(setPage(0));
-		navigate('/accommodations');
-	}, [dispatch, navigate]);
-
-	const handleCardHover = useCallback((id: number | null) => {
-		setHighlightedId(id);
-	}, []);
+	const handlePageChange = (page: number) => {
+		search.openPage(page);
+		// The buttons are at the bottom: without this the visitor stays at the end of the new page
+		headingRef.current?.scrollIntoView();
+	};
 
 	return (
 		<div className="accommodations-page-container accommodations-list-page">
 			<div className="accommodations-list-wrapper">
 				<div className="container mt-4">
-					<h2 ref={accommodationListRef} className="section-heading mt-5">
+					<h2 ref={headingRef} className="section-heading mt-5">
 						{t('accommodations.title')}
 					</h2>
-					<AccommodationFilters
-						city={filters.city || ''}
-						type={filters.type || ''}
-						minDailyRate={filters.minDailyRate != null ? String(filters.minDailyRate) : ''}
-						maxDailyRate={filters.maxDailyRate != null ? String(filters.maxDailyRate) : ''}
-						onApplyFilters={handleApplyFilters}
-						onResetFilters={handleResetFilters}
+					<AccommodationFilters applied={search.filters} onApply={search.applyFilters} />
+					<SearchResults
+						search={search}
+						onPageChange={handlePageChange}
+						onCardHover={setHighlightedId}
 					/>
-
-					{loadError && (
-						<ErrorState message={loadError} onRetry={() => dispatch(loadAccommodations())} />
-					)}
-
-					{loading ? (
-						<div className="page-skeleton__grid">
-							<CardSkeleton />
-							<CardSkeleton />
-							<CardSkeleton />
-							<CardSkeleton />
-							<CardSkeleton />
-							<CardSkeleton />
-						</div>
-					) : !loadError && items.length > 0 ? (
-						<>
-							<AccommodationList accommodations={items} onCardHover={handleCardHover} />
-							<Pagination
-								page={page}
-								totalPages={totalPages}
-								onPageChange={(newPage) => dispatch(setPage(newPage))}
-							/>
-						</>
-					) : (
-						!loadError && <p className="text-center">{t('accommodations.notFound')}</p>
-					)}
 				</div>
 			</div>
 
 			<div className="accommodations-map-wrapper">
 				<BaseMap
-					items={items}
+					items={search.mapItems}
 					highlightedId={highlightedId}
-					renderPopup={(acc) => (
-						<div style={{ width: '150px' }}>
-							<img
-								src={acc.image ? getSafeImageUrl(acc.image as string) : '/no-image.png'}
-								alt={
-									localized(acc.name, acc.nameUk as string | undefined, lang) ||
-									t('accommodations.accommodation')
-								}
-								style={{
-									width: '100%',
-									borderRadius: '6px',
-									marginBottom: '6px',
-									cursor: 'pointer',
-								}}
-								onError={(e) => (e.currentTarget.src = '/no-image.png')}
-								onClick={() => setSelectedAccommodation(acc)}
-								onKeyDown={(e) => {
-									if (e.key === 'Enter') setSelectedAccommodation(acc);
-								}}
-							/>
-							<strong>{localized(acc.name, acc.nameUk as string | undefined, lang)}</strong>
-							<div>{mapCity(acc.city, t)}</div>
-						</div>
-					)}
+					renderPopup={(acc) => <MapPopup acc={acc} onOpen={() => setSelectedId(acc.id)} />}
 				/>
 			</div>
 
-			<AccommodationModal
-				isOpen={!!selectedAccommodation}
-				onClose={() => setSelectedAccommodation(null)}
-			>
-				{selectedAccommodation && <AccommodationDetails id={selectedAccommodation.id} />}
+			<AccommodationModal isOpen={selectedId !== null} onClose={() => setSelectedId(null)}>
+				{selectedId !== null && <AccommodationDetails id={selectedId} />}
 			</AccommodationModal>
 		</div>
 	);

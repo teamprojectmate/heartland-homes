@@ -21,6 +21,11 @@
     .container {
       width: 100%;
     }
+
+    // The header stays over the page and would cover the heading after a change of page
+    .section-heading {
+      scroll-margin-top: 8rem;
+    }
   }
 
   .accommodations-map-wrapper {
