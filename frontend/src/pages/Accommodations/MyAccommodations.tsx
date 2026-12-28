@@ -1,6 +1,6 @@
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import ErrorState from '../../components/ErrorState';
 import StatusBadge from '../../components/status/StatusBadge';
@@ -39,7 +39,7 @@ const MyAccommodations = () => {
 
 			<div className="text-end mb-3">
 				<Link to="/accommodations/new" className="btn-primary">
-					<FaPlus /> {t('accommodations.addNew')}
+					<Plus /> {t('accommodations.addNew')}
 				</Link>
 			</div>
 
@@ -71,15 +71,17 @@ const MyAccommodations = () => {
 											<Link
 												to={`/my-accommodations/edit/${acc.id}`}
 												className="btn-icon btn-secondary"
+												title={t('common.edit')}
 											>
-												<FaEdit />
+												<Pencil />
 											</Link>
 											<button
 												type="button"
 												className="btn-icon btn-danger"
 												onClick={() => handleDelete(acc.id)}
+												title={t('common.delete')}
 											>
-												<FaTrash />
+												<Trash2 />
 											</button>
 										</>
 									)}

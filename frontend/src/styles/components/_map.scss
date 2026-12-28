@@ -15,6 +15,18 @@
   }
 }
 
+// Shown instead of a map without points
+.map-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 400px;
+  color: var(--text-muted);
+  background: var(--bg-surface-hover);
+  border-radius: $radius;
+}
+
 // Leaflet panes (z-index 400) and controls (1000) live in their own stacking context,
 // so dropdowns and date pickers above the map are not covered by it
 .leaflet-container {

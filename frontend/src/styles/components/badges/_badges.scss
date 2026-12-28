@@ -4,21 +4,15 @@
 .badge {
   @include badge-base;
 
-  // Until a badge gets its own background. :where() keeps this rule weaker than a status tone,
-  // because some pages load this file again after the tones.
-  &:where(:not([style*='background'])) {
-    font-weight: 600;
-    color: var(--badge-default-color);
-    background: var(--badge-default-bg);
-    border: 1px solid var(--badge-default-border);
-  }
-}
+  color: var(--badge-default-color);
+  background: var(--badge-default-bg);
+  border: 1px solid var(--badge-default-border);
 
-.badge-size {
-  font-weight: 600;
-  color: var(--badge-size-color);
-  background: var(--badge-size-bg);
-  border: 1px solid var(--badge-size-border);
+  svg {
+    flex-shrink: 0;
+    width: 1.15em;
+    height: 1.15em;
+  }
 }
 
 .badge-group {

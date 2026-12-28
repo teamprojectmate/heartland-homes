@@ -26,6 +26,12 @@
     border-color 0.15s ease,
     filter 0.15s ease;
 
+  svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+  }
+
   &:hover {
     filter: brightness(0.98);
   }
@@ -122,11 +128,6 @@
   padding: 0;
   border-radius: $radius-sm;
   box-shadow: none;
-
-  svg {
-    width: 18px;
-    height: 18px;
-  }
 }
 
 // media

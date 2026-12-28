@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { House, Lock, Mail } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import { FaEnvelope, FaHome, FaLock } from 'react-icons/fa';
 import { Link, type Path, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { DEMO_SIGN_IN_FAILED, demoLogin, login, reset } from '../../store/slices/authSlice';
@@ -62,7 +62,7 @@ const Login = () => {
 
 				<form onSubmit={handleSubmit(onSubmit)}>
 					<div className="form-group with-icon">
-						<FaEnvelope className="input-icon" />
+						<Mail className="input-icon" />
 						<input
 							type="email"
 							className="form-control"
@@ -74,7 +74,7 @@ const Login = () => {
 					</div>
 
 					<div className="form-group with-icon">
-						<FaLock className="input-icon" />
+						<Lock className="input-icon" />
 						<input
 							type="password"
 							className="form-control"
@@ -116,7 +116,7 @@ const Login = () => {
 			</div>
 
 			<div className="auth-side login">
-				<FaHome className="auth-icon" />
+				<House className="auth-icon" />
 				<h2 className="auth-title">{t('auth.welcomeTitle')}</h2>
 				<p className="auth-subtitle">
 					<Trans i18nKey="auth.welcomeLoginSubtitle" components={{ strong: <strong /> }} />

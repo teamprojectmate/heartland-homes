@@ -89,8 +89,7 @@
 	"roles": {
 		"customer": "Customer",
 		"manager": "Manager",
-		"unknown": "Unknown",
-		"user": "Customer"
+		"unknown": "Unknown"
 	},
 	"status": {
 		"pending": "Pending",
@@ -107,9 +106,7 @@
 		"rejected": "Rejected",
 		"refunded": "Refunded",
 		"paymentFailed": "Payment failed",
-		"unknown": "Unknown",
-		"paymentLabel": "Payment",
-		"refundLabel": "Refund"
+		"unknown": "Unknown"
 	},
 	"filters": {
 		"priceFrom": "Price from",

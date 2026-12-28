@@ -80,12 +80,13 @@
           transform: translateY(-3px);
         }
 
-        &::before {
+        svg {
           position: absolute;
-          left: 1rem;
-          font-weight: 700;
+          top: 1.4rem;
+          left: 0.9rem;
+          width: 1.15rem;
+          height: 1.15rem;
           color: var(--color-primary);
-          content: '✔';
         }
       }
     }

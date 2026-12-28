@@ -45,13 +45,17 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  font-size: 18px;
-  color: var(--text-muted);
+  color: var(--text-heading);
   cursor: pointer;
-  background: transparent;
+  background: var(--bg-surface);
   border: none;
   border-radius: 50%;
   transition: all 0.2s ease;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
 
   &:hover {
     color: var(--color-primary);

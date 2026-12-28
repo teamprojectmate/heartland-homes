@@ -1,6 +1,6 @@
+import { Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaTrash } from 'react-icons/fa';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { cancelBooking, fetchBookingById } from '../api/bookings/bookingsService';
 import AccommodationImage from '../components/AccommodationImage';
@@ -51,9 +51,6 @@ const BookingDetails = () => {
 
 	const hasPayment = !!enrichedBooking?.payment;
 	const isPaid = enrichedBooking?.payment?.status === 'PAID';
-	const { label: statusLabel, color: statusColor } = enrichedBooking
-		? mapStatus(enrichedBooking.status, t)
-		: { label: '—', color: '#ccc' };
 
 	const nights =
 		enrichedBooking?.checkInDate && enrichedBooking?.checkOutDate
@@ -118,6 +115,8 @@ const BookingDetails = () => {
 		);
 	if (!enrichedBooking) return <p className="text-center">{t('booking.notFoundError')}</p>;
 
+	const status = mapStatus(enrichedBooking.status, t);
+
 	return (
 		<div className="container booking-details-page">
 			<h1 className="section-heading">{t('booking.detailsTitle')}</h1>
@@ -157,16 +156,18 @@ const BookingDetails = () => {
 						</p>
 						<p>
 							<strong>{t('booking.status')}:</strong>{' '}
-							<span className="badge" style={{ backgroundColor: statusColor }}>
-								{statusLabel}
+							<span className={`badge badge-status badge-status-${status.slug}`}>
+								{status.label}
 							</span>
 						</p>
 						<p>
 							<strong>{t('booking.payment')}:</strong>{' '}
 							{isPaid ? (
-								<span className="badge badge-success">{t('booking.paid')}</span>
+								<span className="badge badge-status badge-status-paid">{t('booking.paid')}</span>
 							) : (
-								<span className="badge badge-warning">{t('booking.unpaid')}</span>
+								<span className="badge badge-status badge-status-pending">
+									{t('booking.unpaid')}
+								</span>
 							)}
 						</p>
 						<p className="total-price">
@@ -200,7 +201,7 @@ const BookingDetails = () => {
 					)}
 					{!isDemoManager && enrichedBooking.status === 'CANCELED' && (
 						<button type="button" className="btn btn-secondary" onClick={handleDelete}>
-							{t('booking.deleteBooking')} <FaTrash />
+							{t('booking.deleteBooking')} <Trash2 />
 						</button>
 					)}
 

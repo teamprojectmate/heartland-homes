@@ -1,6 +1,8 @@
+import { CreditCard } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ErrorState from '../../components/ErrorState';
+import IconBadge from '../../components/IconBadge';
 import Pagination from '../../components/Pagination';
 import { TableSkeleton } from '../../components/skeletons';
 import StatusBadge from '../../components/status/StatusBadge';
@@ -40,7 +42,7 @@ const AdminPayments = () => {
 		{
 			key: 'paymentType',
 			label: t('admin.type'),
-			render: () => `💳 ${t('payment.typePayment')}`,
+			render: () => <IconBadge icon={CreditCard}>{t('payment.typePayment')}</IconBadge>,
 		},
 		{
 			key: 'status',

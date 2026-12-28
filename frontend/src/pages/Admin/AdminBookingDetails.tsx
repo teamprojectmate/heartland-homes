@@ -90,7 +90,7 @@ const AdminBookingDetails = () => {
 			</div>
 		);
 
-	const { label: statusLabel, color: statusColor } = mapStatus(booking.status, t);
+	const status = mapStatus(booking.status, t);
 	const nights = calcNights(booking.checkInDate, booking.checkOutDate);
 	const totalPrice = accommodation ? nights * accommodation.dailyRate : null;
 
@@ -140,8 +140,8 @@ const AdminBookingDetails = () => {
 						</p>
 						<p>
 							<strong>{t('booking.status')}:</strong>{' '}
-							<span className="status-badge" style={{ backgroundColor: statusColor }}>
-								{statusLabel}
+							<span className={`badge badge-status badge-status-${status.slug}`}>
+								{status.label}
 							</span>
 						</p>
 					</div>

@@ -1,3 +1,4 @@
+import { Banknote, CreditCard } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
@@ -115,7 +116,7 @@ const Payment = () => {
 						{booking?.checkOutDate ? formatDate(booking.checkOutDate) : ''}
 					</p>
 					<p className="payment-amount">
-						<span className="icon">💰</span> {amount || '—'} ₴
+						<Banknote className="icon" /> {amount || '—'} ₴
 					</p>
 				</div>
 
@@ -132,7 +133,7 @@ const Payment = () => {
 						onClick={handlePay}
 						disabled={createStatus === 'loading'}
 					>
-						<span className="icon">💳</span>{' '}
+						<CreditCard />
 						{createStatus === 'loading' ? t('common.processing') : t('payment.payNow')}
 					</button>
 				)}

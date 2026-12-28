@@ -1,7 +1,5 @@
-import { CreditCardIcon, HomeIcon, UserIcon } from '@heroicons/react/24/outline';
+import { Building2, ClipboardList, CreditCard, House, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaMoneyBillWave } from 'react-icons/fa';
-import { MdAdminPanelSettings } from 'react-icons/md';
 import { Link, Outlet } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { logout } from '../store/slices/authSlice';
@@ -19,27 +17,27 @@ const AdminLayout = () => {
 					<ul>
 						<li>
 							<Link to="/admin">
-								<HomeIcon className="icon" /> {t('nav.home')}
+								<House className="icon" /> {t('nav.home')}
 							</Link>
 						</li>
 						<li>
 							<Link to="/admin/accommodations">
-								<MdAdminPanelSettings className="icon" /> {t('admin.accommodations')}
+								<Building2 className="icon" /> {t('admin.accommodations')}
 							</Link>
 						</li>
 						<li>
 							<Link to="/admin/bookings">
-								<CreditCardIcon className="icon" /> {t('admin.bookings')}
+								<ClipboardList className="icon" /> {t('admin.bookings')}
 							</Link>
 						</li>
 						<li>
 							<Link to="/admin/payments">
-								<FaMoneyBillWave className="icon" /> {t('admin.payments')}
+								<CreditCard className="icon" /> {t('admin.payments')}
 							</Link>
 						</li>
 						<li>
 							<Link to="/admin/users">
-								<UserIcon className="icon" /> {t('admin.users')}
+								<Users className="icon" /> {t('admin.users')}
 							</Link>
 						</li>
 					</ul>

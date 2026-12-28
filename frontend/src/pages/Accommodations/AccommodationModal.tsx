@@ -1,4 +1,6 @@
+import { X } from 'lucide-react';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import '../../styles/components/accommodation/_accommodation-modal.scss';
 
 type AccommodationModalProps = {
@@ -8,6 +10,7 @@ type AccommodationModalProps = {
 };
 
 const AccommodationModal = React.memo(({ isOpen, onClose, children }: AccommodationModalProps) => {
+	const { t } = useTranslation();
 	if (!isOpen) return null;
 
 	return (
@@ -26,8 +29,13 @@ const AccommodationModal = React.memo(({ isOpen, onClose, children }: Accommodat
 				onKeyDown={(e) => e.stopPropagation()}
 				role="document"
 			>
-				<button type="button" className="accommodation-modal-close" onClick={onClose}>
-					&#10006;
+				<button
+					type="button"
+					className="accommodation-modal-close"
+					aria-label={t('common.close')}
+					onClick={onClose}
+				>
+					<X />
 				</button>
 				{children}
 			</div>

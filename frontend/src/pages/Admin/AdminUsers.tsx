@@ -1,4 +1,4 @@
-import { TrashIcon } from '@heroicons/react/24/solid';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ErrorState from '../../components/ErrorState';
@@ -46,7 +46,7 @@ const AdminUsers = () => {
 				onClick={() => handleDeleteUser(u.id as number)}
 				title={t('admin.deleteUser')}
 			>
-				<TrashIcon className="w-4 h-4" />
+				<Trash2 />
 				{t('common.delete')}
 			</button>
 		);

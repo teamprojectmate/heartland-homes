@@ -195,6 +195,17 @@ it.each([false, true])(
 	},
 );
 
+it('the table of bookings paints a paid stay with the tone of its status', async () => {
+	const content = [{ ...BOOKINGS[0], payment: { id: 5, status: 'PAID' } }];
+	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+		data: page(url.startsWith('/bookings') ? content : []),
+	}));
+	open('demoManager', <AdminBookings />);
+
+	const badge = within(await rowOf('Practice stay')).getByText('Paid');
+	expect(badge).toHaveClass('badge-status', 'badge-status-paid');
+});
+
 it('a practice listing can be approved or rejected, not sent back to wait', async () => {
 	const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { status: 'PERMITTED' } });
 	open('demoManager', <AdminAccommodations />);

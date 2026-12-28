@@ -1,3 +1,4 @@
+import { Banknote, CreditCard } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -76,7 +77,7 @@ const PaymentsList = () => {
 
 			{enrichedPayments.length === 0 ? (
 				<EmptyState
-					icon="💳"
+					icon={CreditCard}
 					title={t('payment.noPayments')}
 					description={t('payment.noPaymentsDesc')}
 					actionLabel={t('accommodations.browseAll')}
@@ -89,7 +90,10 @@ const PaymentsList = () => {
 							<div className={`payment-card ${p.status.toLowerCase()}`} key={p.id}>
 								<div className="payment-card-header">
 									<h4>
-										<span className="icon-chip">💳</span> {t('payment.paymentId', { id: p.id })}
+										<span className="icon-chip">
+											<CreditCard />
+										</span>{' '}
+										{t('payment.paymentId', { id: p.id })}
 									</h4>
 									<StatusBadge status={p.status} context="payment" />
 								</div>
@@ -111,7 +115,7 @@ const PaymentsList = () => {
 									)}
 									<div className="payment-amount">
 										<div className="left">
-											<span className="icon">💰</span>
+											<Banknote className="icon" />
 											{p.amount ?? '—'} {t('common.currency')}
 										</div>
 										<img src="/assets/visa.svg" alt="VISA" className="system-logo" />

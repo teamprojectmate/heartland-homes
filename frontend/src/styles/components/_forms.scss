@@ -79,7 +79,8 @@ textarea {
     position: absolute;
     top: 50%;
     left: 14px;
-    font-size: 1rem;
+    width: 1rem;
+    height: 1rem;
     color: var(--text-muted);
     transform: translateY(-50%);
   }

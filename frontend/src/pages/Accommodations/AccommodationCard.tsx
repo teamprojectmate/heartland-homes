@@ -1,7 +1,9 @@
+import { BedDouble, Ruler } from 'lucide-react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import AccommodationImage from '../../components/AccommodationImage';
+import IconBadge from '../../components/IconBadge';
 import type { Accommodation } from '../../types';
 import { localized, mapCity, mapType } from '../../utils/translations/index';
 
@@ -9,7 +11,7 @@ const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) 
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 
-	const { label, icon, color } = mapType(accommodation.type, t);
+	const { label, icon } = mapType(accommodation.type, t);
 
 	return (
 		<div className="card-custom">
@@ -26,20 +28,18 @@ const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) 
 				</h3>
 
 				<div className="card-badges">
-					<span className="badge badge-type" style={{ backgroundColor: color }}>
-						{icon} {label}
-					</span>
+					<IconBadge icon={icon}>{label}</IconBadge>
 
 					{accommodation.bedrooms != null && accommodation.bedrooms > 0 && (
-						<span className="badge badge-size">
-							🛏 {accommodation.bedrooms}{' '}
+						<IconBadge icon={BedDouble}>
+							{accommodation.bedrooms}{' '}
 							{accommodation.bedrooms > 1
 								? t('accommodations.bedrooms_other')
 								: t('accommodations.bedrooms_one')}
-						</span>
+						</IconBadge>
 					)}
 
-					{accommodation.size && <span className="badge badge-size">📐 {accommodation.size}</span>}
+					{accommodation.size && <IconBadge icon={Ruler}>{accommodation.size}</IconBadge>}
 				</div>
 
 				<p className="city-label">

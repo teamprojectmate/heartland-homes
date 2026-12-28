@@ -1,16 +1,17 @@
+import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type EmptyStateProps = {
-	icon: string;
+	icon: LucideIcon;
 	title: string;
 	description?: string;
 	actionLabel?: string;
 	actionTo?: string;
 };
 
-const EmptyState = ({ icon, title, description, actionLabel, actionTo }: EmptyStateProps) => (
+const EmptyState = ({ icon: Icon, title, description, actionLabel, actionTo }: EmptyStateProps) => (
 	<div className="empty-state">
-		<span className="empty-state-icon">{icon}</span>
+		<Icon className="empty-state-icon" />
 		<h3 className="empty-state-title">{title}</h3>
 		{description && <p className="empty-state-description">{description}</p>}
 		{actionLabel && actionTo && (

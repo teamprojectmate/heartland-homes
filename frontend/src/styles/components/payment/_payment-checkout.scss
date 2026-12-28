@@ -34,6 +34,14 @@
       background: var(--color-primary);
       border-radius: $radius-lg;
     }
+
+    &.success {
+      color: var(--tone-success-text);
+    }
+
+    &.danger {
+      color: var(--tone-danger-text);
+    }
   }
 
   .payment-subtitle {
@@ -63,8 +71,9 @@
       color: var(--color-primary);
 
       .icon {
+        width: 1.75rem;
+        height: 1.75rem;
         margin-right: 0.5rem;
-        font-size: 1.5rem;
       }
 
       .system-logo {

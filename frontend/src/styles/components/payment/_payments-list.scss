@@ -79,6 +79,10 @@
     background: var(--tone-danger-bg);
   }
 
+  &.refunded {
+    background: var(--tone-info-bg);
+  }
+
   &.expired {
     background: var(--tone-neutral-bg);
   }
@@ -102,10 +106,14 @@
         justify-content: center;
         width: 28px;
         height: 28px;
-        font-size: 1rem;
         color: var(--text-on-primary);
         background: var(--color-primary);
         border-radius: 50%;
+
+        svg {
+          width: 1rem;
+          height: 1rem;
+        }
       }
     }
 
@@ -142,7 +150,8 @@
         align-items: center;
 
         .icon {
-          font-size: 1.3rem;
+          width: 1.5rem;
+          height: 1.5rem;
         }
       }
 

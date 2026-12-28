@@ -1,14 +1,20 @@
 @use '../abstract/variables' as *;
 
 .status-select {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.85rem;
+  width: auto;
+  min-width: 140px;
+  padding: 0.6rem 2rem 0.6rem 0.75rem;
+  font-size: $font-size-sm;
   font-weight: 600;
   text-align: center;
   appearance: none;
   cursor: pointer;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 1rem;
   border: 1px solid transparent;
-  border-radius: $radius-sm;
+  border-radius: $radius-md;
   box-shadow: var(--shadow-sm);
   transition: all 0.2s ease;
 
@@ -18,5 +24,10 @@
       background-color: var(--tone-#{$tone}-bg);
       border-color: var(--tone-#{$tone}-text);
     }
+  }
+
+  @media (width <= 768px) {
+    width: 100%;
+    margin-top: 0.4rem;
   }
 }

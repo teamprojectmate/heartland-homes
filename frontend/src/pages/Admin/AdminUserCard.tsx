@@ -1,11 +1,12 @@
-import { TrashIcon } from '@heroicons/react/24/solid';
+import { CircleQuestionMark, type LucideIcon, Trash2, User, UserCog } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import IconBadge from '../../components/IconBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppSelector } from '../../store/hooks';
 
-const roleBadgeConfig: Record<string, { i18nKey: string; icon: string; color: string }> = {
-	MANAGER: { i18nKey: 'roles.manager', icon: '🛠', color: '#2563eb' },
-	USER: { i18nKey: 'roles.user', icon: '👤', color: '#059669' },
+const roleBadgeConfig: Record<string, { i18nKey: string; icon: LucideIcon }> = {
+	MANAGER: { i18nKey: 'roles.manager', icon: UserCog },
+	CUSTOMER: { i18nKey: 'roles.customer', icon: User },
 };
 
 type AdminUserCardProps = {
@@ -27,12 +28,8 @@ const AdminUserCard = ({ user, onDelete }: AdminUserCardProps) => {
 
 	const config = roleBadgeConfig[user.role?.toUpperCase() || ''];
 	const role = config
-		? { label: t(config.i18nKey), icon: config.icon, color: config.color }
-		: {
-				label: user.role || t('roles.unknown'),
-				icon: '❔',
-				color: '#6b7280',
-			};
+		? { label: t(config.i18nKey), icon: config.icon }
+		: { label: user.role || t('roles.unknown'), icon: CircleQuestionMark };
 
 	return (
 		<div className="admin-user-card">
@@ -41,9 +38,7 @@ const AdminUserCard = ({ user, onDelete }: AdminUserCardProps) => {
 					<h3 className="user-name">
 						{user.firstName} {user.lastName || ''}
 					</h3>
-					<span className="role-badge" style={{ backgroundColor: role.color }}>
-						{role.icon} {role.label}
-					</span>
+					<IconBadge icon={role.icon}>{role.label}</IconBadge>
 				</div>
 
 				<p className="user-email">{user.email}</p>
@@ -52,7 +47,7 @@ const AdminUserCard = ({ user, onDelete }: AdminUserCardProps) => {
 			{user.id !== currentUser?.id && canManageUser(user) && (
 				<div className="card-actions">
 					<button type="button" className="btn-inline btn-danger" onClick={() => onDelete(user.id)}>
-						<TrashIcon className="w-4 h-4" />
+						<Trash2 />
 						{t('common.delete')}
 					</button>
 				</div>

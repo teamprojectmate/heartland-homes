@@ -62,7 +62,8 @@
       position: absolute;
       top: 50%;
       left: 12px;
-      font-size: 1rem;
+      width: 1rem;
+      height: 1rem;
       color: var(--text-muted);
       transform: translateY(-50%);
     }
@@ -138,8 +139,10 @@
   border-radius: $radius-md;
 
   .auth-icon {
+    align-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
     margin-bottom: 1rem;
-    font-size: 2.5rem;
   }
 
   .auth-title {
