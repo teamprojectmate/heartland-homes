@@ -21,17 +21,11 @@ const instance = axios.create({
 	paramsSerializer: (params) => qs.stringify(params, { arrayFormat: 'repeat', allowDots: true }),
 });
 
+/** An old token is sent too: without it a public page would treat its owner as a guest instead of renewing it. */
 const getAuthToken = (): string | null => {
 	try {
 		const auth = JSON.parse(sessionStorage.getItem('auth') || 'null');
-		if (!auth?.token) return null;
-
-		const decoded = jwtDecode(auth.token);
-		if (decoded.exp && Date.now() >= decoded.exp * 1000) {
-			return null;
-		}
-
-		return auth.token;
+		return auth?.token ?? null;
 	} catch {
 		return null;
 	}
@@ -56,11 +50,13 @@ const getSessionUser = (): string | undefined => {
 	}
 };
 
+/** The visitor stays on the page as a guest; a page for signed-in people itself leads to the sign-in. */
 const endSession = () => {
 	sessionStorage.removeItem('auth');
 	sessionStorage.removeItem('userProfile');
+	// There a new sign-in may already be typed
 	if (window.location.pathname !== '/login') {
-		window.location.href = '/login';
+		window.location.reload();
 	}
 };
 

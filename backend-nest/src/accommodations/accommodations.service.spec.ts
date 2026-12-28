@@ -60,7 +60,7 @@ describe('AccommodationsService', () => {
 
 			expect(result).toEqual(mockAccommodation);
 			expect(mockPrismaService.accommodation.findUnique).toHaveBeenCalledWith(
-				expect.objectContaining({ where: { id: 1 } }),
+				expect.objectContaining({ where: { id: 1, status: 'PERMITTED' } }),
 			);
 		});
 

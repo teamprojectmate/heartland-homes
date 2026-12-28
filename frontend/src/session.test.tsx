@@ -199,6 +199,47 @@ describe('a saved session', () => {
 		const isNew = (config: InternalAxiosRequestConfig) =>
 			config.headers.Authorization === `Bearer ${tokenOf(1, 'new')}`;
 
+		const openPage = (pathname: string) => {
+			const location = { pathname, reload: vi.fn() };
+			vi.stubGlobal('location', location);
+			return location;
+		};
+		/** A public listing route: a guest gets an answer, an old token does not. */
+		const publicRoute = (config: InternalAxiosRequestConfig, refreshStatus: number) => {
+			if (isRefresh(config)) {
+				if (refreshStatus !== 200) return fail(config, refreshStatus);
+				return ok(config, { token: tokenOf(1, 'new'), refreshToken: 'new' });
+			}
+			if (!config.headers.Authorization) return ok(config, 'guest');
+			return isNew(config) ? ok(config, 'owner') : fail(config, 401);
+		};
+
+		it('are renewed on a public page, so an owner is not taken for a guest', async () => {
+			const { default: api } = await import('./api/axios');
+			const expiredToken = `x.${btoa(JSON.stringify({ sub: 1, exp: 1 }))}.x`;
+			sessionStorage.setItem('auth', JSON.stringify({ token: expiredToken, refreshToken: 'old' }));
+			server.mockImplementation(async (config) => publicRoute(config, 200));
+
+			expect((await api.get('/accommodations/1')).data).toBe('owner');
+		});
+
+		it.each([
+			['/accommodations/1', 1],
+			['/login', 0],
+		])('end the session without leaving %s', async (pathname, reloads) => {
+			const { default: api } = await import('./api/axios');
+			const location = openPage(pathname);
+			save(1, 'old');
+			server.mockImplementation(async (config) => publicRoute(config, 401));
+
+			await expect(api.get('/accommodations/1')).rejects.toBeInstanceOf(Error);
+
+			expect(sessionStorage.getItem('auth')).toBeNull();
+			expect(location).toMatchObject({ pathname });
+			expect(location.reload).toHaveBeenCalledTimes(reloads);
+			expect((await api.get('/accommodations/1')).data).toBe('guest');
+		});
+
 		it('are all repeated with one new token', async () => {
 			const { default: api } = await import('./api/axios');
 			save(1, 'old');
@@ -228,8 +269,7 @@ describe('a saved session', () => {
 			['a guest', () => sessionStorage.clear()],
 		])('are not repeated for %s', async (_, change) => {
 			const { default: api } = await import('./api/axios');
-			const location = { pathname: '/accommodations', href: '' };
-			vi.stubGlobal('location', location);
+			const location = openPage('/accommodations');
 			save(1, 'old');
 			server.mockImplementation(async (config) => {
 				change();
@@ -239,7 +279,7 @@ describe('a saved session', () => {
 			await expect(api.post('/bookings', {})).rejects.toBeInstanceOf(Error);
 
 			expect(server).toHaveBeenCalledTimes(1);
-			expect(location.href).toBe('');
+			expect(location.reload).not.toHaveBeenCalled();
 		});
 	});
 });

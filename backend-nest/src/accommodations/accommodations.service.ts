@@ -5,6 +5,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import type { AccommodationStatus, Prisma, Role } from '@prisma/client';
+import type { JwtPayload } from '../common/decorators/current-user.decorator';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateAccommodationDto } from './dto/create-accommodation.dto';
@@ -18,12 +19,22 @@ const ACCOMMODATION_INCLUDE = {
 const ALLOWED_SORT_FIELDS = ['name', 'city', 'dailyRate', 'createdAt', 'type'] as const;
 const DEFAULT_ORDER: Prisma.AccommodationOrderByWithRelationInput = { createdAt: 'desc' };
 
+/** Only approved listings are public; the owner and a manager also see the others. */
+const visibleTo = (viewer?: JwtPayload): Prisma.AccommodationWhereInput => {
+	if (viewer?.role === 'MANAGER') {
+		return {};
+	}
+	return viewer
+		? { OR: [{ status: 'PERMITTED' }, { userId: viewer.sub }] }
+		: { status: 'PERMITTED' };
+};
+
 @Injectable()
 export class AccommodationsService {
 	constructor(private prisma: PrismaService) {}
 
-	async search(dto: SearchAccommodationDto) {
-		const where: Prisma.AccommodationWhereInput = {};
+	async search(dto: SearchAccommodationDto, viewer?: JwtPayload) {
+		const where: Prisma.AccommodationWhereInput = { AND: visibleTo(viewer) };
 
 		if (dto.city) {
 			where.city = { contains: dto.city, mode: 'insensitive' };
@@ -63,15 +74,17 @@ export class AccommodationsService {
 		return new PaginatedResponse(items, total, dto.page, dto.size);
 	}
 
-	async findAll(dto: SearchAccommodationDto) {
+	async findAll(dto: SearchAccommodationDto, viewer?: JwtPayload) {
+		const where = visibleTo(viewer);
 		const [items, total] = await Promise.all([
 			this.prisma.accommodation.findMany({
+				where,
 				skip: dto.skip,
 				take: dto.size,
 				orderBy: DEFAULT_ORDER,
 				include: ACCOMMODATION_INCLUDE,
 			}),
-			this.prisma.accommodation.count(),
+			this.prisma.accommodation.count({ where }),
 		]);
 
 		return new PaginatedResponse(items, total, dto.page, dto.size);
@@ -84,9 +97,13 @@ export class AccommodationsService {
 		});
 	}
 
-	async findOne(id: number) {
+	findOne(id: number, viewer?: JwtPayload) {
+		return this.findExisting(id, visibleTo(viewer));
+	}
+
+	private async findExisting(id: number, visible: Prisma.AccommodationWhereInput = {}) {
 		const accommodation = await this.prisma.accommodation.findUnique({
-			where: { id },
+			where: { ...visible, id },
 			include: ACCOMMODATION_INCLUDE,
 		});
 
@@ -107,7 +124,7 @@ export class AccommodationsService {
 	}
 
 	async update(id: number, dto: UpdateAccommodationDto, userId: number, userRole: Role) {
-		const accommodation = await this.findOne(id);
+		const accommodation = await this.findExisting(id);
 
 		const isManager = userRole === 'MANAGER';
 
@@ -124,7 +141,7 @@ export class AccommodationsService {
 	}
 
 	async updateStatus(id: number, status: AccommodationStatus) {
-		await this.findOne(id);
+		await this.findExisting(id);
 
 		return this.prisma.accommodation.update({
 			where: { id },
@@ -132,8 +149,8 @@ export class AccommodationsService {
 		});
 	}
 
-	async getBookedDates(accommodationId: number) {
-		await this.findOne(accommodationId);
+	async getBookedDates(accommodationId: number, viewer?: JwtPayload) {
+		await this.findOne(accommodationId, viewer);
 
 		return this.prisma.booking.findMany({
 			where: {
@@ -147,7 +164,7 @@ export class AccommodationsService {
 	}
 
 	async remove(id: number, userId: number, userRole: Role) {
-		const accommodation = await this.findOne(id);
+		const accommodation = await this.findExisting(id);
 
 		if (accommodation.userId !== userId && userRole !== 'MANAGER') {
 			throw new ForbiddenException('You can only delete your own accommodations');
