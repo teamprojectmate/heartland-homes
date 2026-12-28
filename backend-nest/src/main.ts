@@ -10,6 +10,8 @@ const DEFAULT_PORT = 3000;
 async function bootstrap() {
 	const app = await NestFactory.create<NestExpressApplication>(AppModule, APP_OPTIONS);
 	configureApp(app);
+	// On a stop signal finish the current requests and close the database connections
+	app.enableShutdownHooks();
 
 	const swaggerConfig = new DocumentBuilder()
 		.setTitle('Heartland Homes API')

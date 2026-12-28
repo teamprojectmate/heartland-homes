@@ -10,6 +10,7 @@ assertTestDatabase(testDatabaseUrl);
 
 process.env['DATABASE_URL'] = testDatabaseUrl;
 process.env['DATABASE_URL_UNPOOLED'] = testDatabaseUrl; // migrations prefer this address
+process.env['RENDER_GIT_COMMIT'] = 'test-commit';
 process.env['FRONTEND_URL'] = 'http://localhost:5173';
 process.env['JWT_SECRET'] = 'test-secret-that-is-at-least-32-chars';
 process.env['STRIPE_SECRET_KEY'] = 'sk_test_fake';

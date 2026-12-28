@@ -7,8 +7,8 @@ services:
     runtime: node
     rootDir: backend-nest
     buildCommand: npm ci --include=dev && npx prisma generate && npm run build
-    startCommand: npx prisma migrate deploy && node dist/main.js
-    healthCheckPath: /api/docs
+    startCommand: npx prisma migrate deploy && exec node dist/main.js
+    healthCheckPath: /health
     autoDeployTrigger: off # CI starts the deploy after its checks
     envVars:
       - key: NODE_ENV
