@@ -15,9 +15,11 @@ type StatusSelectProps = {
 	value: string;
 	onChange: (value: string) => void;
 	type?: string;
+	/** Shown, but cannot be chosen */
+	closedOptions?: string[];
 };
 
-const StatusSelect = ({ value, onChange, type }: StatusSelectProps) => {
+const StatusSelect = ({ value, onChange, type, closedOptions }: StatusSelectProps) => {
 	const { t } = useTranslation();
 	let options: Record<string, { text: string; className: string }> = {};
 
@@ -32,7 +34,7 @@ const StatusSelect = ({ value, onChange, type }: StatusSelectProps) => {
 			className={`status-select ${normalizeClass(value)}`}
 		>
 			{Object.entries(options).map(([key, label]) => (
-				<option key={key} value={key}>
+				<option key={key} value={key} disabled={closedOptions?.includes(key)}>
 					{label.text}
 				</option>
 			))}

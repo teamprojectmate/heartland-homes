@@ -97,6 +97,7 @@
 		"pendingConfirmation": "Очікує підтвердження",
 		"confirmed": "Підтверджено",
 		"cancelled": "Скасовано",
+		"completed": "Завершено",
 		"expired": "Прострочено",
 		"paid": "Оплачено",
 		"awaitingPayment": "Очікує оплату",

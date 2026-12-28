@@ -53,8 +53,8 @@ export class BookingsController {
 	@Get()
 	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)
-	findAll(@Query() dto: SearchBookingDto) {
-		return this.bookingsService.findAll(dto);
+	findAll(@Query() dto: SearchBookingDto, @CurrentUser() user: JwtPayload) {
+		return this.bookingsService.findAll(dto, user.sub, user.role);
 	}
 
 	@ApiOperation({ summary: 'Create a new booking' })

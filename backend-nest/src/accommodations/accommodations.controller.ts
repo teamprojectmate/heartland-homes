@@ -14,6 +14,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -32,8 +33,10 @@ export class AccommodationsController {
 	@ApiOperation({ summary: 'Search accommodations by filters' })
 	@ApiResponse({ status: 200, description: 'Search results returned' })
 	@Get('search')
-	search(@Query() dto: SearchAccommodationDto) {
-		return this.accommodationsService.search(dto);
+	@UseGuards(OptionalJwtAuthGuard)
+	@ApiBearerAuth()
+	search(@Query() dto: SearchAccommodationDto, @CurrentUser() viewer?: JwtPayload) {
+		return this.accommodationsService.search(dto, viewer);
 	}
 
 	@ApiOperation({ summary: 'Get current user accommodations' })
@@ -50,24 +53,30 @@ export class AccommodationsController {
 	@ApiResponse({ status: 200, description: 'List of booked date ranges' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
 	@Get(':id/booked-dates')
-	getBookedDates(@Param('id', ParseIntPipe) id: number) {
-		return this.accommodationsService.getBookedDates(id);
+	@UseGuards(OptionalJwtAuthGuard)
+	@ApiBearerAuth()
+	getBookedDates(@Param('id', ParseIntPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
+		return this.accommodationsService.getBookedDates(id, viewer);
 	}
 
 	@ApiOperation({ summary: 'Get accommodation by ID' })
 	@ApiResponse({ status: 200, description: 'Accommodation found' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
 	@Get(':id')
-	findOne(@Param('id', ParseIntPipe) id: number) {
-		return this.accommodationsService.findOne(id);
+	@UseGuards(OptionalJwtAuthGuard)
+	@ApiBearerAuth()
+	findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
+		return this.accommodationsService.findOne(id, viewer);
 	}
 
 	@ApiOperation({ summary: 'Get all accommodations with pagination' })
 	@ApiResponse({ status: 200, description: 'Paginated list of accommodations' })
 	@Get()
-	findAll(@Query() dto: PaginationDto) {
+	@UseGuards(OptionalJwtAuthGuard)
+	@ApiBearerAuth()
+	findAll(@Query() dto: PaginationDto, @CurrentUser() viewer?: JwtPayload) {
 		const searchDto = Object.assign(new SearchAccommodationDto(), dto);
-		return this.accommodationsService.findAll(searchDto);
+		return this.accommodationsService.findAll(searchDto, viewer);
 	}
 
 	@ApiOperation({ summary: 'Create a new accommodation' })
@@ -108,8 +117,12 @@ export class AccommodationsController {
 	@UseGuards(JwtAuthGuard, RolesGuard)
 	@Roles(Role.MANAGER)
 	@ApiBearerAuth()
-	updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateStatusDto) {
-		return this.accommodationsService.updateStatus(id, dto.status);
+	updateStatus(
+		@Param('id', ParseIntPipe) id: number,
+		@Body() dto: UpdateStatusDto,
+		@CurrentUser() user: JwtPayload,
+	) {
+		return this.accommodationsService.updateStatus(id, dto.status, user.sub, user.role);
 	}
 
 	@ApiOperation({ summary: 'Delete accommodation (owner or manager)' })

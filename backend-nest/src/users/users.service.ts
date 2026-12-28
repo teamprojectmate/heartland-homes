@@ -5,6 +5,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import type { Role } from '@prisma/client';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UpdateUserDto } from './dto/update-user.dto';
 
@@ -14,18 +15,25 @@ const USER_SELECT = {
 	firstName: true,
 	lastName: true,
 	role: true,
+	isDemo: true,
 	createdAt: true,
 } as const;
 
 @Injectable()
 export class UsersService {
-	constructor(private prisma: PrismaService) {}
+	constructor(
+		private prisma: PrismaService,
+		private demo: DemoService,
+	) {}
 
-	async findAll() {
-		return this.prisma.user.findMany({
+	async findAll(viewerId: number, viewerRole: Role) {
+		const users = await this.prisma.user.findMany({
 			select: USER_SELECT,
 			orderBy: { createdAt: 'desc' },
 		});
+		const mask = await this.demo.emailMask(viewerId, viewerRole);
+
+		return users.map((user) => mask(user));
 	}
 
 	async findMe(userId: number) {
@@ -42,6 +50,8 @@ export class UsersService {
 	}
 
 	async updateMe(userId: number, dto: UpdateUserDto) {
+		await this.demo.checkOwnProfile(userId);
+
 		return this.prisma.user.update({
 			where: { id: userId },
 			data: dto,
@@ -50,6 +60,8 @@ export class UsersService {
 	}
 
 	async updateRole(userId: number, role: Role, actorId: number) {
+		await this.demo.checkManagingUsers(actorId);
+
 		if (userId === actorId) {
 			throw new BadRequestException('You cannot change your own role');
 		}
@@ -62,6 +74,8 @@ export class UsersService {
 			throw new NotFoundException('User not found');
 		}
 
+		this.demo.checkManagedUser(user);
+
 		return this.prisma.user.update({
 			where: { id: userId },
 			data: { role },
@@ -70,6 +84,8 @@ export class UsersService {
 	}
 
 	async remove(userId: number, actorId: number) {
+		await this.demo.checkManagingUsers(actorId);
+
 		if (userId === actorId) {
 			throw new BadRequestException('You cannot delete your own account here');
 		}
@@ -81,6 +97,8 @@ export class UsersService {
 		if (!user) {
 			throw new NotFoundException('User not found');
 		}
+
+		this.demo.checkManagedUser(user);
 
 		// Deleting cascades to the user's own bookings and to every booking on accommodations they own,
 		// with their payments — never wipe records of money already paid

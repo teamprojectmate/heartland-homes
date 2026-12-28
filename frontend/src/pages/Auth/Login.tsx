@@ -5,7 +5,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { FaEnvelope, FaHome, FaLock } from 'react-icons/fa';
 import { Link, type Path, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { login, reset } from '../../store/slices/authSlice';
+import { DEMO_SIGN_IN_FAILED, demoLogin, login, reset } from '../../store/slices/authSlice';
 import '../../styles/components/_auth.scss';
 import { isConnectionMessage } from '../../utils/accommodationPayload';
 import { translateApiError } from '../../utils/translateApiError';
@@ -89,7 +89,7 @@ const Login = () => {
 
 					{isError && (
 						<p className="form-error" data-testid="login-error">
-							{isConnectionMessage(message)
+							{isConnectionMessage(message) || message === DEMO_SIGN_IN_FAILED
 								? translateApiError(message, t)
 								: t('auth.invalidCredentials')}
 						</p>
@@ -99,6 +99,20 @@ const Login = () => {
 						{isLoading ? t('auth.wait') : t('nav.login')}
 					</button>
 				</form>
+
+				<div className="auth-demo">
+					<p className="form-subtitle">{t('auth.demoHint')}</p>
+					<button
+						type="button"
+						disabled={isLoading}
+						onClick={() => dispatch(demoLogin('CUSTOMER'))}
+					>
+						{t('auth.demoGuest')}
+					</button>
+					<button type="button" disabled={isLoading} onClick={() => dispatch(demoLogin('MANAGER'))}>
+						{t('auth.demoManager')}
+					</button>
+				</div>
 			</div>
 
 			<div className="auth-side login">

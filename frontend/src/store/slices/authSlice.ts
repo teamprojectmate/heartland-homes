@@ -1,6 +1,6 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import authService from '../../api/auth/authService';
-import { getApiErrorMessage } from '../../utils/accommodationPayload';
+import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
+import authService, { type DemoRole } from '../../api/auth/authService';
+import { getApiErrorMessage, isConnectionMessage } from '../../utils/accommodationPayload';
 import { normalizeRole } from '../../utils/roles';
 
 const safeParse = (key: string) => {
@@ -32,27 +32,50 @@ const initialState = {
 	message: '',
 };
 
+export const DEMO_SIGN_IN_FAILED = 'Demo sign-in failed';
+
+type Tokens = Awaited<ReturnType<typeof authService.login>>;
+
+const openSession = async ({ token, refreshToken }: Tokens) => {
+	// Save tokens so getProfile() and interceptor can use them
+	sessionStorage.setItem('auth', JSON.stringify({ token, refreshToken }));
+
+	const profile = await authService.getProfile();
+
+	const rawRole = profile.role || (profile.roles?.[0] ?? null);
+	const cleanRole = normalizeRole(rawRole);
+
+	sessionStorage.setItem('userProfile', JSON.stringify(profile));
+
+	return { token, refreshToken, ...profile, cleanRole };
+};
+
+const forgetSession = () => {
+	sessionStorage.removeItem('auth');
+	sessionStorage.removeItem('userProfile');
+};
+
 export const login = createAsyncThunk(
 	'auth/login',
-	async ({ email, password }: { email: string; password: string }, { rejectWithValue }) => {
+	async (credentials: { email: string; password: string }, { rejectWithValue }) => {
 		try {
-			const { token, refreshToken } = await authService.login({ email, password });
-
-			// Save tokens so getProfile() and interceptor can use them
-			sessionStorage.setItem('auth', JSON.stringify({ token, refreshToken }));
-
-			const profile = await authService.getProfile();
-
-			const rawRole = profile.role || (profile.roles?.[0] ?? null);
-			const cleanRole = normalizeRole(rawRole);
-
-			sessionStorage.setItem('userProfile', JSON.stringify(profile));
-
-			return { token, refreshToken, ...profile, cleanRole };
+			return await openSession(await authService.login(credentials));
 		} catch (err: unknown) {
-			sessionStorage.removeItem('auth');
-			sessionStorage.removeItem('userProfile');
+			forgetSession();
 			return rejectWithValue(getApiErrorMessage(err, 'Invalid email or password'));
+		}
+	},
+);
+
+export const demoLogin = createAsyncThunk(
+	'auth/demoLogin',
+	async (role: DemoRole, { rejectWithValue }) => {
+		try {
+			return await openSession(await authService.demoLogin(role));
+		} catch (err: unknown) {
+			forgetSession();
+			const message = getApiErrorMessage(err, DEMO_SIGN_IN_FAILED);
+			return rejectWithValue(isConnectionMessage(message) ? message : DEMO_SIGN_IN_FAILED);
 		}
 	},
 );
@@ -91,25 +114,6 @@ const authSlice = createSlice({
 	},
 	extraReducers: (builder) => {
 		builder
-			.addCase(login.pending, (s) => {
-				s.isLoading = true;
-				s.isError = false;
-				s.isSuccess = false;
-				s.message = '';
-			})
-			.addCase(login.fulfilled, (s, { payload }) => {
-				s.isLoading = false;
-				s.isSuccess = true;
-				s.user = payload;
-				s.isAuthenticated = !!payload;
-			})
-			.addCase(login.rejected, (s, { payload, error }) => {
-				s.isLoading = false;
-				s.isError = true;
-				s.message = (payload as string) || error?.message || 'Invalid email or password';
-				s.user = null;
-				s.isAuthenticated = false;
-			})
 			.addCase(register.pending, (s) => {
 				s.isLoading = true;
 				s.isError = false;
@@ -127,6 +131,25 @@ const authSlice = createSlice({
 			})
 			.addCase(logout.fulfilled, (s) => {
 				s.isLoading = false;
+				s.user = null;
+				s.isAuthenticated = false;
+			})
+			.addMatcher(isAnyOf(login.pending, demoLogin.pending), (s) => {
+				s.isLoading = true;
+				s.isError = false;
+				s.isSuccess = false;
+				s.message = '';
+			})
+			.addMatcher(isAnyOf(login.fulfilled, demoLogin.fulfilled), (s, { payload }) => {
+				s.isLoading = false;
+				s.isSuccess = true;
+				s.user = payload;
+				s.isAuthenticated = !!payload;
+			})
+			.addMatcher(isAnyOf(login.rejected, demoLogin.rejected), (s, { payload, error }) => {
+				s.isLoading = false;
+				s.isError = true;
+				s.message = (payload as string) || error?.message || 'Invalid email or password';
 				s.user = null;
 				s.isAuthenticated = false;
 			});

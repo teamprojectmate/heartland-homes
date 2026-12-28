@@ -74,8 +74,8 @@ describe('BookingsController', () => {
 		it('should call service for admin listing', async () => {
 			const dto = { page: 0, size: 10 } as SearchBookingDto;
 			mockBookingsService.findAll.mockResolvedValue({ content: [], totalPages: 0 });
-			await controller.findAll(dto);
-			expect(mockBookingsService.findAll).toHaveBeenCalledWith(dto);
+			await controller.findAll(dto, managerUser);
+			expect(mockBookingsService.findAll).toHaveBeenCalledWith(dto, 1, 'MANAGER');
 		});
 	});
 

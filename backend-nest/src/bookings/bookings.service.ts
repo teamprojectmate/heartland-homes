@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma, Role } from '@prisma/client';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateBookingDto } from './dto/create-booking.dto';
 import type { SearchBookingDto } from './dto/search-booking.dto';
@@ -18,11 +19,16 @@ const BOOKING_INCLUDE = {
 	payment: true,
 } as const;
 
+type BookingWithUser = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
+
 @Injectable()
 export class BookingsService {
-	constructor(private prisma: PrismaService) {}
+	constructor(
+		private prisma: PrismaService,
+		private demo: DemoService,
+	) {}
 
-	async findAll(dto: SearchBookingDto) {
+	async findAll(dto: SearchBookingDto, viewerId: number, viewerRole: Role) {
 		const where: Prisma.BookingWhereInput = {};
 
 		if (dto.userId) {
@@ -44,7 +50,10 @@ export class BookingsService {
 			this.prisma.booking.count({ where }),
 		]);
 
-		return new PaginatedResponse(items, total, dto.page, dto.size);
+		const mask = await this.demo.emailMask(viewerId, viewerRole);
+		const content = items.map((booking) => ({ ...booking, user: mask(booking.user) }));
+
+		return new PaginatedResponse(content, total, dto.page, dto.size);
 	}
 
 	async findMyBookings(userId: number, dto: SearchBookingDto) {
@@ -88,7 +97,7 @@ export class BookingsService {
 			throw new ForbiddenException('You can only view your own bookings');
 		}
 
-		return booking;
+		return this.maskEmail(booking, userId, userRole);
 	}
 
 	async create(dto: CreateBookingDto, userId: number) {
@@ -130,6 +139,8 @@ export class BookingsService {
 			throw new ForbiddenException('You can only edit your own bookings');
 		}
 
+		await this.demo.checkBookingChange(booking, dto, userId, userRole);
+
 		if (dto.accommodationId !== undefined && dto.accommodationId !== booking.accommodationId) {
 			throw new BadRequestException('Accommodation of a booking cannot be changed');
 		}
@@ -159,7 +170,12 @@ export class BookingsService {
 		}
 
 		if (!datesChanged && !reactivated) {
-			return this.prisma.booking.update({ where: { id }, data, include: BOOKING_INCLUDE });
+			const updated = await this.prisma.booking.update({
+				where: { id },
+				data,
+				include: BOOKING_INCLUDE,
+			});
+			return this.maskEmail(updated, userId, userRole);
 		}
 
 		if (datesChanged) {
@@ -169,7 +185,7 @@ export class BookingsService {
 			this.validateDates(checkIn, checkOut);
 		}
 
-		return this.prisma.$transaction(async (tx) => {
+		const updated = await this.prisma.$transaction(async (tx) => {
 			await this.lockAccommodation(tx, booking.accommodationId);
 			await this.checkOverlap(tx, booking.accommodationId, checkIn, checkOut, id);
 
@@ -179,6 +195,7 @@ export class BookingsService {
 				include: BOOKING_INCLUDE,
 			});
 		});
+		return this.maskEmail(updated, userId, userRole);
 	}
 
 	async remove(id: number, userId: number, userRole: Role) {
@@ -188,6 +205,8 @@ export class BookingsService {
 			throw new ForbiddenException('You can only cancel your own bookings');
 		}
 
+		await this.demo.checkBookingDelete(userId, userRole);
+
 		// Deleting cascades to the payment — never wipe the record of money already paid
 		if (booking.payment?.status === 'PAID') {
 			throw new ConflictException('A paid booking cannot be deleted');
@@ -195,6 +214,11 @@ export class BookingsService {
 
 		await this.prisma.booking.delete({ where: { id } });
 		return { message: 'Booking deleted' };
+	}
+
+	private async maskEmail(booking: BookingWithUser, viewerId: number, viewerRole: Role) {
+		const mask = await this.demo.emailMask(viewerId, viewerRole);
+		return { ...booking, user: mask(booking.user) };
 	}
 
 	/**

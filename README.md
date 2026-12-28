@@ -16,6 +16,8 @@ Short-term accommodation booking platform (Airbnb-like). Search, book, and pay f
 | Customer | john.doe@booking.com | password123 |
 | Admin | admin@booking.com | password123 |
 
+The sign-in page also has the buttons “Try as guest” and “Try as manager”: they open these accounts with one click. The demo manager can approve practice listings and change practice bookings, which come back with the first one-click sign-in of each day; everything else in the demo is protected.
+
 Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 ## Screenshots
@@ -221,7 +223,7 @@ JWT_SECRET=your-secret
 
 | Module | Endpoints |
 |--------|-----------|
-| Auth | `POST /auth/registration`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` |
+| Auth | `POST /auth/registration`, `POST /auth/login`, `POST /auth/demo`, `POST /auth/refresh`, `POST /auth/logout` |
 | Users | `GET/PUT /users/me`, `GET /users`, `PUT /users/:id/role`, `DELETE /users/:id` |
 | Accommodations | `GET/POST /accommodations`, `GET/PUT/DELETE /accommodations/:id`, `GET /accommodations/search`, `PATCH /accommodations/:id/status` |
 | Bookings | `GET/POST /bookings`, `GET/PUT/DELETE /bookings/:id`, `GET /bookings/my` |

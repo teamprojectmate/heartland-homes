@@ -100,6 +100,35 @@
       background: color.scale($primary-color, $lightness: -10%);
     }
   }
+
+  .auth-demo {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--card-border);
+
+    .form-subtitle {
+      margin-bottom: 0;
+      color: var(--text-heading);
+    }
+
+    button {
+      color: var(--color-primary);
+      background: transparent;
+      border: 1px solid var(--color-primary);
+
+      &:hover:not(:disabled) {
+        color: $white-color;
+        background: $primary-color;
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+    }
+  }
 }
 
 // Сайдбар

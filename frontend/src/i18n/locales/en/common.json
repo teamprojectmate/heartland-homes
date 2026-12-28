@@ -97,6 +97,7 @@
 		"pendingConfirmation": "Awaiting confirmation",
 		"confirmed": "Confirmed",
 		"cancelled": "Cancelled",
+		"completed": "Completed",
 		"expired": "Expired",
 		"paid": "Paid",
 		"awaitingPayment": "Awaiting payment",

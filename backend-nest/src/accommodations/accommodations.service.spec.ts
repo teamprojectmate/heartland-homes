@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
+import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccommodationsService } from './accommodations.service';
 
@@ -39,6 +40,12 @@ const mockAccommodation = {
 	user: { id: 10, firstName: 'Jane', lastName: 'Smith' },
 };
 
+// The rules of the demo are tested on the real database
+const mockDemoService = {
+	checkListingChange: jest.fn(),
+	checkListingStatus: jest.fn(),
+};
+
 describe('AccommodationsService', () => {
 	let service: AccommodationsService;
 
@@ -46,7 +53,11 @@ describe('AccommodationsService', () => {
 		jest.clearAllMocks();
 
 		const module: TestingModule = await Test.createTestingModule({
-			providers: [AccommodationsService, { provide: PrismaService, useValue: mockPrismaService }],
+			providers: [
+				AccommodationsService,
+				{ provide: PrismaService, useValue: mockPrismaService },
+				{ provide: DemoService, useValue: mockDemoService },
+			],
 		}).compile();
 
 		service = module.get<AccommodationsService>(AccommodationsService);
@@ -60,7 +71,7 @@ describe('AccommodationsService', () => {
 
 			expect(result).toEqual(mockAccommodation);
 			expect(mockPrismaService.accommodation.findUnique).toHaveBeenCalledWith(
-				expect.objectContaining({ where: { id: 1 } }),
+				expect.objectContaining({ where: { id: 1, status: 'PERMITTED' } }),
 			);
 		});
 
@@ -123,7 +134,7 @@ describe('AccommodationsService', () => {
 			const updated = { ...mockAccommodation, status: 'REJECTED' as const };
 			mockPrismaService.accommodation.update.mockResolvedValue(updated);
 
-			const result = await service.updateStatus(1, 'REJECTED');
+			const result = await service.updateStatus(1, 'REJECTED', 100, 'MANAGER');
 
 			expect(result.status).toBe('REJECTED');
 			expect(mockPrismaService.accommodation.update).toHaveBeenCalledWith({
@@ -135,7 +146,9 @@ describe('AccommodationsService', () => {
 		it('should throw NotFoundException when accommodation does not exist', async () => {
 			mockPrismaService.accommodation.findUnique.mockResolvedValue(null);
 
-			await expect(service.updateStatus(999, 'PERMITTED')).rejects.toThrow(NotFoundException);
+			await expect(service.updateStatus(999, 'PERMITTED', 100, 'MANAGER')).rejects.toThrow(
+				NotFoundException,
+			);
 		});
 	});
 

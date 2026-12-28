@@ -28,9 +28,14 @@ export async function startTestApp(): Promise<NestExpressApplication> {
 	return app;
 }
 
-/** Accommodations, bookings and payments belong to a user and are deleted together with them. */
+/**
+ * Accommodations, bookings and payments belong to a user and are deleted together with them.
+ * The date of the last restore of the demo is not, so it is cleared here.
+ */
 export async function clearDatabase(app: NestExpressApplication): Promise<void> {
-	await app.get(PrismaService).user.deleteMany();
+	const prisma = app.get(PrismaService);
+	await prisma.user.deleteMany();
+	await prisma.demoRestore.updateMany({ data: { restoredOn: null } });
 }
 
 export function createUser(

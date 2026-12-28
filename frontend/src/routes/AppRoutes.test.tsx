@@ -99,11 +99,14 @@ describe('AppRoutes', () => {
 		vi.mocked(authService.getProfile).mockReset();
 	});
 
-	it.each(['/login', '/register'])('%s offers only the email and password form', (url) => {
+	it.each([
+		['/login', ['Sign In', 'Try as guest', 'Try as manager']],
+		['/register', ['Sign Up']],
+	])('%s offers no sign-in with another service', (url, buttons) => {
 		const { container } = openPage(url);
 
 		expect(container.querySelector('input[type="password"]')).toBeInTheDocument();
-		expect(screen.getAllByRole('button')).toHaveLength(1);
+		expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(buttons);
 		expect(container).not.toHaveTextContent(/google/i);
 	});
 

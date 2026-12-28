@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { TableSkeleton } from '../../components/skeletons';
+import { useDemoRules } from '../../hooks/useDemoRules';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchUsers, removeUser } from '../../store/slices/userSlice';
@@ -20,6 +21,7 @@ const AdminUsers = () => {
 	const { user: currentUser } = useAppSelector((s) => s.auth);
 
 	const isMobile = useIsMobile();
+	const { isDemoManager, canManageUser } = useDemoRules();
 
 	useEffect(() => {
 		dispatch(fetchUsers());
@@ -34,6 +36,20 @@ const AdminUsers = () => {
 			setActionError((result.payload as string | undefined) ?? t('admin.updateError'));
 		}
 	};
+
+	const renderActions = (u: Record<string, unknown>) =>
+		u.id !== currentUser?.id &&
+		canManageUser(u) && (
+			<button
+				type="button"
+				className="btn-inline btn-danger"
+				onClick={() => handleDeleteUser(u.id as number)}
+				title={t('admin.deleteUser')}
+			>
+				<TrashIcon className="w-4 h-4" />
+				{t('common.delete')}
+			</button>
+		);
 
 	if (loading) return <TableSkeleton />;
 	if (loadError) return <ErrorState message={loadError} onRetry={() => dispatch(fetchUsers())} />;
@@ -71,6 +87,7 @@ const AdminUsers = () => {
 									lastName?: string;
 									email: string;
 									role?: string;
+									isDemo?: boolean;
 								}
 							}
 							onDelete={handleDeleteUser}
@@ -81,19 +98,7 @@ const AdminUsers = () => {
 				<AdminTable
 					columns={columns}
 					data={items}
-					actions={(u) =>
-						u.id === currentUser?.id ? null : (
-							<button
-								type="button"
-								className="btn-inline btn-danger"
-								onClick={() => handleDeleteUser(u.id as number)}
-								title={t('admin.deleteUser')}
-							>
-								<TrashIcon className="w-4 h-4" />
-								{t('common.delete')}
-							</button>
-						)
-					}
+					actions={isDemoManager ? undefined : renderActions}
 				/>
 			)}
 		</div>

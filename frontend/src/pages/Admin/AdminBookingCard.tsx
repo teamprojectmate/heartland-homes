@@ -2,6 +2,7 @@ import { TrashIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
 import AccommodationImage from '../../components/AccommodationImage';
 import StatusSelect from '../../components/selects/StatusSelect';
+import { useDemoRules } from '../../hooks/useDemoRules';
 import { formatDate } from '../../utils/dateCalc';
 import { localized } from '../../utils/translations';
 
@@ -17,11 +18,39 @@ type AdminBookingCardProps = {
 		checkOutDate: string;
 		totalPrice?: number;
 		status: string;
+		isPractice?: boolean;
 		payment?: { status: string };
 		id: number;
 	};
 	onDelete: (id: number) => void;
 	onStatusChange: (booking: Record<string, unknown>, newStatus: string) => void;
+};
+
+const AdminBookingActions = ({ booking, onDelete, onStatusChange }: AdminBookingCardProps) => {
+	const { t } = useTranslation();
+	const { isDemoManager, canSetBookingStatus } = useDemoRules();
+
+	return (
+		<div className="card-actions">
+			{canSetBookingStatus(booking) && (
+				<StatusSelect
+					type="booking"
+					value={booking.status}
+					onChange={(newStatus) => onStatusChange(booking, newStatus)}
+				/>
+			)}
+			{!isDemoManager && (
+				<button
+					type="button"
+					className="btn-inline btn-danger"
+					onClick={() => onDelete(booking.id)}
+				>
+					<TrashIcon className="w-4 h-4" />
+					{t('common.delete')}
+				</button>
+			)}
+		</div>
+	);
 };
 
 const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCardProps) => {
@@ -77,7 +106,7 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 							{booking.status === 'PENDING' && t('status.pending')}
 							{booking.status === 'CONFIRMED' && t('status.confirmed')}
 							{booking.status === 'CANCELED' && t('status.cancelled')}
-							{booking.status === 'EXPIRED' && t('status.expired')}
+							{booking.status === 'COMPLETED' && t('status.completed')}
 						</span>
 					</p>
 
@@ -97,22 +126,11 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 					</p>
 				</div>
 
-				<div className="card-actions">
-					<StatusSelect
-						type="booking"
-						value={booking.status}
-						onChange={(newStatus) => onStatusChange(booking, newStatus)}
-					/>
-
-					<button
-						type="button"
-						className="btn-inline btn-danger"
-						onClick={() => onDelete(booking.id)}
-					>
-						<TrashIcon className="w-4 h-4" />
-						{t('common.delete')}
-					</button>
-				</div>
+				<AdminBookingActions
+					booking={booking}
+					onDelete={onDelete}
+					onStatusChange={onStatusChange}
+				/>
 			</div>
 		</div>
 	);

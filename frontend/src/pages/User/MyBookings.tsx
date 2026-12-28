@@ -6,6 +6,7 @@ import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { CardSkeleton } from '../../components/skeletons';
+import { useDemoRules } from '../../hooks/useDemoRules';
 import { useEnrichedBookings } from '../../hooks/useEnrichedBookings';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { cancelBooking, fetchMyBookings, setPage } from '../../store/slices/bookingsSlice';
@@ -20,6 +21,7 @@ const MyBookings = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
+	const { isDemoManager } = useDemoRules();
 
 	const [notification, setNotification] = useState(NO_NOTIFICATION);
 	const clearNotification = useCallback(() => setNotification(NO_NOTIFICATION), []);
@@ -119,7 +121,7 @@ const MyBookings = () => {
 			{hasActiveBookingsOnThisPage ? (
 				<BookingList
 					bookings={filteredBookings}
-					onCancel={handleCancelBooking}
+					onCancel={isDemoManager ? undefined : handleCancelBooking}
 					onPay={handlePayBooking}
 					page={page}
 					totalPages={totalPages}

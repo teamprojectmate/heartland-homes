@@ -43,6 +43,12 @@ enum PaymentStatus {
   CANCELED
 }
 
+/// Rows of the public demo; an ordinary listing has none
+enum DemoKind {
+  SEED
+  PRACTICE
+}
+
 // ── Models ──
 
 model User {
@@ -53,6 +59,7 @@ model User {
   lastName     String
   role         Role     @default(CUSTOMER)
   refreshToken String?
+  isDemo       Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -79,6 +86,7 @@ model Accommodation {
   amenities String[]
   image     String?
   userId    Int
+  demoKind  DemoKind?
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
 
@@ -100,6 +108,7 @@ model Booking {
   checkInDate     DateTime
   checkOutDate    DateTime
   status          BookingStatus @default(PENDING)
+  isPractice      Boolean       @default(false)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -127,4 +136,12 @@ model Payment {
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@map("payments")
+}
+
+/// One row: the day (in Kyiv) when the practice rows of the demo were last restored
+model DemoRestore {
+  id         Int       @id @default(1)
+  restoredOn DateTime? @db.Date
+
+  @@map("demo_restore")
 }

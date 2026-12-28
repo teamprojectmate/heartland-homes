@@ -346,6 +346,7 @@ const statusKeys = {
 	PAID: { i18nKey: 'status.paid', color: colors.success, slug: 'paid' },
 	CONFIRMED: { i18nKey: 'status.confirmed', color: colors.success, slug: 'confirmed' },
 	CANCELED: { i18nKey: 'status.cancelled', color: colors.danger, slug: 'canceled' },
+	COMPLETED: { i18nKey: 'status.completed', color: colors.gray400, slug: 'completed' },
 	EXPIRED: { i18nKey: 'status.expired', color: colors.gray400, slug: 'expired' },
 	REQUIRES_VERIFICATION: {
 		i18nKey: 'status.requiresVerification',
