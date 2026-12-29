@@ -1,41 +1,30 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays } from 'date-fns';
-import { uk } from 'date-fns/locale/uk';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import DatePicker, { registerLocale } from 'react-datepicker';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useEffect, useMemo, useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { getBookedDates } from '../../api/accommodations/accommodationService';
+import { useBookedNights } from '../../hooks/useBookedNights';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearBookingsError, createBooking } from '../../store/slices/bookingsSlice';
 import '../../styles/components/booking/_booking-form.scss';
 import type { Accommodation } from '../../types';
-import {
-	type BookedRange,
-	expandBookedNights,
-	firstBookedNightAfter,
-	fromDateKey,
-	toDateKey,
-} from '../../utils/bookingDates';
+import { fromDateKey } from '../../utils/bookingDates';
+import { checkInLimits, lastCheckOut, MAX_NIGHTS } from '../../utils/bookingRules';
 import { calcNights } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { type BookingFormData, bookingSchema } from '../../validation/schemas';
 import Notification from '../Notification';
-
-import 'react-datepicker/dist/react-datepicker.css';
-
-registerLocale('uk', uk);
+import BookingDateField from './BookingDateField';
 
 const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
 	const { createStatus } = useAppSelector((state) => state.bookings);
 	const { isAuthenticated } = useAppSelector((state) => state.auth);
 
-	const [bookedRanges, setBookedRanges] = useState<BookedRange[]>([]);
-	const [bookedDatesFailed, setBookedDatesFailed] = useState(false);
+	const { bookedNights, failed: bookedDatesFailed } = useBookedNights(accommodation.id);
 	const isOpenRef = useRef(false);
 
 	useEffect(() => {
@@ -50,39 +39,27 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 		handleSubmit,
 		setError,
 		clearErrors,
+		setValue,
 		formState: { errors },
 	} = useForm<BookingFormData>({
 		resolver: zodResolver(bookingSchema),
 		defaultValues: { checkInDate: '', checkOutDate: '' },
 	});
 
-	useEffect(() => {
-		// Ignore a late response for a previous accommodation (the id can change while a request is in flight)
-		let isCurrent = true;
-		setBookedDatesFailed(false);
-
-		getBookedDates(accommodation.id)
-			.then((ranges) => {
-				if (isCurrent) setBookedRanges(ranges);
-			})
-			.catch(() => {
-				if (!isCurrent) return;
-				setBookedRanges([]);
-				setBookedDatesFailed(true);
-			});
-
-		return () => {
-			isCurrent = false;
-		};
-	}, [accommodation.id]);
-
-	const bookedNights = useMemo(() => expandBookedNights(bookedRanges), [bookedRanges]);
-
 	const checkInDate = useWatch({ control, name: 'checkInDate' });
 	const checkOutDate = useWatch({ control, name: 'checkOutDate' });
 
 	const checkInDay = checkInDate ? fromDateKey(checkInDate) : null;
-	const latestCheckOut = checkInDay ? firstBookedNightAfter(checkInDay, bookedNights) : undefined;
+	const { first, last } = checkInLimits(new Date());
+
+	const clearImpossibleCheckOut = (newCheckIn: string) => {
+		if (!newCheckIn || !checkOutDate) return;
+		const arrival = fromDateKey(newCheckIn);
+		const departure = fromDateKey(checkOutDate);
+		if (departure <= arrival || departure > lastCheckOut(arrival, bookedNights)) {
+			setValue('checkOutDate', '');
+		}
+	};
 
 	const totalPrice = useMemo(() => {
 		if (!checkInDate || !checkOutDate) return 0;
@@ -115,63 +92,30 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 		}
 	};
 
-	const locale = i18n.language === 'uk' ? 'uk' : 'en';
-	const today = new Date();
-
 	return (
 		<form onSubmit={handleSubmit(onSubmit)} className="booking-form">
 			{bookedDatesFailed && <Notification message={t('booking.bookedDatesError')} type="warning" />}
 
-			<div className="form-group">
-				<label htmlFor="check-in-date">{t('booking.checkInDate')}</label>
-				<Controller
-					name="checkInDate"
-					control={control}
-					render={({ field }) => (
-						<DatePicker
-							id="check-in-date"
-							className="form-control"
-							selected={field.value ? fromDateKey(field.value) : null}
-							onChange={(date: Date | null) => field.onChange(date ? toDateKey(date) : '')}
-							excludeDates={bookedNights}
-							minDate={today}
-							locale={locale}
-							dateFormat="dd MMM yyyy"
-							placeholderText={t('booking.datePlaceholder')}
-							autoComplete="off"
-						/>
-					)}
-				/>
-				{errors.checkInDate && (
-					<span className="form-error">{t(errors.checkInDate.message ?? '')}</span>
-				)}
-			</div>
-
-			<div className="form-group form-group-spacing">
-				<label htmlFor="check-out-date">{t('booking.checkOutDate')}</label>
-				<Controller
-					name="checkOutDate"
-					control={control}
-					render={({ field }) => (
-						<DatePicker
-							id="check-out-date"
-							className="form-control"
-							selected={field.value ? fromDateKey(field.value) : null}
-							onChange={(date: Date | null) => field.onChange(date ? toDateKey(date) : '')}
-							// Check-out may fall on the day another guest checks in, but not past it
-							minDate={checkInDay ? addDays(checkInDay, 1) : today}
-							maxDate={latestCheckOut}
-							locale={locale}
-							dateFormat="dd MMM yyyy"
-							placeholderText={t('booking.datePlaceholder')}
-							autoComplete="off"
-						/>
-					)}
-				/>
-				{errors.checkOutDate && (
-					<span className="form-error">{t(errors.checkOutDate.message ?? '')}</span>
-				)}
-			</div>
+			<BookingDateField
+				id="check-in-date"
+				name="checkInDate"
+				control={control}
+				label={t('booking.checkInDate')}
+				className="form-group"
+				minDate={first}
+				maxDate={last}
+				excludeDates={bookedNights}
+				onPick={clearImpossibleCheckOut}
+			/>
+			<BookingDateField
+				id="check-out-date"
+				name="checkOutDate"
+				control={control}
+				label={t('booking.checkOutDate')}
+				className="form-group form-group-spacing"
+				minDate={addDays(checkInDay ?? first, 1)}
+				maxDate={checkInDay ? lastCheckOut(checkInDay, bookedNights) : addDays(last, MAX_NIGHTS)}
+			/>
 
 			{totalPrice > 0 && (
 				<p className="total-price">

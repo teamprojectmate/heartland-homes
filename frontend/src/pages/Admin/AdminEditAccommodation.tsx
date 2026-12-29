@@ -197,7 +197,7 @@ const AdminEditAccommodation = () => {
 				{/* Daily rate */}
 				<div className="form-group">
 					<label htmlFor="admin-edit-dailyRate">{t('accommodationForm.dailyRate')}</label>
-					<input type="number" id="admin-edit-dailyRate" {...register('dailyRate')} />
+					<input type="number" step="any" id="admin-edit-dailyRate" {...register('dailyRate')} />
 					{errors.dailyRate && (
 						<span className="form-error">{t(errors.dailyRate.message ?? '')}</span>
 					)}

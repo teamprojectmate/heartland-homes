@@ -2,9 +2,14 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import i18n from '../i18n';
 import type { Booking, BookingStatus, PaymentStatus } from '../types';
-import { closedStatuses, NEXT_STATUSES } from './bookingRules';
+import { closedStatuses, MAX_DAYS_AHEAD, MAX_NIGHTS, NEXT_STATUSES } from './bookingRules';
 
-type ApiRules = { NEXT_STATUSES: typeof NEXT_STATUSES; BOOKING_MESSAGES: Record<string, string> };
+type ApiRules = {
+	NEXT_STATUSES: typeof NEXT_STATUSES;
+	MAX_NIGHTS: number;
+	MAX_DAYS_AHEAD: number;
+	BOOKING_MESSAGES: Record<string, string>;
+};
 // Not a plain import: then TypeScript would need the packages of the API,
 // and CI does not install them for the page
 const [apiRules] = Object.values(
@@ -15,6 +20,10 @@ const [apiRules] = Object.values(
 
 it('the table of statuses is the one of the API', () => {
 	expect(NEXT_STATUSES).toEqual(apiRules.NEXT_STATUSES);
+});
+
+it('the limits of a stay are those of the API', () => {
+	expect([MAX_NIGHTS, MAX_DAYS_AHEAD]).toEqual([apiRules.MAX_NIGHTS, apiRules.MAX_DAYS_AHEAD]);
 });
 
 it.each<[BookingStatus, PaymentStatus | undefined, BookingStatus[]]>([

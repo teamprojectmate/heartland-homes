@@ -14,6 +14,8 @@ const V = {
 	cityRequired: 'validation.cityRequired',
 	dailyRateRequired: 'validation.dailyRateRequired',
 	dailyRatePositive: 'validation.dailyRatePositive',
+	dailyRateMax: 'validation.dailyRateMax',
+	dailyRateDecimals: 'validation.dailyRateDecimals',
 	checkInRequired: 'validation.checkInRequired',
 	checkOutRequired: 'validation.checkOutRequired',
 	checkOutAfterCheckIn: 'validation.checkOutAfterCheckIn',
@@ -28,6 +30,20 @@ const imageAddress = z
 	.string()
 	.trim()
 	.regex(/^(https:\/\/[^\s/?#]\S*)?$/i, V.imageHttps);
+
+// The API has the same limits
+export const MAX_DAILY_RATE = 100_000;
+const MONEY_DECIMAL_PLACES = 2;
+
+const dailyRate = z
+	.string()
+	.min(1, V.dailyRateRequired)
+	.refine((val) => Number(val) > 0, V.dailyRatePositive)
+	.refine((val) => !(Number(val) > MAX_DAILY_RATE), V.dailyRateMax)
+	.refine(
+		(val) => Number(Number(val).toFixed(MONEY_DECIMAL_PLACES)) === Number(val),
+		V.dailyRateDecimals,
+	);
 
 // ── Login ──
 export const loginSchema = z.object({
@@ -66,12 +82,7 @@ export const accommodationSchema = z.object({
 	latitude: z.string(),
 	longitude: z.string(),
 	amenities: z.string().min(1, V.amenitiesRequired),
-	dailyRate: z
-		.string()
-		.min(1, V.dailyRateRequired)
-		.refine((val) => !Number.isNaN(Number(val)) && Number(val) > 0, {
-			message: V.dailyRatePositive,
-		}),
+	dailyRate,
 	image: imageAddress,
 });
 
@@ -87,12 +98,7 @@ export const adminAccommodationSchema = z.object({
 	longitude: z.string(),
 	size: z.string(),
 	amenities: z.string().min(1, V.amenitiesRequired),
-	dailyRate: z
-		.string()
-		.min(1, V.dailyRateRequired)
-		.refine((val) => !Number.isNaN(Number(val)) && Number(val) > 0, {
-			message: V.dailyRatePositive,
-		}),
+	dailyRate,
 	image: imageAddress,
 });
 
@@ -109,12 +115,7 @@ export const editMyAccommodationSchema = z.object({
 	latitude: z.string(),
 	longitude: z.string(),
 	amenities: z.string().min(1, V.amenitiesRequired),
-	dailyRate: z
-		.string()
-		.min(1, V.dailyRateRequired)
-		.refine((val) => !Number.isNaN(Number(val)) && Number(val) > 0, {
-			message: V.dailyRatePositive,
-		}),
+	dailyRate,
 	image: imageAddress,
 });
 

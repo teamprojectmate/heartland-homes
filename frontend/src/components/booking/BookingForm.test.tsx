@@ -1,10 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBookedDates } from '../../api/accommodations/accommodationService';
 import bookingsService from '../../api/bookings/bookingsService';
 import authReducer from '../../store/slices/authSlice';
@@ -54,16 +54,29 @@ const renderForm = (listing = accommodation) => {
 	return { ...view, store };
 };
 
-const pickDates = async () => {
-	const user = userEvent.setup();
-	await user.type(screen.getByLabelText('booking.checkInDate'), '06 Oct 2030');
-	await user.type(screen.getByLabelText('booking.checkOutDate'), '09 Oct 2030');
-	return user;
+/** The form when the answer about the booked days is already here. */
+const openForm = async () => {
+	renderForm();
+	await act(async () => {});
+};
+
+const checkIn = () => screen.getByLabelText<HTMLInputElement>('booking.checkInDate');
+const checkOut = () => screen.getByLabelText<HTMLInputElement>('booking.checkOutDate');
+
+/** Enters a day and leaves the field: a day that is not allowed goes away. The calendar stays closed. */
+const pick = (field: HTMLInputElement, day: string) => {
+	fireEvent.change(field, { target: { value: day } });
+	fireEvent.blur(field);
+};
+
+const pickDates = () => {
+	pick(checkIn(), '06 Oct 2030');
+	pick(checkOut(), '09 Oct 2030');
 };
 
 const book = async () => {
-	const user = await pickDates();
-	await user.click(screen.getByRole('button', { name: 'booking.bookNow' }));
+	pickDates();
+	await userEvent.click(screen.getByRole('button', { name: 'booking.bookNow' }));
 };
 
 describe('BookingForm', () => {
@@ -79,6 +92,12 @@ describe('BookingForm', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2030-09-01T09:00:00Z') });
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		process.env.TZ = 'Europe/Kyiv';
 	});
 
 	it('warns the user when booked dates cannot be loaded', async () => {
@@ -93,7 +112,7 @@ describe('BookingForm', () => {
 		vi.mocked(getBookedDates).mockResolvedValue([]);
 
 		renderForm({ ...accommodation, dailyRate: 1500 });
-		await pickDates();
+		pickDates();
 
 		expect(await screen.findByText('4 500 UAH')).toBeInTheDocument();
 	});
@@ -113,6 +132,72 @@ describe('BookingForm', () => {
 			}),
 		);
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith('/my-bookings'));
+	});
+
+	it.each([
+		['on the day of the check-out', '09 Oct 2030', ''],
+		['after the check-out', '12 Oct 2030', ''],
+		['with the night of another guest between', '03 Oct 2030', ''],
+		['more than 60 nights before', '05 Aug 2030', ''],
+		['still possible', '07 Oct 2030', '09 Oct 2030'],
+	])('a new check-in, %s (%s): the check-out is then "%s"', async (_, newCheckIn, expected) => {
+		vi.setSystemTime(new Date('2030-08-01T09:00:00Z'));
+		vi.mocked(getBookedDates).mockResolvedValue(
+			newCheckIn.includes('Aug') ? [] : [{ checkInDate: '2030-10-04', checkOutDate: '2030-10-06' }],
+		);
+		await openForm();
+		pickDates();
+		expect(checkOut()).toHaveValue('09 Oct 2030');
+
+		pick(checkIn(), newCheckIn);
+
+		expect(checkIn()).toHaveValue(newCheckIn);
+		expect(checkOut()).toHaveValue(expected);
+	});
+
+	it('takes 60 nights and not 61', async () => {
+		vi.mocked(getBookedDates).mockResolvedValue([]);
+		await openForm();
+		pick(checkIn(), '01 Oct 2030');
+
+		pick(checkOut(), '01 Dec 2030');
+		expect(checkOut()).toHaveValue('');
+		pick(checkOut(), '30 Nov 2030');
+		expect(checkOut()).toHaveValue('30 Nov 2030');
+	});
+
+	it('lets check-out fall on the day of the next guest, and not past it', async () => {
+		vi.mocked(getBookedDates).mockResolvedValue([
+			{ checkInDate: '2030-10-10', checkOutDate: '2030-10-12' },
+		]);
+		await openForm();
+		pick(checkIn(), '06 Oct 2030');
+
+		pick(checkOut(), '11 Oct 2030');
+		expect(checkOut()).toHaveValue('');
+		pick(checkOut(), '10 Oct 2030');
+		expect(checkOut()).toHaveValue('10 Oct 2030');
+	});
+
+	// The server counts from the day in Kyiv, and there it is 11 March 2027 in both rows
+	it.each([
+		['America/New_York', 'still yesterday', 10, '2027-03-10T22:30:00Z'],
+		['Asia/Tokyo', 'already tomorrow', 12, '2027-03-11T20:00:00Z'],
+	])('counts the days of check-in in Kyiv: in %s it is %s', async (zone, _, localDay, now) => {
+		process.env.TZ = zone;
+		vi.setSystemTime(new Date(now));
+		expect(new Date().getDate()).toBe(localDay);
+		vi.mocked(getBookedDates).mockResolvedValue([]);
+		await openForm();
+
+		pick(checkIn(), '10 Mar 2027');
+		expect(checkIn()).toHaveValue('');
+		pick(checkIn(), '11 Mar 2027');
+		expect(checkIn()).toHaveValue('11 Mar 2027');
+		pick(checkIn(), '11 Mar 2028');
+		expect(checkIn()).toHaveValue('11 Mar 2027');
+		pick(checkIn(), '10 Mar 2028');
+		expect(checkIn()).toHaveValue('10 Mar 2028');
 	});
 
 	describe('when the server does not answer a booking', () => {

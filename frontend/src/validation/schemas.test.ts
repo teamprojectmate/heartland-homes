@@ -1,8 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import i18n from '../i18n';
 import {
 	accommodationSchema,
+	adminAccommodationSchema,
 	bookingSchema,
+	editMyAccommodationSchema,
 	loginSchema,
+	MAX_DAILY_RATE,
 	profileSchema,
 	registerSchema,
 } from './schemas';
@@ -139,6 +144,44 @@ describe('accommodationSchema', () => {
 	])('refuses the picture address "%s"', (image) => {
 		expect(accommodationSchema.safeParse({ ...validData, image }).success).toBe(false);
 	});
+});
+
+describe.each([
+	['new', accommodationSchema],
+	['own', editMyAccommodationSchema],
+	['of the manager', adminAccommodationSchema],
+])('price in the form: %s', (_, schema) => {
+	const priceError = (dailyRate: string) =>
+		schema.safeParse({ dailyRate }).error?.issues.find((issue) => issue.path[0] === 'dailyRate')
+			?.message;
+
+	it.each(['0.01', '199.99', '1500', '1500.50', '100000', '99999.99'])('takes %s', (price) => {
+		expect(priceError(price)).toBeUndefined();
+	});
+
+	it.each([
+		['', 'Required'],
+		['0', 'Positive'],
+		['-5', 'Positive'],
+		['abc', 'Positive'],
+		['100000.01', 'Max'],
+		['1e400', 'Max'],
+		['199.999', 'Decimals'],
+		['1e-7', 'Decimals'],
+	])('refuses "%s": %s', (price, reason) => {
+		const message = priceError(price) ?? '';
+		expect(message).toBe(`validation.dailyRate${reason}`);
+		for (const lng of ['en', 'uk']) {
+			expect(i18n.exists(message, { lng, fallbackLng: [] })).toBe(true);
+		}
+	});
+});
+
+it('the highest price is the one of the API', () => {
+	const code = readFileSync('../backend-nest/src/common/money.ts', 'utf8');
+	expect(code).toContain(
+		`MAX_DAILY_RATE = ${MAX_DAILY_RATE.toLocaleString('en').replace(',', '_')};`,
+	);
 });
 
 describe('profileSchema', () => {

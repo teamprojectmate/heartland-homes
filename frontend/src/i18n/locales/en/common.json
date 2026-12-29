@@ -136,6 +136,8 @@
 		"amenitiesRequired": "At least one amenity is required",
 		"dailyRateRequired": "Daily rate is required",
 		"dailyRatePositive": "Daily rate must be greater than 0",
+		"dailyRateMax": "Daily rate cannot be more than 100 000 UAH",
+		"dailyRateDecimals": "Daily rate can have at most 2 digits after the point",
 		"checkInRequired": "Select a date",
 		"checkOutRequired": "Select a date",
 		"checkOutAfterCheckIn": "Must be after check-in date",

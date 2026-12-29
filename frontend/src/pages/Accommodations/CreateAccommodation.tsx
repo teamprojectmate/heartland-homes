@@ -179,7 +179,7 @@ const CreateAccommodation = () => {
 
 				<div className="form-group">
 					<label htmlFor="create-dailyRate">{t('accommodationForm.dailyRate')}</label>
-					<input type="number" id="create-dailyRate" min="1" step="1" {...register('dailyRate')} />
+					<input type="number" id="create-dailyRate" step="any" {...register('dailyRate')} />
 					{errors.dailyRate && (
 						<span className="form-error">{t(errors.dailyRate.message ?? '')}</span>
 					)}
