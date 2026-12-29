@@ -1,38 +1,22 @@
-import { Banknote, CreditCard } from 'lucide-react';
+import { CreditCard } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { fetchBookingById } from '../../api/bookings/bookingsService';
-import ErrorState from '../../components/ErrorState';
-import StatusBadge from '../../components/status/StatusBadge';
+import HeldUntil from '../../components/booking/HeldUntil';
+import PaymentCard from '../../components/payment/PaymentCard';
+import PaymentDetails from '../../components/payment/PaymentDetails';
+import PaymentLoadError from '../../components/payment/PaymentLoadError';
 import { useLoadById, useOpenId } from '../../hooks/useLoadById';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearPaymentsError, createPayment } from '../../store/slices/paymentsSlice';
-import { getApiErrorMessage } from '../../utils/accommodationPayload';
-import { formatDay } from '../../utils/dateCalc';
-import { formatMoney } from '../../utils/formatMoney';
-import { localized, mapCity } from '../../utils/translations';
-import '../../styles/components/payment/_payment-checkout.scss';
-
-/** Leaves for the Stripe page; false when the address is not a safe one. */
-const openCheckout = (sessionUrl: string | undefined): boolean => {
-	if (!sessionUrl) return false;
-	try {
-		if (new URL(sessionUrl).protocol !== 'https:') return false;
-	} catch {
-		return false;
-	}
-	window.location.href = sessionUrl;
-	return true;
-};
+import { bookingActions, paymentState } from '../../utils/bookingRules';
 
 const Payment = () => {
-	const { t, i18n } = useTranslation();
-	const lang = i18n.language;
+	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
 	const { bookingId } = useParams();
-
-	const createStatus = useAppSelector((s) => s.payments.createStatus);
+	const isOpening = useAppSelector((s) => s.payments.createStatus) === 'loading';
 
 	// The booking already includes its accommodation and payment — no extra requests needed
 	const { data: booking, loading, error, load } = useLoadById(fetchBookingById, bookingId);
@@ -42,22 +26,15 @@ const Payment = () => {
 		dispatch(clearPaymentsError());
 	}, [dispatch]);
 
-	const existingPayment = booking?.payment ?? null;
-	// A canceled payment is replaced by a new one, which may have another sum
-	const isReplaced = existingPayment?.status === 'CANCELED';
-	const amount = booking?.totalPrice ?? (isReplaced ? null : existingPayment?.amount);
-
+	// Always asks the server: only it knows whether the saved page is still open
 	const handlePay = async () => {
-		// Reuse the Stripe session only while the payment is still pending; a canceled/failed one is recreated
-		if (existingPayment?.status === 'PENDING' && openCheckout(existingPayment.sessionUrl)) return;
-
 		const result = await dispatch(
 			createPayment({ bookingId: Number(bookingId), paymentType: 'PAYMENT' }),
 		);
 		// The visitor may have opened another booking while the server was waking up
 		if (openIdRef.current !== bookingId) return;
-		if (createPayment.fulfilled.match(result)) openCheckout(result.payload.sessionUrl);
-		// The payment may exist already: the next try must see it
+		if (createPayment.fulfilled.match(result)) window.location.href = result.payload;
+		// The booking may be paid or canceled by now
 		else load();
 	};
 
@@ -67,88 +44,50 @@ const Payment = () => {
 				<p className="text-center">{t('common.loading')}</p>
 			</div>
 		);
+	if (error || !booking) return <PaymentLoadError error={error} onRetry={load} />;
 
-	if (error || !booking)
-		return (
-			<div className="payment-page">
-				<div className="payment-card payment-checkout">
-					<ErrorState message={getApiErrorMessage(error, t('payment.loadError'))} onRetry={load} />
-					<Link to="/my-bookings" className="payment-button">
-						{t('payment.backToBookings')}
-					</Link>
-				</div>
-			</div>
-		);
-
-	const isPaid = existingPayment?.status === 'PAID';
-	const isCanceled = booking.status === 'CANCELED';
+	const isPaid = paymentState(booking.payment, booking.status) === 'PAID';
+	const { canPay } = bookingActions(booking, new Date());
 
 	return (
-		<div className="payment-page">
-			<div className="payment-card payment-checkout">
-				<h2 className="payment-title">{isPaid ? t('payment.successTitle') : t('payment.title')}</h2>
-				<p className="payment-subtitle">
-					{isPaid ? t('payment.paidDescription') : t('payment.subtitle')}
-				</p>
+		<PaymentCard title={isPaid ? t('payment.successTitle') : t('payment.title')}>
+			{isPaid && <p className="payment-subtitle">{t('payment.paidDescription')}</p>}
+			{canPay && <p className="payment-subtitle">{t('payment.subtitle')}</p>}
+			<PaymentDetails booking={booking} />
+			<HeldUntil booking={booking} className="payment-subtitle" />
 
-				{existingPayment && (
-					<div className="payment-status-row">
-						<StatusBadge status={existingPayment.status} context="payment" />
-					</div>
-				)}
-
-				<div className="payment-info">
-					<p>
-						<strong>{t('payment.accommodation')}:</strong>{' '}
-						{localized(booking?.accommodation?.name, booking?.accommodation?.nameUk, lang) || '—'},{' '}
-						{mapCity(booking?.accommodation?.city ?? '', t) || '—'}
+			{isPaid && (
+				<Link to="/my-payments" className="payment-button">
+					{t('payment.backToPayments')}
+				</Link>
+			)}
+			{!isPaid && !canPay && (
+				<>
+					<p className="payment-subtitle">
+						{booking.status === 'CANCELED' ? t('payment.bookingCanceled') : t('payment.cannotPay')}
 					</p>
-					<p>
-						<strong>{t('payment.address')}:</strong>{' '}
-						{localized(
-							booking?.accommodation?.location,
-							booking?.accommodation?.locationUk,
-							lang,
-						) || '—'}
-					</p>
-					<p>
-						<strong>{t('payment.dates')}:</strong> {formatDay(booking.checkInDate)} →{' '}
-						{formatDay(booking.checkOutDate)}
-					</p>
-					<p className="payment-amount">
-						<Banknote className="icon" /> {formatMoney(amount)}
-					</p>
-				</div>
-
-				{isPaid && (
-					<Link to="/my-payments" className="payment-button">
-						{t('payment.backToPayments')}
+					<Link to="/my-bookings" className="btn btn-secondary">
+						{t('payment.backToBookings')}
 					</Link>
-				)}
-				{isCanceled && !isPaid && <p className="text-center">{t('payment.bookingCanceled')}</p>}
-				{!isPaid && !isCanceled && (
-					<button
-						type="button"
-						className="payment-button"
-						onClick={handlePay}
-						disabled={createStatus === 'loading'}
-					>
-						<CreditCard />
-						{createStatus === 'loading' ? t('common.processing') : t('payment.payNow')}
-					</button>
-				)}
+				</>
+			)}
+			{canPay && (
+				<button type="button" className="payment-button" onClick={handlePay} disabled={isOpening}>
+					<CreditCard />
+					{isOpening ? t('common.processing') : t('payment.payNow')}
+				</button>
+			)}
 
-				<div className="payment-systems">
-					<span className="powered">Powered by</span>
-					<img src="/assets/stripe.svg" alt="Stripe" className="system-logo stripe" />
-					<div className="cards">
-						<img src="/assets/visa.svg" alt="Visa" className="system-logo" />
-						<img src="/assets/mastercard.svg" alt="Mastercard" className="system-logo" />
-						<img src="/assets/applepay.svg" alt="Apple Pay" className="system-logo" />
-					</div>
+			<div className="payment-systems">
+				<span className="powered">Powered by</span>
+				<img src="/assets/stripe.svg" alt="Stripe" className="system-logo stripe" />
+				<div className="cards">
+					<img src="/assets/visa.svg" alt="Visa" className="system-logo" />
+					<img src="/assets/mastercard.svg" alt="Mastercard" className="system-logo" />
+					<img src="/assets/applepay.svg" alt="Apple Pay" className="system-logo" />
 				</div>
 			</div>
-		</div>
+		</PaymentCard>
 	);
 };
 

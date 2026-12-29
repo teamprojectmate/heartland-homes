@@ -85,8 +85,7 @@
 				"src/pages/Accommodations/AccommodationDetails.tsx",
 				"src/pages/Accommodations/CreateAccommodation.tsx",
 				"src/pages/Accommodations/EditMyAccommodation.tsx",
-				"src/pages/Admin/AdminEditAccommodation.tsx",
-				"src/pages/User/Payment.tsx"
+				"src/pages/Admin/AdminEditAccommodation.tsx"
 			],
 			"linter": {
 				"rules": {

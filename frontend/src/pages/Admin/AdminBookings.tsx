@@ -16,7 +16,8 @@ import {
 	updateBookingStatus,
 } from '../../store/slices/bookingsSlice';
 import type { Booking } from '../../types';
-import { closedStatuses } from '../../utils/bookingRules';
+import { closedStatuses, paymentState } from '../../utils/bookingRules';
+import { confirmStatus } from '../../utils/cancelQuestion';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized } from '../../utils/translations';
@@ -46,6 +47,8 @@ const AdminBookings = () => {
 	// Mutation errors are shown as a notice — the table stays visible (state.loadError would replace it)
 	const handleStatusChange = useCallback(
 		async (booking: Booking, newStatus: string) => {
+			if (!confirmStatus(booking, newStatus, t)) return;
+			setActionError(null);
 			const result = await dispatch(updateBookingStatus({ booking, status: newStatus }));
 			if (updateBookingStatus.rejected.match(result)) {
 				setActionError((result.payload as string | undefined) ?? t('admin.updateError'));
@@ -57,6 +60,7 @@ const AdminBookings = () => {
 	const handleDelete = useCallback(
 		async (id: number) => {
 			if (!window.confirm(t('booking.deleteConfirm'))) return;
+			setActionError(null);
 			const result = await dispatch(deleteBooking(id));
 			if (deleteBooking.rejected.match(result)) {
 				setActionError(result.payload ?? t('booking.deleteError'));
@@ -127,13 +131,7 @@ const AdminBookings = () => {
 			label: t('booking.paymentStatus'),
 			render: (b: Record<string, unknown>) => {
 				const row = b as Booking;
-				if (!row.payment) return '—';
-				const isPaid = row.payment.status === 'PAID';
-				return (
-					<span className={`badge badge-status badge-status-${isPaid ? 'paid' : 'pending'}`}>
-						{isPaid ? t('status.paid') : t('status.awaitingPayment')}
-					</span>
-				);
+				return <StatusBadge status={paymentState(row.payment, row.status)} context="payment" />;
 			},
 		},
 	];
@@ -142,7 +140,12 @@ const AdminBookings = () => {
 		<div className="admin-bookings container admin-page-container">
 			<h1 className="section-heading text-center">{t('admin.manageBookings')}</h1>
 			{actionError && (
-				<Notification message={actionError} type="danger" onClose={() => setActionError(null)} />
+				<Notification
+					message={actionError}
+					type="danger"
+					onClose={() => setActionError(null)}
+					scrollIntoView
+				/>
 			)}
 
 			{isMobile ? (

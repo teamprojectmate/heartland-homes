@@ -32,10 +32,10 @@ const PAGES: [url: string, page: string, title: string, access: Access][] = [
 	['/my-bookings/1', 'BookingDetails', 'Booking Details', 'signed in'],
 	['/profile', 'User/Profile', 'My Profile', 'signed in'],
 	['/payment/1', 'User/Payment', 'Payment', 'signed in'],
-	['/payments/success', 'User/PaymentSuccess', 'Payment Successful', 'signed in'],
-	['/payment-success', 'User/PaymentSuccess', 'Payment Successful', 'signed in'],
-	['/payments/cancel', 'User/PaymentCancel', 'Payment Cancelled', 'signed in'],
-	['/payment-cancel', 'User/PaymentCancel', 'Payment Cancelled', 'signed in'],
+	['/payments/success', 'User/PaymentSuccess', 'Payment Result', 'signed in'],
+	['/payment-success', 'User/PaymentSuccess', 'Payment Result', 'signed in'],
+	['/payments/cancel', 'User/PaymentCancel', 'Payment', 'signed in'],
+	['/payment-cancel', 'User/PaymentCancel', 'Payment', 'signed in'],
 	['/my-payments', 'User/PaymentsList', 'My Payments', 'signed in'],
 
 	[

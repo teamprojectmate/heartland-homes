@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { DemoService } from '../demo/demo.service';
+import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccommodationsService } from './accommodations.service';
 
@@ -48,6 +49,8 @@ const mockDemoService = {
 	checkListingStatus: jest.fn(),
 };
 
+const mockUnpaidService = { releaseForRead: jest.fn(), releaseForChange: jest.fn() };
+
 describe('AccommodationsService', () => {
 	let service: AccommodationsService;
 
@@ -63,6 +66,7 @@ describe('AccommodationsService', () => {
 				AccommodationsService,
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: DemoService, useValue: mockDemoService },
+				{ provide: UnpaidBookingsService, useValue: mockUnpaidService },
 			],
 		}).compile();
 

@@ -1,52 +1,67 @@
-import { useEffect, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { fetchPaymentsByUser } from '../../api/payments/paymentService';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { cancelPayment } from '../../store/slices/paymentsSlice';
-import '../../styles/components/payment/_payment-checkout.scss';
+import { fetchBookingById } from '../../api/bookings/bookingsService';
+import PaymentCard from '../../components/payment/PaymentCard';
+import PaymentLoadError from '../../components/payment/PaymentLoadError';
+import { useLoadById } from '../../hooks/useLoadById';
+import type { Booking } from '../../types';
+import { type BookingActions, bookingActions, paymentState } from '../../utils/bookingRules';
+import { formatDayAndTime } from '../../utils/dateCalc';
 
+const describe = (
+	booking: Booking,
+	{ canPay, payUntil }: BookingActions,
+	t: TFunction,
+): { title: string; text: string } => {
+	if (canPay) {
+		return {
+			title: t('payment.notFinishedTitle'),
+			text: payUntil
+				? t('payment.heldUntil', { time: formatDayAndTime(payUntil) })
+				: t('payment.payLater'),
+		};
+	}
+	if (paymentState(booking.payment, booking.status) === 'PAID') {
+		return { title: t('payment.successTitle'), text: t('payment.paidDescription') };
+	}
+	const isCanceled = booking.status === 'CANCELED';
+	return {
+		title: t('payment.title'),
+		text: isCanceled ? t('payment.bookingCanceled') : t('payment.cannotPay'),
+	};
+};
+
+/** The guest came back from Stripe without paying. Opening this page changes nothing. */
 const PaymentCancel = () => {
 	const { t } = useTranslation();
-	const dispatch = useAppDispatch();
 	const [searchParams] = useSearchParams();
-	const bookingId = searchParams.get('bookingId');
-	const { user } = useAppSelector((s) => s.auth);
-	const [cancelled, setCancelled] = useState(false);
+	const bookingId = searchParams.get('bookingId') ?? undefined;
+	const { data: booking, loading, error, load } = useLoadById(fetchBookingById, bookingId);
 
-	useEffect(() => {
-		const cancelExistingPayment = async () => {
-			if (!bookingId || !user?.id) return;
-
-			try {
-				const paymentsData = await fetchPaymentsByUser(user.id, { page: 0, size: 100 });
-				const found = paymentsData.content?.find(
-					(p) => p.bookingId === Number(bookingId) && p.status === 'PENDING',
-				);
-				if (found) {
-					const result = await dispatch(cancelPayment(found.id));
-					setCancelled(cancelPayment.fulfilled.match(result));
-				}
-			} catch (_err) {
-				/* silently ignore — payment may not exist yet */
-			}
-		};
-
-		cancelExistingPayment();
-	}, [bookingId, user?.id, dispatch]);
-
-	return (
-		<div className="payment-page">
-			<div className="payment-card payment-checkout">
-				<h2 className="payment-title danger">{t('payment.cancelTitle')}</h2>
-				<p className="payment-subtitle">
-					{cancelled ? t('payment.cancelledDescription') : t('payment.cancelSubtitle')}
-				</p>
-				<Link to="/my-bookings" className="payment-button">
-					{t('payment.backToBookings')}
-				</Link>
+	if (loading)
+		return (
+			<div className="payment-page">
+				<p className="text-center">{t('common.loading')}</p>
 			</div>
-		</div>
+		);
+	if (error || !booking)
+		return <PaymentLoadError error={error} onRetry={bookingId ? load : undefined} />;
+
+	const actions = bookingActions(booking, new Date());
+	const { title, text } = describe(booking, actions, t);
+	return (
+		<PaymentCard title={title}>
+			<p className="payment-subtitle">{text}</p>
+			{actions.canPay && (
+				<Link to={`/payment/${booking.id}`} className="payment-button">
+					{t('booking.pay')}
+				</Link>
+			)}
+			<Link to="/my-bookings" className="btn btn-secondary">
+				{t('payment.backToBookings')}
+			</Link>
+		</PaymentCard>
 	);
 };
 

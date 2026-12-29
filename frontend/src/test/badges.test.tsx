@@ -92,7 +92,7 @@ describe('status', () => {
 	it.each([
 		['PAID', 'Paid', 'paid'],
 		['PENDING', 'Awaiting payment', 'pending'],
-		[undefined, '—', 'unknown'],
+		[undefined, 'Unpaid', 'unknown'],
 	])('payment %s has a tone on a booking card', (paid, word, slug) => {
 		const payment = paid ? { status: paid } : undefined;
 		const dates = { checkInDate: '2099-06-01', checkOutDate: '2099-06-05', totalPrice: 100 };

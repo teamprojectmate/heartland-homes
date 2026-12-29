@@ -2,11 +2,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Accommodation, Booking, User } from '@prisma/client';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { createStripeSession, resetStripe } from './fake-stripe';
 import {
 	authHeader,
 	clearDatabase,
 	createAccommodation,
-	createStripeSession,
 	createUser,
 	dayIn,
 	startTestApp,
@@ -30,7 +30,7 @@ describe('Bookings on a real database (e2e)', () => {
 	});
 
 	beforeEach(async () => {
-		createStripeSession.mockReset();
+		resetStripe();
 		await clearDatabase(app);
 		owner = await createUser(app, 'owner@test.com');
 		accommodation = await createAccommodation(app, owner.id);
@@ -43,6 +43,7 @@ describe('Bookings on a real database (e2e)', () => {
 				userId: owner.id,
 				checkInDate: new Date(checkIn),
 				checkOutDate: new Date(checkOut),
+				totalPrice: 200,
 			},
 		});
 
@@ -152,17 +153,6 @@ describe('Bookings on a real database (e2e)', () => {
 			expect(response.body.message).toBe('You can only pay for your own bookings');
 			expect(createStripeSession).not.toHaveBeenCalled();
 			expect((await readBooking())?.payment).toBeNull();
-		});
-
-		it('should not cancel the payment', async () => {
-			const payment = await prisma.payment.create({ data: { bookingId: booking.id, amount: 800 } });
-
-			await request(app.getHttpServer())
-				.get(`/payments/cancel?id=${payment.id}`)
-				.set('Authorization', stranger)
-				.expect(403);
-
-			expect((await readBooking())?.payment).toEqual(payment);
 		});
 
 		it('should not see the booking or the payment in the lists', async () => {

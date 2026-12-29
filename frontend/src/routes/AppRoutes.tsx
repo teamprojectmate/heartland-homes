@@ -82,10 +82,10 @@ const SIGNED_IN_PAGES: PageRoute[] = [
 	{ path: '/my-bookings/:id', title: 'pages.bookingDetails', Page: BookingDetails },
 	{ path: '/profile', title: 'pages.myProfile', Page: Profile },
 	{ path: '/payment/:bookingId', title: 'pages.payment', Page: Payment },
-	{ path: '/payments/success', title: 'pages.paymentSuccess', Page: PaymentSuccess },
-	{ path: '/payment-success', title: 'pages.paymentSuccess', Page: PaymentSuccess },
-	{ path: '/payments/cancel', title: 'pages.paymentCancelled', Page: PaymentCancel },
-	{ path: '/payment-cancel', title: 'pages.paymentCancelled', Page: PaymentCancel },
+	{ path: '/payments/success', title: 'pages.paymentResult', Page: PaymentSuccess },
+	{ path: '/payment-success', title: 'pages.paymentResult', Page: PaymentSuccess },
+	{ path: '/payments/cancel', title: 'pages.payment', Page: PaymentCancel },
+	{ path: '/payment-cancel', title: 'pages.payment', Page: PaymentCancel },
 	{ path: '/my-payments', title: 'pages.myPayments', Page: PaymentsList },
 ];
 

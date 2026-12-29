@@ -5,18 +5,24 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import type { Accommodation, BookingStatus, Prisma, Role } from '@prisma/client';
+import type { Accommodation, BookingStatus, Prisma, Role, User } from '@prisma/client';
 import { kyivDay } from '../common/calendar';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
+import { hidePage } from '../payments/hide-page';
+import { SettlementService } from '../payments/settlement.service';
+import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
 	BOOKING_MESSAGES,
+	MAX_UNPAID,
+	paymentAfterCancel,
 	refuseDelete,
 	refuseNewDates,
 	refuseStatus,
 	refuseStay,
+	WAITS_FOR_PAYMENT,
 } from './booking-rules';
 import type { CreateBookingDto } from './dto/create-booking.dto';
 import type { SearchBookingDto } from './dto/search-booking.dto';
@@ -30,15 +36,30 @@ const BOOKING_INCLUDE = {
 } as const;
 
 type BookingWithUser = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
+type EmailMask = Awaited<ReturnType<DemoService['emailMask']>>;
+
+/** Every answer about a booking of another person goes through here. */
+const hideFrom = (
+	viewerId: number,
+	mask: EmailMask,
+	booking: BookingWithUser,
+): BookingWithUser => ({
+	...booking,
+	user: mask(booking.user),
+	payment: booking.payment && hidePage(booking.payment, booking.userId === viewerId),
+});
 
 @Injectable()
 export class BookingsService {
 	constructor(
 		private prisma: PrismaService,
 		private demo: DemoService,
+		private settlement: SettlementService,
+		private unpaid: UnpaidBookingsService,
 	) {}
 
 	async findAll(dto: SearchBookingDto, viewerId: number, viewerRole: Role) {
+		await this.unpaid.releaseForManager();
 		const where: Prisma.BookingWhereInput = {};
 
 		if (dto.userId) {
@@ -61,12 +82,13 @@ export class BookingsService {
 		]);
 
 		const mask = await this.demo.emailMask(viewerId, viewerRole);
-		const content = items.map((booking) => ({ ...booking, user: mask(booking.user) }));
+		const content = items.map((booking) => hideFrom(viewerId, mask, booking));
 
 		return new PaginatedResponse(content, total, dto.page, dto.size);
 	}
 
 	async findMyBookings(userId: number, dto: SearchBookingDto) {
+		await this.unpaid.releaseForRead({ userId });
 		const where: Prisma.BookingWhereInput = { userId };
 
 		if (dto.status) {
@@ -101,20 +123,26 @@ export class BookingsService {
 	}
 
 	async findOneForUser(id: number, userId: number, userRole: Role) {
+		await this.unpaid.releaseForRead({ id });
 		const booking = await this.findOne(id);
 
 		if (booking.userId !== userId && userRole !== 'MANAGER') {
 			throw new ForbiddenException('You can only view your own bookings');
 		}
 
-		return this.maskEmail(booking, userId, userRole);
+		return this.showTo(booking, userId, userRole);
 	}
 
 	async create(dto: CreateBookingDto, userId: number) {
 		this.checkStay(dto.checkInDate, dto.checkOutDate);
+		// Old unpaid bookings of the guest count towards the limit, those of the listing hold the dates
+		await this.unpaid.releaseForChange({
+			OR: [{ accommodationId: dto.accommodationId }, { userId }],
+		});
 
 		return this.prisma.$transaction(async (tx) => {
 			const dailyRate = await this.lockAccommodation(tx, dto.accommodationId);
+			await this.checkUnpaid(tx, userId);
 			await this.checkOverlap(tx, dto.accommodationId, dto.checkInDate, dto.checkOutDate);
 
 			return tx.booking.create({
@@ -131,6 +159,7 @@ export class BookingsService {
 	}
 
 	async update(id: number, dto: UpdateBookingDto, userId: number, userRole: Role) {
+		await this.unpaid.releaseForChange({ id });
 		const booking = await this.findOne(id);
 		const isManager = userRole === 'MANAGER';
 
@@ -168,10 +197,15 @@ export class BookingsService {
 		} else if (statusChanged) {
 			updated = await this.changeStatus(id, newStatus, isManager);
 		}
-		return this.maskEmail(updated, userId, userRole);
+		// Also when it was canceled before: the same request again finishes what Stripe did not do
+		if (dto.status === 'CANCELED') {
+			updated = await this.settleCanceled(updated);
+		}
+		return this.showTo(updated, userId, userRole);
 	}
 
 	async remove(id: number, userId: number, userRole: Role) {
+		await this.unpaid.releaseForChange({ id });
 		const booking = await this.findOne(id);
 		const isManager = userRole === 'MANAGER';
 
@@ -234,8 +268,25 @@ export class BookingsService {
 			if (refusal) {
 				throw new ConflictException(refusal);
 			}
-			return tx.booking.update({ where: { id }, data: { status }, include: BOOKING_INCLUDE });
+			const { payment } = booking;
+			return tx.booking.update({
+				where: { id },
+				data: {
+					status,
+					...(status === 'CANCELED' &&
+						payment && { payment: { update: { status: paymentAfterCancel(payment) } } }),
+				},
+				include: BOOKING_INCLUDE,
+			});
 		});
+	}
+
+	private async settleCanceled(booking: BookingWithUser): Promise<BookingWithUser> {
+		if (!booking.payment) {
+			return booking;
+		}
+		await this.settlement.finishCancel(booking.id);
+		return this.findOne(booking.id);
 	}
 
 	private async readLocked(tx: Prisma.TransactionClient, id: number): Promise<BookingWithUser> {
@@ -243,9 +294,8 @@ export class BookingsService {
 		return tx.booking.findUniqueOrThrow({ where: { id }, include: BOOKING_INCLUDE });
 	}
 
-	private async maskEmail(booking: BookingWithUser, viewerId: number, viewerRole: Role) {
-		const mask = await this.demo.emailMask(viewerId, viewerRole);
-		return { ...booking, user: mask(booking.user) };
+	private async showTo(booking: BookingWithUser, viewerId: number, viewerRole: Role) {
+		return hideFrom(viewerId, await this.demo.emailMask(viewerId, viewerRole), booking);
 	}
 
 	/**
@@ -267,6 +317,19 @@ export class BookingsService {
 			throw new BadRequestException('Accommodation is not available for booking');
 		}
 		return accommodation.dailyRate;
+	}
+
+	/** The lock on the user makes parallel requests for different listings count one after another. */
+	private async checkUnpaid(tx: Prisma.TransactionClient, userId: number): Promise<void> {
+		const [user] = await tx.$queryRaw<Pick<User, 'isDemo'>[]>`
+			SELECT "isDemo" FROM users WHERE id = ${userId} FOR NO KEY UPDATE`;
+		// Everybody books through the same demo accounts
+		if (user?.isDemo) {
+			return;
+		}
+		if ((await tx.booking.count({ where: { userId, ...WAITS_FOR_PAYMENT } })) >= MAX_UNPAID) {
+			throw new ConflictException(BOOKING_MESSAGES.tooManyUnpaid);
+		}
 	}
 
 	private async checkOverlap(

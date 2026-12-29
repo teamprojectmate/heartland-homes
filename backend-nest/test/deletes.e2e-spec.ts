@@ -4,11 +4,11 @@ import request from 'supertest';
 import { BOOKING_MESSAGES } from '../src/bookings/booking-rules';
 import { databaseRefusal } from '../src/common/filters/database-refusal';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { resetStripe } from './fake-stripe';
 import {
 	authHeader,
 	clearDatabase,
 	createAccommodation,
-	createStripeSession,
 	createUser,
 	dayIn,
 	expectWaiting,
@@ -36,8 +36,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-	createStripeSession.mockReset();
-	createStripeSession.mockResolvedValue({ id: 'cs_test', url: 'https://checkout.stripe.com/1' });
+	resetStripe();
 	await clearDatabase(app);
 	people = {
 		owner: await createUser(app, 'owner@test.com'),

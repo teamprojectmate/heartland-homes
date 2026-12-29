@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { translateApiError } from '../utils/translateApiError';
 import '../styles/components/_notifications.scss';
@@ -8,6 +8,8 @@ type NotificationProps = {
 	type?: string;
 	duration?: number;
 	onClose?: () => void;
+	/** For an answer to a button that can be far below on the page */
+	scrollIntoView?: boolean;
 };
 
 const Notification = ({
@@ -15,12 +17,13 @@ const Notification = ({
 	type = 'success',
 	duration = 3000,
 	onClose,
+	scrollIntoView = false,
 }: NotificationProps) => {
 	const { t } = useTranslation();
 	const [visible, setVisible] = useState(true);
 
-	// An error stays until it is read and closed
-	const closesByItself = type !== 'danger';
+	// An error, or what a person has to know about their money, stays until it is read and closed
+	const closesByItself = type !== 'danger' && type !== 'info';
 
 	useEffect(() => {
 		if (!closesByItself) return;
@@ -32,24 +35,33 @@ const Notification = ({
 		return () => clearTimeout(timer);
 	}, [closesByItself, duration, onClose]);
 
+	// Not the box itself: it slides in from the side, and the page would follow it there
+	const placeRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (scrollIntoView) placeRef.current?.scrollIntoView({ block: 'center' });
+	}, [scrollIntoView]);
+
 	if (!visible || !message) return null;
 
 	const notificationClass = `notification notification-${type}`;
 
 	return (
-		<div className={`${notificationClass}`} role="alert" aria-live="assertive" aria-atomic="true">
-			<span>{translateApiError(message, t)}</span>
-			<button
-				type="button"
-				className="close-btn"
-				onClick={() => {
-					setVisible(false);
-					onClose?.();
-				}}
-			>
-				×
-			</button>
-		</div>
+		<>
+			{scrollIntoView && <div ref={placeRef} />}
+			<div className={`${notificationClass}`} role="alert" aria-live="assertive" aria-atomic="true">
+				<span>{translateApiError(message, t)}</span>
+				<button
+					type="button"
+					className="close-btn"
+					onClick={() => {
+						setVisible(false);
+						onClose?.();
+					}}
+				>
+					×
+				</button>
+			</div>
+		</>
 	);
 };
 

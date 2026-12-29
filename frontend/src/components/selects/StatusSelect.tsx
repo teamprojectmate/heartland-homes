@@ -1,11 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import '../../styles/components/_status-select.scss';
 
-import {
-	getAccommodationStatusLabels,
-	getBookingStatusLabels,
-	getPaymentStatusLabels,
-} from '../../utils/statusLabels';
+import { getAccommodationStatusLabels, getBookingStatusLabels } from '../../utils/statusLabels';
 
 // function to normalize keys to css classes
 const normalizeClass = (value: string) =>
@@ -25,7 +21,6 @@ const StatusSelect = ({ value, onChange, type, closedOptions }: StatusSelectProp
 
 	if (type === 'booking') options = getBookingStatusLabels(t);
 	if (type === 'accommodation') options = getAccommodationStatusLabels(t);
-	if (type === 'payment') options = getPaymentStatusLabels(t);
 
 	return (
 		<select

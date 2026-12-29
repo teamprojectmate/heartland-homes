@@ -11,8 +11,11 @@ export type BookedRange = { checkInDate: string; checkOutDate: string };
  */
 export const toDateKey = (date: Date): string => format(date, DATE_KEY_FORMAT);
 
+/** A day sent by the API ('yyyy-MM-dd' or an ISO datetime) as 'yyyy-MM-dd'. */
+export const toDayKey = (value: string): string => value.slice(0, DATE_KEY_LENGTH);
+
 /** 'yyyy-MM-dd' (or an ISO datetime) → local midnight of that calendar day. */
-export const fromDateKey = (value: string): Date => parseISO(value.slice(0, DATE_KEY_LENGTH));
+export const fromDateKey = (value: string): Date => parseISO(toDayKey(value));
 
 /** Every booked night: check-in day up to, but not including, the check-out day. */
 export const expandBookedNights = (ranges: BookedRange[]): Date[] => {

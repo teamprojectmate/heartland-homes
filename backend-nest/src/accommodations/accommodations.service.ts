@@ -10,6 +10,7 @@ import { kyivDay } from '../common/calendar';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { DemoService } from '../demo/demo.service';
+import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateAccommodationDto } from './dto/create-accommodation.dto';
 import type { SearchAccommodationDto } from './dto/search-accommodation.dto';
@@ -37,6 +38,7 @@ export class AccommodationsService {
 	constructor(
 		private prisma: PrismaService,
 		private demo: DemoService,
+		private unpaid: UnpaidBookingsService,
 	) {}
 
 	async search(dto: SearchAccommodationDto, viewer?: JwtPayload) {
@@ -160,6 +162,7 @@ export class AccommodationsService {
 
 	async getBookedDates(accommodationId: number, viewer?: JwtPayload) {
 		await this.findOne(accommodationId, viewer);
+		await this.unpaid.releaseForRead({ accommodationId });
 
 		return this.prisma.booking.findMany({
 			where: {
@@ -180,6 +183,7 @@ export class AccommodationsService {
 		}
 
 		await this.demo.checkListingChange(accommodation, userId, userRole);
+		await this.unpaid.releaseForChange({ accommodationId: id });
 
 		await this.prisma.$transaction(async (tx) => {
 			// The lock that a new booking also takes: none can appear between the check and the delete

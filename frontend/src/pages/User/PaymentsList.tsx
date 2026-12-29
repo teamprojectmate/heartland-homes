@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { Banknote, CreditCard } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,22 +11,32 @@ import StatusBadge from '../../components/status/StatusBadge';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchPaymentsByUser, resetPaymentsList } from '../../store/slices/paymentsSlice';
 import type { Payment } from '../../types';
+import { bookingActions, paymentState } from '../../utils/bookingRules';
 import { formatDate, formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
+import { getStatusLabel } from '../../utils/statusLabels';
 import { localized } from '../../utils/translations';
 import '../../styles/components/payment/_payments-list.scss';
 
-type EnrichedPayment = {
-	id: number;
-	status: string;
-	amount?: number;
-	currency?: string;
-	createdAt?: string;
-	sessionUrl?: string;
-	accommodation?: { name?: string; nameUk?: string; location?: string; locationUk?: string };
-	booking?: { checkInDate?: string; checkOutDate?: string };
-	bookingId: number;
-	[key: string]: unknown;
+/** The background of the card has the same tone as the badge. */
+const toneOf = (payment: Payment, t: TFunction): string =>
+	getStatusLabel(paymentState(payment, payment.booking?.status), t, 'payment').className.replace(
+		'badge-status-',
+		'',
+	);
+
+const PaymentAction = ({ payment }: { payment: Payment }) => {
+	const { t } = useTranslation();
+	const { booking, bookingId } = payment;
+	return booking && bookingActions({ ...booking, payment }, new Date()).canPay ? (
+		<Link to={`/payment/${bookingId}`} className="btn btn-warning">
+			{t('booking.pay')}
+		</Link>
+	) : (
+		<Link to={`/my-bookings/${bookingId}`} className="btn btn-primary btn-sm">
+			{t('common.details')}
+		</Link>
+	);
 };
 
 const PaymentsList = () => {
@@ -36,7 +47,7 @@ const PaymentsList = () => {
 	const { isAuthenticated, user } = useAppSelector((state) => state.auth);
 
 	const [page, setPage] = useState(0);
-	const [enrichedPayments, setEnrichedPayments] = useState<EnrichedPayment[]>([]);
+	const [payments, setPayments] = useState<Payment[]>([]);
 	const size = 5;
 
 	const pageable = useMemo(() => ({ page, size, sort: ['id,desc'] }), [page]);
@@ -49,10 +60,8 @@ const PaymentsList = () => {
 		if (isAuthenticated && user?.id) {
 			const action = await dispatch(fetchPaymentsByUser({ userId: user.id, pageable }));
 			const payload = action.payload as { content?: Payment[] } | undefined;
-			const data = payload?.content || [];
-
 			// The API embeds the booking and its accommodation — no per-payment requests needed
-			setEnrichedPayments(data.map((p) => ({ ...p, accommodation: p.booking?.accommodation })));
+			setPayments(payload?.content || []);
 		}
 	}, [dispatch, isAuthenticated, user, pageable]);
 
@@ -76,7 +85,7 @@ const PaymentsList = () => {
 		<div className="container payments-page">
 			<h2 className="auth-title">{t('payment.myPayments')}</h2>
 
-			{enrichedPayments.length === 0 ? (
+			{payments.length === 0 ? (
 				<EmptyState
 					icon={CreditCard}
 					title={t('payment.noPayments')}
@@ -87,8 +96,8 @@ const PaymentsList = () => {
 			) : (
 				<>
 					<div className="payments-grid">
-						{enrichedPayments.map((p) => (
-							<div className={`payment-card ${p.status.toLowerCase()}`} key={p.id}>
+						{payments.map((p) => (
+							<div className={`payment-card ${toneOf(p, t)}`} key={p.id}>
 								<div className="payment-card-header">
 									<h4>
 										<span className="icon-chip">
@@ -96,17 +105,25 @@ const PaymentsList = () => {
 										</span>{' '}
 										{t('payment.paymentId', { id: p.id })}
 									</h4>
-									<StatusBadge status={p.status} context="payment" />
+									<StatusBadge status={paymentState(p, p.booking?.status)} context="payment" />
 								</div>
 
 								<div className="payment-card-body">
 									<p>
 										<strong>{t('payment.accommodation')}:</strong>{' '}
-										{localized(p.accommodation?.name, p.accommodation?.nameUk, lang) || '—'}
+										{localized(
+											p.booking?.accommodation?.name,
+											p.booking?.accommodation?.nameUk,
+											lang,
+										) || '—'}
 									</p>
 									<p>
 										<strong>{t('payment.address')}:</strong>{' '}
-										{localized(p.accommodation?.location, p.accommodation?.locationUk, lang) || '—'}
+										{localized(
+											p.booking?.accommodation?.location,
+											p.booking?.accommodation?.locationUk,
+											lang,
+										) || '—'}
 									</p>
 									{p.booking?.checkInDate && (
 										<p>
@@ -125,36 +142,7 @@ const PaymentsList = () => {
 								</div>
 
 								<div className="payment-card-footer">
-									{p.status === 'PAID' && (
-										<Link to={`/my-bookings/${p.bookingId}`} className="btn btn-primary btn-sm">
-											{t('common.details')}
-										</Link>
-									)}
-									{p.status === 'PENDING' && p.sessionUrl && (
-										<a
-											href={p.sessionUrl}
-											target="_blank"
-											rel="noreferrer"
-											className="btn btn-primary"
-										>
-											{t('booking.pay')}
-										</a>
-									)}
-									{p.status === 'PENDING' && !p.sessionUrl && (
-										<Link to={`/payment/${p.bookingId}`} className="btn btn-warning">
-											{t('booking.pay')}
-										</Link>
-									)}
-									{p.status === 'FAILED' && (
-										<Link to={`/payment/${p.bookingId}`} className="btn btn-danger btn-sm">
-											{t('payment.retry')}
-										</Link>
-									)}
-									{p.status === 'CANCELED' && (
-										<Link to={`/payment/${p.bookingId}`} className="btn btn-danger btn-sm">
-											{t('payment.retry')}
-										</Link>
-									)}
+									<PaymentAction payment={p} />
 								</div>
 							</div>
 						))}

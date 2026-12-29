@@ -93,12 +93,6 @@ export class DemoService {
 		await this.refuseDemoManager(actorId, actorRole, DEMO_MESSAGES.rows);
 	}
 
-	async checkPaymentCancel(payerId: number, actorId: number, actorRole: Role): Promise<void> {
-		if (payerId !== actorId) {
-			await this.refuseDemoManager(actorId, actorRole, DEMO_MESSAGES.payment);
-		}
-	}
-
 	/**
 	 * What to do with a person in an answer to this viewer: everybody can become the demo manager,
 	 * so it gets `a***@***` instead of the emails of other people.

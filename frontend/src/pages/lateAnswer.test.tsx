@@ -45,7 +45,7 @@ it('a late answer to "Try again" does not replace another listing', async () => 
 });
 
 describe('an action answered after the visitor has moved on', () => {
-	const CHECKOUT = 'https://checkout.test/1';
+	const CHECKOUT = 'https://checkout.stripe.com/c/pay/1';
 	const realLocation = window.location;
 	const location = { href: '' };
 
@@ -59,13 +59,17 @@ describe('an action answered after the visitor has moved on', () => {
 		vi.restoreAllMocks();
 	});
 
+	const days = {
+		createdAt: new Date().toISOString(),
+		checkInDate: '2099-05-01',
+		checkOutDate: '2099-05-04',
+	};
 	const openBooking = async (status: string) => {
 		vi.spyOn(api, 'get').mockImplementation(async (url) => ({
 			data: {
 				id: Number(url.split('/').pop()),
 				status,
-				checkInDate: '2027-05-01',
-				checkOutDate: '2027-05-04',
+				...days,
 				accommodation: { name: `Hotel ${url.split('/').pop()}`, city: 'Kyiv', dailyRate: 1 },
 			},
 		}));
@@ -104,23 +108,46 @@ describe('an action answered after the visitor has moved on', () => {
 		const answer = holdAnswer('post', { bookingId: 1, sessionUrl: CHECKOUT });
 		await openBooking('PENDING');
 		await userEvent.click(screen.getByRole('button', { name: /Pay/ }));
+		expect(screen.getByRole('button', { name: 'Processing...' })).toBeDisabled();
 		await answer();
 
 		await waitFor(() => expect(location.href).toBe(CHECKOUT));
 	});
 
-	it('continues a payment that was created although the answer was lost', async () => {
-		vi.spyOn(api, 'post').mockRejectedValue(new Error('no answer'));
+	it('asks the server again after a lost answer, although the page has a saved address', async () => {
+		vi.spyOn(api, 'post')
+			.mockRejectedValueOnce(new Error('no answer'))
+			.mockResolvedValueOnce({ data: { bookingId: 1, sessionUrl: CHECKOUT } });
 		await openBooking('PENDING');
 		vi.mocked(api.get).mockResolvedValue({
-			data: { id: 1, status: 'PENDING', payment: { status: 'PENDING', sessionUrl: CHECKOUT } },
+			data: {
+				id: 1,
+				status: 'PENDING',
+				...days,
+				payment: { status: 'PENDING', sessionUrl: `${CHECKOUT}-closed` },
+			},
 		});
 		await userEvent.click(screen.getByRole('button', { name: /Pay/ }));
 		await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
 		await userEvent.click(await screen.findByRole('button', { name: /Pay/ }));
 
-		expect(location.href).toBe(CHECKOUT);
-		expect(api.post).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(location.href).toBe(CHECKOUT));
+		expect(api.post).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([
+		['another site', 'https://checkout.stripe.com.evil.test/1'],
+		['no encryption', 'http://checkout.stripe.com/1'],
+		['no address', undefined],
+	])('opens only the page of Stripe: %s', async (_, sessionUrl) => {
+		vi.spyOn(api, 'post').mockResolvedValue({ data: { bookingId: 1, sessionUrl } });
+		await openBooking('PENDING');
+		await userEvent.click(screen.getByRole('button', { name: /Pay/ }));
+		await waitFor(() =>
+			expect(store.getState().payments.error).toBe('Payment service temporarily unavailable'),
+		);
+
+		expect(location.href).toBe('');
 	});
 
 	it.each([
@@ -152,10 +179,10 @@ describe('an action answered after the visitor has moved on', () => {
 		await openBooking('PENDING');
 		await goTo('first booking', /Hotel 1/);
 		await userEvent.click(screen.getByRole('button', { name: /Cancel/ }));
-		await screen.findByRole('button', { name: 'Try again' });
+		await screen.findByRole('alert');
 		await goTo('another booking', /Hotel 2/);
 
-		expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 
 	it('does not leave another booking for the list', async () => {

@@ -19,9 +19,9 @@ export const fetchPaymentsByUser = async (
 	return response.data;
 };
 
-// Backend uses GET for cancel — REST anti-pattern, not fixable on FE side
-export const cancelPayment = async (paymentId: number): Promise<Payment> => {
-	const response = await api.get<Payment>('/payments/cancel', { params: { id: paymentId } });
+/** The server asks Stripe about the money and records what it hears. */
+export const checkPayment = async (bookingId: number): Promise<Payment> => {
+	const response = await api.post<Payment>('/payments/check', { bookingId });
 	return response.data;
 };
 
@@ -35,6 +35,6 @@ export const getAllPaymentsService = async (
 export default {
 	createPayment,
 	fetchPaymentsByUser,
-	cancelPayment,
+	checkPayment,
 	getAllPaymentsService,
 };

@@ -312,6 +312,19 @@ it.each([
 	expect(screen.queryAllByText(/^(Cancel|Delete)\s*$/)).toHaveLength(count);
 });
 
+it.each([
+	['demoManager', 0],
+	['customer', 1],
+] as const)('%s sees %i buttons to repeat a refund', async (who, count) => {
+	const payment = { status: 'PAID', amount: 100 };
+	vi.spyOn(api, 'get').mockResolvedValue({
+		data: { ...BOOKINGS[1], status: 'CANCELED', payment },
+	});
+	open(who, <BookingDetails />, 2);
+	await screen.findByText('Waiting for refund');
+	expect(screen.queryAllByText('Repeat the refund')).toHaveLength(count);
+});
+
 it('own listings: a practice one has no buttons, an ordinary one has', async () => {
 	open('demoGuest', <MyAccommodations />);
 	expect(controlsIn(await rowOf('Practice house'))).toMatchObject({ edit: false, remove: false });

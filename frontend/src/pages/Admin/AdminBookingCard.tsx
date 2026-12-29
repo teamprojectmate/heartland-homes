@@ -2,9 +2,10 @@ import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AccommodationImage from '../../components/AccommodationImage';
 import StatusSelect from '../../components/selects/StatusSelect';
+import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import type { Booking } from '../../types';
-import { closedStatuses } from '../../utils/bookingRules';
+import { closedStatuses, paymentState } from '../../utils/bookingRules';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapStatus } from '../../utils/translations';
@@ -93,17 +94,7 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 
 					<p>
 						<strong>{t('booking.payment')}:</strong>{' '}
-						{booking.payment ? (
-							<span
-								className={`badge badge-status badge-status-${
-									booking.payment.status === 'PAID' ? 'paid' : 'pending'
-								}`}
-							>
-								{booking.payment.status === 'PAID' ? t('status.paid') : t('status.awaitingPayment')}
-							</span>
-						) : (
-							<span className="badge badge-status badge-status-unknown">—</span>
-						)}
+						<StatusBadge status={paymentState(booking.payment, booking.status)} context="payment" />
 					</p>
 				</div>
 

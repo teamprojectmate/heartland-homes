@@ -8,6 +8,8 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { type Payment, Prisma } from '@prisma/client';
 import { addDays, kyivDay } from '../common/calendar';
 import { DemoService } from '../demo/demo.service';
+import { SettlementService } from '../payments/settlement.service';
+import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BOOKING_MESSAGES } from './booking-rules';
 import { BookingsService } from './bookings.service';
@@ -63,6 +65,8 @@ const mockDemoService = {
 	emailMask: async () => (person: unknown) => person,
 };
 
+const mockUnpaidService = { releaseForRead: jest.fn(), releaseForChange: jest.fn() };
+
 describe('BookingsService', () => {
 	let service: BookingsService;
 
@@ -78,6 +82,9 @@ describe('BookingsService', () => {
 				BookingsService,
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: DemoService, useValue: mockDemoService },
+				// Money is tested on the real database
+				{ provide: SettlementService, useValue: {} },
+				{ provide: UnpaidBookingsService, useValue: mockUnpaidService },
 			],
 		}).compile();
 
@@ -202,7 +209,8 @@ describe('BookingsService', () => {
 
 			expect(result).toEqual(mockBooking);
 			expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-			expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+			// The listing and the user are locked
+			expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
 			expect(mockPrismaService.booking.create).toHaveBeenCalledWith(
 				expect.objectContaining({
 					data: expect.objectContaining({
@@ -272,17 +280,6 @@ describe('BookingsService', () => {
 			expect(mockPrismaService.booking.update).toHaveBeenCalledWith(
 				expect.objectContaining({ data: { status: 'CANCELED' } }),
 			);
-		});
-
-		it('should not let a customer cancel a paid booking', async () => {
-			mockPrismaService.booking.findUnique.mockResolvedValue({
-				...mockBooking,
-				payment: { status: 'PAID' } as Payment,
-			});
-
-			await expect(
-				service.update(1, { status: 'CANCELED' }, mockBooking.userId, 'CUSTOMER'),
-			).rejects.toThrow(BOOKING_MESSAGES.paid);
 		});
 
 		it('should reject changing the accommodation of a booking', async () => {

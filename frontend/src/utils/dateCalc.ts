@@ -30,6 +30,10 @@ const format = (
 /** A moment, such as the time of a payment: the day it was for the visitor. */
 export const formatDate = (moment: string | Date | null | undefined): string => format(moment);
 
+/** A moment of the near future, such as the end of the time to pay, on the clock of the visitor. */
+export const formatDayAndTime = (moment: Date): string =>
+	format(moment, { year: undefined, hour: '2-digit', minute: '2-digit' });
+
 /** A calendar day, such as a check-in. It comes as midnight UTC and is the same day in every time zone. */
 export const formatDay = (day: string | null | undefined): string =>
 	format(day, { timeZone: 'UTC' });

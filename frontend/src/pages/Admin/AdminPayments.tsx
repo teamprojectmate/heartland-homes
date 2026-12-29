@@ -9,9 +9,14 @@ import StatusBadge from '../../components/status/StatusBadge';
 import AdminTable from '../../pages/Admin/AdminTable';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchAllPayments } from '../../store/slices/paymentsSlice';
+import type { Payment, PaymentStatus } from '../../types';
+import { paymentState } from '../../utils/bookingRules';
 import { formatMoney } from '../../utils/formatMoney';
+import { getStatusLabel } from '../../utils/statusLabels';
 
 import '../../styles/components/admin/_admin-tables.scss';
+
+const STATUSES: PaymentStatus[] = ['PENDING', 'PAID', 'REFUNDED', 'FAILED', 'CANCELED'];
 
 const AdminPayments = () => {
 	const { t } = useTranslation();
@@ -49,7 +54,10 @@ const AdminPayments = () => {
 			key: 'status',
 			label: t('admin.status'),
 			render: (p: Record<string, unknown>) => (
-				<StatusBadge status={p.status as string} context="payment" />
+				<StatusBadge
+					status={paymentState(p as Payment, (p as Payment).booking?.status)}
+					context="payment"
+				/>
 			),
 		},
 	];
@@ -67,10 +75,11 @@ const AdminPayments = () => {
 					}}
 				>
 					<option value="">{t('admin.all')}</option>
-					<option value="PENDING">{t('status.awaitingPayment')}</option>
-					<option value="PAID">{t('status.paid')}</option>
-					<option value="FAILED">{t('status.failed')}</option>
-					<option value="CANCELED">{t('status.cancelled')}</option>
+					{STATUSES.map((status) => (
+						<option key={status} value={status}>
+							{getStatusLabel(status, t, 'payment').text}
+						</option>
+					))}
 				</select>
 			</div>
 

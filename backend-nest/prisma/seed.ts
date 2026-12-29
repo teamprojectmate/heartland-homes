@@ -1,6 +1,13 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { AccommodationStatus, DemoKind, PrismaClient, Role } from '@prisma/client';
+import {
+	AccommodationStatus,
+	BookingStatus,
+	DemoKind,
+	PaymentStatus,
+	PrismaClient,
+	Role,
+} from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { CURRENCY, stayTotal } from '../src/common/money';
 import { assertLocalDatabase } from './local-database';
@@ -136,13 +143,16 @@ async function createBookings(customerId: number, customer2Id: number) {
 			accommodation.dailyRate,
 		);
 
-		const created = await prisma.booking.create({ data: { ...booking, totalPrice } });
+		const created = await prisma.booking.create({
+			data: { ...booking, totalPrice, status: BookingStatus.COMPLETED },
+		});
 
 		await prisma.payment.create({
 			data: {
 				bookingId: created.id,
 				amount: totalPrice,
 				currency: CURRENCY,
+				status: PaymentStatus.PAID,
 			},
 		});
 	}

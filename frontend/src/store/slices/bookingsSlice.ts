@@ -35,6 +35,10 @@ function updatePageState(state: BookingsState, payload: PaginatedResponse<Bookin
 	state.totalElements = payload.totalElements;
 }
 
+function replaceBooking(state: BookingsState, booking: Booking) {
+	state.bookings = state.bookings.map((b) => (b.id === booking.id ? booking : b));
+}
+
 function removeBooking(state: BookingsState, id: number) {
 	state.bookings = state.bookings.filter((b) => b.id !== id);
 	state.totalElements = Math.max(0, state.totalElements - 1);
@@ -103,12 +107,11 @@ export const changeBookingStatus = createAsyncThunk(
 );
 
 // Cancel booking (user)
-export const cancelBooking = createAsyncThunk<number, number, { rejectValue: string }>(
+export const cancelBooking = createAsyncThunk<Booking, number, { rejectValue: string }>(
 	'bookings/cancelBooking',
 	async (id, { rejectWithValue }) => {
 		try {
-			await bookingsService.cancelBooking(id);
-			return id;
+			return await bookingsService.cancelBooking(id);
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to cancel booking'));
 		}
@@ -184,13 +187,11 @@ const bookingsSlice = createSlice({
 			})
 			// Change status
 			.addCase(changeBookingStatus.fulfilled, (state, action) => {
-				const idx = state.bookings.findIndex((b) => b.id === action.payload.id);
-				if (idx !== -1) state.bookings[idx] = action.payload;
+				replaceBooking(state, action.payload);
 			})
-			// Cancel booking — update status, don't remove
+			// Cancel booking: it stays in the list, with the new state of its payment
 			.addCase(cancelBooking.fulfilled, (state, action) => {
-				const idx = state.bookings.findIndex((b) => b.id === action.payload);
-				if (idx !== -1) state.bookings[idx].status = 'CANCELED';
+				replaceBooking(state, action.payload);
 			})
 			// Delete booking — remove from list
 			.addCase(deleteBooking.fulfilled, (state, action) => {

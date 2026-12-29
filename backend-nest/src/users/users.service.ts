@@ -8,6 +8,7 @@ import type { Prisma, Role } from '@prisma/client';
 import { notOver } from '../bookings/booking-rules';
 import { kyivDay } from '../common/calendar';
 import { DemoService } from '../demo/demo.service';
+import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UpdateUserDto } from './dto/update-user.dto';
 
@@ -26,6 +27,7 @@ export class UsersService {
 	constructor(
 		private prisma: PrismaService,
 		private demo: DemoService,
+		private unpaid: UnpaidBookingsService,
 	) {}
 
 	async findAll(viewerId: number, viewerRole: Role) {
@@ -101,6 +103,7 @@ export class UsersService {
 		}
 
 		this.demo.checkManagedUser(user);
+		await this.unpaid.releaseForChange({ OR: [{ userId }, { accommodation: { userId } }] });
 
 		await this.prisma.$transaction(async (tx) => {
 			// The locks that a new booking also takes: none can appear between the check and the delete

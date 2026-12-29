@@ -65,10 +65,4 @@ describe('refuseStatus, cancel', () => {
 		const row = booking('CONFIRMED', undefined, inDays(checkIn));
 		expect(refuseStatus(row, 'CANCELED', isManager, TODAY)).toBe(expected);
 	});
-
-	it.each([true, false])('is refused for a paid one, manager: %s', (isManager) => {
-		expect(refuseStatus(booking('CONFIRMED', 'PAID'), 'CANCELED', isManager, TODAY)).toBe(
-			BOOKING_MESSAGES.paid,
-		);
-	});
 });

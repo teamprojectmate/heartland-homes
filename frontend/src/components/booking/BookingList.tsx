@@ -8,7 +8,7 @@ import '../../styles/components/booking/_bookings.scss';
 
 type BookingListProps = {
 	bookings?: Booking[];
-	onCancel?: (id: number) => void;
+	onCancel?: (booking: Booking) => void;
 	onPay?: (id: number) => void;
 	onDelete?: (id: number) => void;
 	page?: number;

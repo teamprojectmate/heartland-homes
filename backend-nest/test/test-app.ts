@@ -2,28 +2,20 @@ import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { Prisma, Role, User } from '@prisma/client';
-import Stripe from 'stripe';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { addDays, kyivDay } from '../src/common/calendar';
 import { APP_OPTIONS, configureApp } from '../src/configure-app';
-import { PaymentsService } from '../src/payments/payments.service';
+import { StripeGateway } from '../src/payments/stripe-gateway.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-
-/** Replaces the only Stripe request that the app makes. */
-export const createStripeSession = jest.fn();
+import { fakeStripe } from './fake-stripe';
 
 export async function startTestApp(): Promise<NestExpressApplication> {
 	const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
 	const app = testingModule.createNestApplication<NestExpressApplication>(APP_OPTIONS);
 	configureApp(app);
 
-	// No other Stripe method exists here, so a new call fails the test and never reaches Stripe.
-	// The check of the webhook signature is the real one: it works without the network.
-	app.get(PaymentsService)['stripe'] = {
-		checkout: { sessions: { create: createStripeSession } },
-		webhooks: Stripe.webhooks,
-	} as unknown as Stripe;
+	Object.assign(app.get(StripeGateway), { stripe: fakeStripe });
 
 	// One open port for all requests: parallel requests would each try to open their own
 	await app.listen(0, '127.0.0.1');
@@ -107,32 +99,4 @@ export async function inOrder(
 		}
 	});
 	return Promise.all(answers);
-}
-
-/** What Stripe sends when the money is taken, signed with this secret. */
-export function sendPaidEvent(
-	app: NestExpressApplication,
-	paymentId: number,
-	secret = 'whsec_fake',
-): request.Test {
-	const event = {
-		id: 'evt_test',
-		object: 'event',
-		type: 'checkout.session.completed',
-		data: {
-			object: {
-				id: 'cs_test',
-				payment_status: 'paid',
-				metadata: { paymentId: String(paymentId) },
-			},
-		},
-	};
-	// Indented like the body that Stripe sends: the signature fits only these exact bytes
-	const payload = JSON.stringify(event, null, 2);
-
-	return request(app.getHttpServer())
-		.post('/payments/webhook')
-		.set('Content-Type', 'application/json')
-		.set('Stripe-Signature', Stripe.webhooks.generateTestHeaderString({ payload, secret }))
-		.send(payload);
 }

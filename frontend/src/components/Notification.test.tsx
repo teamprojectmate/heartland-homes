@@ -14,11 +14,9 @@ describe('Notification', () => {
 		vi.useRealTimers();
 	});
 
-	it('keeps an error until the visitor closes it', () => {
+	it.each(['danger', 'info'])('keeps "%s" until the visitor closes it', (type) => {
 		const onClose = vi.fn();
-		render(
-			<Notification message="Failed to delete accommodation" type="danger" onClose={onClose} />,
-		);
+		render(<Notification message="The refund is not finished" type={type} onClose={onClose} />);
 
 		act(() => vi.advanceTimersByTime(LONG_AFTER_MS));
 		expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -29,8 +27,8 @@ describe('Notification', () => {
 		expect(onClose).toHaveBeenCalledOnce();
 	});
 
-	it('closes good news by itself', () => {
-		render(<Notification message="Saved" />);
+	it.each(['success', 'warning'])('closes "%s" by itself', (type) => {
+		render(<Notification message="Saved" type={type} />);
 
 		act(() => vi.advanceTimersByTime(LONG_AFTER_MS));
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();

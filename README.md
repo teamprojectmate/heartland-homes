@@ -227,7 +227,7 @@ JWT_SECRET=your-secret
 | Users | `GET/PUT /users/me`, `GET /users`, `PUT /users/:id/role`, `DELETE /users/:id` |
 | Accommodations | `GET/POST /accommodations`, `GET/PUT/DELETE /accommodations/:id`, `GET /accommodations/search`, `PATCH /accommodations/:id/status` |
 | Bookings | `GET/POST /bookings`, `GET/PUT/DELETE /bookings/:id`, `GET /bookings/my` |
-| Payments | `POST /payments`, `GET /payments`, `GET /payments/cancel`, `POST /payments/webhook` |
+| Payments | `POST /payments`, `GET /payments`, `POST /payments/check`, `POST /payments/webhook` |
 
 ## Testing
 

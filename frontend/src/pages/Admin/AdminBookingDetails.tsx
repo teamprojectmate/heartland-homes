@@ -7,12 +7,14 @@ import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { FormSkeleton } from '../../components/skeletons';
+import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch } from '../../store/hooks';
 import { deleteBooking, updateBookingStatus } from '../../store/slices/bookingsSlice';
-import type { Booking, BookingStatus } from '../../types';
+import type { Booking } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
-import { closedStatuses } from '../../utils/bookingRules';
+import { closedStatuses, paymentState } from '../../utils/bookingRules';
+import { confirmStatus } from '../../utils/cancelQuestion';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
@@ -52,10 +54,11 @@ const AdminBookingDetails = () => {
 
 	// Update the page only after the server accepted the change
 	const handleStatusChange = async (newStatus: string) => {
-		if (!booking) return;
+		if (!booking || !confirmStatus(booking, newStatus, t)) return;
+		setActionError(null);
 		const result = await dispatch(updateBookingStatus({ booking, status: newStatus }));
 		if (updateBookingStatus.fulfilled.match(result)) {
-			setBooking({ ...booking, status: newStatus as BookingStatus });
+			setBooking(result.payload);
 		} else {
 			setActionError((result.payload as string | undefined) ?? t('admin.updateError'));
 		}
@@ -63,6 +66,7 @@ const AdminBookingDetails = () => {
 
 	const handleDelete = async () => {
 		if (!booking || !window.confirm(t('booking.deleteConfirm'))) return;
+		setActionError(null);
 		const result = await dispatch(deleteBooking(booking.id));
 		if (deleteBooking.fulfilled.match(result)) {
 			navigate('/admin/bookings');
@@ -83,12 +87,18 @@ const AdminBookingDetails = () => {
 		);
 
 	const status = mapStatus(booking.status, t);
+	const payment = paymentState(booking.payment, booking.status);
 	const { accommodation } = booking;
 
 	return (
 		<div className="booking-details-page container">
 			{actionError && (
-				<Notification message={actionError} type="danger" onClose={() => setActionError(null)} />
+				<Notification
+					message={actionError}
+					type="danger"
+					onClose={() => setActionError(null)}
+					scrollIntoView
+				/>
 			)}
 			<div className="booking-details-header">
 				<Link to="/admin/bookings" className="btn-secondary" style={{ marginBottom: '1rem' }}>
@@ -134,6 +144,11 @@ const AdminBookingDetails = () => {
 								{status.label}
 							</span>
 						</p>
+						<p>
+							<strong>{t('booking.payment')}:</strong>{' '}
+							<StatusBadge status={payment} context="payment" />
+						</p>
+						{payment === 'REFUND_FAILED' && <p>{t('booking.refundFailedText')}</p>}
 					</div>
 
 					<div

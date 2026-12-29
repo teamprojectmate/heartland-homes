@@ -3,19 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import type { Booking } from '../../types';
+import { bookingActions } from '../../utils/bookingRules';
 import { formatMoney } from '../../utils/formatMoney';
 
 interface BookingActionsProps {
 	booking: Booking;
 	onCancel: () => void;
+	onRepeatRefund: () => void;
 	onDelete: () => void;
 }
 
-const BookingActions = ({ booking, onCancel, onDelete }: BookingActionsProps) => {
+const BookingActions = ({ booking, onCancel, onRepeatRefund, onDelete }: BookingActionsProps) => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { isDemoManager } = useDemoRules();
-	const isPaid = booking.payment?.status === 'PAID';
+	const { canPay, canCancel, canRepeatRefund } = bookingActions(booking, new Date());
 
 	return (
 		<div className="actions-card">
@@ -23,7 +25,7 @@ const BookingActions = ({ booking, onCancel, onDelete }: BookingActionsProps) =>
 				<span className="price">{formatMoney(booking.totalPrice)}</span>
 			</div>
 
-			{!booking.payment && booking.status === 'PENDING' && (
+			{canPay && (
 				<button
 					type="button"
 					className="btn btn-success"
@@ -32,9 +34,14 @@ const BookingActions = ({ booking, onCancel, onDelete }: BookingActionsProps) =>
 					{t('booking.pay')}
 				</button>
 			)}
-			{!isDemoManager && !isPaid && booking.status !== 'CANCELED' && (
+			{!isDemoManager && canCancel && (
 				<button type="button" className="btn btn-danger" onClick={onCancel}>
 					{t('booking.cancelBooking')}
+				</button>
+			)}
+			{!isDemoManager && canRepeatRefund && (
+				<button type="button" className="btn btn-secondary" onClick={onRepeatRefund}>
+					{t('booking.repeatRefund')}
 				</button>
 			)}
 			{!isDemoManager && !booking.payment && booking.status === 'CANCELED' && (

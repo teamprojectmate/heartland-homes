@@ -1,15 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import type { Booking } from '../../types';
+import { paymentState } from '../../utils/bookingRules';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
+import StatusBadge from '../status/StatusBadge';
+import HeldUntil from './HeldUntil';
 
 const BookingSummary = ({ booking }: { booking: Booking }) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const status = mapStatus(booking.status, t);
-	const isPaid = booking.payment?.status === 'PAID';
+	const payment = paymentState(booking.payment, booking.status);
 
 	return (
 		<div className="booking-info-card">
@@ -43,12 +46,10 @@ const BookingSummary = ({ booking }: { booking: Booking }) => {
 				</p>
 				<p>
 					<strong>{t('booking.payment')}:</strong>{' '}
-					{isPaid ? (
-						<span className="badge badge-status badge-status-paid">{t('booking.paid')}</span>
-					) : (
-						<span className="badge badge-status badge-status-pending">{t('booking.unpaid')}</span>
-					)}
+					<StatusBadge status={payment} context="payment" />
 				</p>
+				{payment === 'REFUND_FAILED' && <p>{t('booking.refundFailedText')}</p>}
+				<HeldUntil booking={booking} />
 				<p className="total-price">
 					<strong>{t('booking.totalPrice')}:</strong>{' '}
 					<span className="price">{formatMoney(booking.totalPrice)}</span>
