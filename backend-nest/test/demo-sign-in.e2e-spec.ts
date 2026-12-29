@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Role, User } from '@prisma/client';
 import request from 'supertest';
-import { kyivDay } from '../src/demo/practice-rows';
+import { kyivDay } from '../src/common/calendar';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { clearDatabase, createAccommodation, createUser, startTestApp } from './test-app';
 
@@ -147,7 +147,11 @@ describe('The practice rows (e2e)', () => {
 		expect(new Set(bookings.map(({ accommodationId }) => accommodationId)).size).toBe(4);
 
 		const today = kyivDay(new Date());
-		for (const { status, userId, checkInDate, checkOutDate } of bookings) {
+		const listings = await prisma.accommodation.findMany();
+		const rates = new Map(listings.map(({ id, dailyRate }) => [id, dailyRate]));
+		for (const { status, userId, checkInDate, checkOutDate, ...booking } of bookings) {
+			// Each practice booking is for three nights
+			expect(booking.totalPrice).toEqual(rates.get(booking.accommodationId)?.mul(3));
 			expect(userId).toBe(guest.id);
 			expect(status === 'COMPLETED' ? checkOutDate < today : checkInDate > today).toBe(true);
 		}

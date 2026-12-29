@@ -1,8 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { kyivDay } from '../common/calendar';
+import { stayTotal } from '../common/money';
 import { PrismaService } from '../prisma/prisma.service';
 import { DemoService } from './demo.service';
-import { findFreeStay, kyivDay, PRACTICE_BOOKINGS, PRACTICE_LISTING } from './practice-rows';
+import { findFreeStay, PRACTICE_BOOKINGS, PRACTICE_LISTING } from './practice-rows';
 
 /** Brings the practice rows of the demo back, so that every day has something to approve. */
 @Injectable()
@@ -64,8 +66,8 @@ export class DemoRestoreService {
 	): Promise<void> {
 		// First the listings and then the bookings, as in `bookings.service.ts`: another order
 		// could end in a deadlock. No new booking can take the dates until the end.
-		const listings = await tx.$queryRaw<{ id: number }[]>`
-			SELECT id FROM accommodations WHERE "demoKind" = 'SEED' ORDER BY id FOR UPDATE`;
+		const listings = await tx.$queryRaw<{ id: number; dailyRate: Prisma.Decimal }[]>`
+			SELECT id, "dailyRate" FROM accommodations WHERE "demoKind" = 'SEED' ORDER BY id FOR UPDATE`;
 		// Waits for a payment that is being created, so that the next query sees it
 		await tx.$queryRaw`SELECT id FROM bookings WHERE "isPractice" ORDER BY id FOR UPDATE`;
 
@@ -77,6 +79,7 @@ export class DemoRestoreService {
 		await tx.booking.deleteMany({ where: { isPractice: true } });
 
 		const listingIds = listings.map(({ id }) => id);
+		const rates = new Map(listings.map(({ id, dailyRate }) => [id, dailyRate]));
 		const taken = await tx.booking.findMany({
 			where: { accommodationId: { in: listingIds }, status: { not: 'CANCELED' } },
 			select: { accommodationId: true, checkInDate: true, checkOutDate: true },
@@ -86,7 +89,8 @@ export class DemoRestoreService {
 			// Each one starts from its own listing, so that they do not all look the same
 			const order = [...listingIds.slice(index), ...listingIds.slice(0, index)];
 			const stay = findFreeStay(order, taken, today, firstDay);
-			if (!stay) {
+			const dailyRate = stay && rates.get(stay.accommodationId);
+			if (!dailyRate) {
 				// Visitors can book everything for years: the other rows are restored all the same
 				this.logger.warn(`No free dates for a practice booking: ${status}`);
 				continue;
@@ -96,6 +100,7 @@ export class DemoRestoreService {
 				data: {
 					...stay,
 					status,
+					totalPrice: stayTotal(stay.checkInDate, stay.checkOutDate, dailyRate),
 					userId: guestId,
 					isPractice: true,
 					// Lists are sorted by this field: equal values would mix the pages

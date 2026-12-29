@@ -7,16 +7,16 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Prisma, Role } from '@prisma/client';
+import type { Accommodation, Booking, Prisma, Role } from '@prisma/client';
 import Stripe from 'stripe';
+import { nightsBetween } from '../common/calendar';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { CURRENCY, stayTotal, toKopiykas } from '../common/money';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreatePaymentDto } from './dto/create-payment.dto';
 import type { SearchPaymentDto } from './dto/search-payment.dto';
 
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
-const STRIPE_AMOUNT_MULTIPLIER = 100;
 const NUMERIC_PATTERN = /^\d+$/;
 
 const PAYMENT_INCLUDE = {
@@ -111,21 +111,21 @@ export class PaymentsService {
 			await this.prisma.payment.delete({ where: { id: booking.payment.id } });
 		}
 
-		const nights = Math.ceil(
-			(booking.checkOutDate.getTime() - booking.checkInDate.getTime()) / MS_PER_DAY,
-		);
-		const amount = nights * booking.accommodation.dailyRate;
+		const nights = nightsBetween(booking.checkInDate, booking.checkOutDate);
+		const amount = await this.savedTotal(booking);
 
 		const payment = await this.prisma.payment.create({
 			data: {
 				bookingId: booking.id,
 				amount,
-				currency: 'UAH',
+				currency: CURRENCY,
 				status: 'PENDING',
 			},
 		});
 
-		this.logger.log(`Payment #${payment.id} created: ${amount} UAH for booking #${booking.id}`);
+		this.logger.log(
+			`Payment #${payment.id} created: ${amount} ${CURRENCY} for booking #${booking.id}`,
+		);
 
 		let sessionUrl: string | null = null;
 
@@ -140,12 +140,12 @@ export class PaymentsService {
 					line_items: [
 						{
 							price_data: {
-								currency: 'uah',
+								currency: CURRENCY.toLowerCase(),
 								product_data: {
 									name: booking.accommodation.name,
 									description: `${nights} night(s) in ${booking.accommodation.city}`,
 								},
-								unit_amount: Math.round(amount * STRIPE_AMOUNT_MULTIPLIER),
+								unit_amount: toKopiykas(amount),
 							},
 							quantity: 1,
 						},
@@ -278,5 +278,18 @@ export class PaymentsService {
 				`Webhook: payment #${paymentId} → PAID, booking #${payment.bookingId} → CONFIRMED`,
 			);
 		}
+	}
+
+	/** Empty only in a booking that the previous version of the API made: it is filled here. */
+	private async savedTotal(
+		booking: Booking & { accommodation: Accommodation },
+	): Promise<Prisma.Decimal> {
+		if (booking.totalPrice) {
+			return booking.totalPrice;
+		}
+		const { id, checkInDate, checkOutDate, accommodation } = booking;
+		const totalPrice = stayTotal(checkInDate, checkOutDate, accommodation.dailyRate);
+		await this.prisma.booking.update({ where: { id }, data: { totalPrice } });
+		return totalPrice;
 	}
 }

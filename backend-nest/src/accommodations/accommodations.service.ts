@@ -5,6 +5,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import type { AccommodationStatus, Prisma, Role } from '@prisma/client';
+import { kyivDay } from '../common/calendar';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { DemoService } from '../demo/demo.service';
@@ -163,7 +164,7 @@ export class AccommodationsService {
 			where: {
 				accommodationId,
 				status: { not: 'CANCELED' },
-				checkOutDate: { gte: new Date() },
+				checkOutDate: { gt: kyivDay(new Date()) },
 			},
 			select: { checkInDate: true, checkOutDate: true },
 			orderBy: { checkInDate: 'asc' },

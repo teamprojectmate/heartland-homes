@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { AccommodationStatus, DemoKind, PrismaClient, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { CURRENCY, stayTotal } from '../src/common/money';
 import { assertLocalDatabase } from './local-database';
 import { seedListings } from './seed-listings';
 
@@ -129,18 +130,19 @@ async function createBookings(customerId: number, customer2Id: number) {
 		const accommodation = allAccommodations.find((a) => a.id === booking.accommodationId);
 		if (!accommodation) continue;
 
-		const nights = Math.ceil(
-			(booking.checkOutDate.getTime() - booking.checkInDate.getTime()) / (1000 * 60 * 60 * 24),
+		const totalPrice = stayTotal(
+			booking.checkInDate,
+			booking.checkOutDate,
+			accommodation.dailyRate,
 		);
-		const amount = nights * accommodation.dailyRate;
 
-		const created = await prisma.booking.create({ data: booking });
+		const created = await prisma.booking.create({ data: { ...booking, totalPrice } });
 
 		await prisma.payment.create({
 			data: {
 				bookingId: created.id,
-				amount,
-				currency: 'UAH',
+				amount: totalPrice,
+				currency: CURRENCY,
 			},
 		});
 	}

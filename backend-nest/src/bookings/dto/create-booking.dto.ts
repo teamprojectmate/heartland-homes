@@ -1,16 +1,14 @@
-import { Type } from 'class-transformer';
-import { IsDate, IsInt, IsPositive } from 'class-validator';
+import { IsInt, IsPositive } from 'class-validator';
+import { IsDay } from '../../common/is-day.decorator';
 
 export class CreateBookingDto {
 	@IsInt()
 	@IsPositive()
 	accommodationId!: number;
 
-	@Type(() => Date)
-	@IsDate()
+	@IsDay()
 	checkInDate!: Date;
 
-	@Type(() => Date)
-	@IsDate()
+	@IsDay()
 	checkOutDate!: Date;
 }

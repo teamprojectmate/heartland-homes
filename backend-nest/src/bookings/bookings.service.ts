@@ -5,8 +5,10 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import type { Prisma, Role } from '@prisma/client';
+import type { Accommodation, Prisma, Role } from '@prisma/client';
+import { kyivDay } from '../common/calendar';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateBookingDto } from './dto/create-booking.dto';
@@ -103,20 +105,11 @@ export class BookingsService {
 	async create(dto: CreateBookingDto, userId: number) {
 		this.validateDates(dto.checkInDate, dto.checkOutDate);
 
-		const accommodation = await this.prisma.accommodation.findUnique({
-			where: { id: dto.accommodationId },
-		});
-
-		if (!accommodation) {
-			throw new NotFoundException('Accommodation not found');
-		}
-
-		if (accommodation.status !== 'PERMITTED') {
-			throw new BadRequestException('Accommodation is not available for booking');
-		}
-
 		return this.prisma.$transaction(async (tx) => {
-			await this.lockAccommodation(tx, dto.accommodationId);
+			const { status, dailyRate } = await this.lockAccommodation(tx, dto.accommodationId);
+			if (status !== 'PERMITTED') {
+				throw new BadRequestException('Accommodation is not available for booking');
+			}
 			await this.checkOverlap(tx, dto.accommodationId, dto.checkInDate, dto.checkOutDate);
 
 			return tx.booking.create({
@@ -125,6 +118,7 @@ export class BookingsService {
 					userId,
 					checkInDate: dto.checkInDate,
 					checkOutDate: dto.checkOutDate,
+					totalPrice: stayTotal(dto.checkInDate, dto.checkOutDate, dailyRate),
 				},
 				include: BOOKING_INCLUDE,
 			});
@@ -186,12 +180,17 @@ export class BookingsService {
 		}
 
 		const updated = await this.prisma.$transaction(async (tx) => {
-			await this.lockAccommodation(tx, booking.accommodationId);
+			const { dailyRate } = await this.lockAccommodation(tx, booking.accommodationId);
 			await this.checkOverlap(tx, booking.accommodationId, checkIn, checkOut, id);
 
 			return tx.booking.update({
 				where: { id },
-				data: { ...data, checkInDate: checkIn, checkOutDate: checkOut },
+				data: {
+					...data,
+					checkInDate: checkIn,
+					checkOutDate: checkOut,
+					...(datesChanged && { totalPrice: stayTotal(checkIn, checkOut, dailyRate) }),
+				},
 				include: BOOKING_INCLUDE,
 			});
 		});
@@ -224,12 +223,18 @@ export class BookingsService {
 	/**
 	 * Row lock on the accommodation serialises concurrent bookings for the same place,
 	 * so two requests cannot both pass the overlap check and insert overlapping dates.
+	 * The price is read under the same lock, so the saved total is the price at that moment.
 	 */
 	private async lockAccommodation(
 		tx: Prisma.TransactionClient,
 		accommodationId: number,
-	): Promise<void> {
-		await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${accommodationId} FOR UPDATE`;
+	): Promise<Pick<Accommodation, 'status' | 'dailyRate'>> {
+		const [accommodation] = await tx.$queryRaw<Pick<Accommodation, 'status' | 'dailyRate'>[]>`
+			SELECT status, "dailyRate" FROM accommodations WHERE id = ${accommodationId} FOR UPDATE`;
+		if (!accommodation) {
+			throw new NotFoundException('Accommodation not found');
+		}
+		return accommodation;
 	}
 
 	private async checkOverlap(
@@ -262,10 +267,7 @@ export class BookingsService {
 			throw new BadRequestException('Check-out date must be after check-in date');
 		}
 
-		const now = new Date();
-		now.setHours(0, 0, 0, 0);
-
-		if (checkIn < now) {
+		if (checkIn < kyivDay(new Date())) {
 			throw new BadRequestException('Check-in date cannot be in the past');
 		}
 	}

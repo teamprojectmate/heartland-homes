@@ -5,7 +5,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import type { Payment } from '@prisma/client';
+import { type Payment, Prisma } from '@prisma/client';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingsService } from './bookings.service';
@@ -19,9 +19,6 @@ const mockPrismaService = {
 		update: jest.fn(),
 		delete: jest.fn(),
 		count: jest.fn(),
-	},
-	accommodation: {
-		findUnique: jest.fn(),
 	},
 	$queryRaw: jest.fn(),
 	$transaction: jest.fn(),
@@ -47,7 +44,7 @@ const mockAccommodation = {
 	type: 'HOUSE' as const,
 	status: 'PERMITTED' as const,
 	city: 'Kyiv',
-	dailyRate: 100,
+	dailyRate: new Prisma.Decimal(100),
 	amenities: [],
 	userId: 200,
 	createdAt: new Date(),
@@ -166,17 +163,16 @@ describe('BookingsService', () => {
 		});
 
 		it('should throw NotFoundException when accommodation does not exist', async () => {
-			mockPrismaService.accommodation.findUnique.mockResolvedValue(null);
+			mockPrismaService.$queryRaw.mockResolvedValue([]);
 
 			await expect(service.create(createDto, 100)).rejects.toThrow(NotFoundException);
 			await expect(service.create(createDto, 100)).rejects.toThrow('Accommodation not found');
 		});
 
 		it('should throw BadRequestException when accommodation is not PERMITTED', async () => {
-			mockPrismaService.accommodation.findUnique.mockResolvedValue({
-				...mockAccommodation,
-				status: 'REQUIRES_VERIFICATION',
-			});
+			mockPrismaService.$queryRaw.mockResolvedValue([
+				{ ...mockAccommodation, status: 'REQUIRES_VERIFICATION' },
+			]);
 
 			await expect(service.create(createDto, 100)).rejects.toThrow(BadRequestException);
 			await expect(service.create(createDto, 100)).rejects.toThrow(
@@ -185,7 +181,7 @@ describe('BookingsService', () => {
 		});
 
 		it('should throw ConflictException when dates overlap with existing booking', async () => {
-			mockPrismaService.accommodation.findUnique.mockResolvedValue(mockAccommodation);
+			mockPrismaService.$queryRaw.mockResolvedValue([mockAccommodation]);
 			mockPrismaService.booking.findFirst.mockResolvedValue(mockBooking);
 
 			await expect(service.create(createDto, 100)).rejects.toThrow(ConflictException);
@@ -195,7 +191,7 @@ describe('BookingsService', () => {
 		});
 
 		it('should create a booking when all validations pass', async () => {
-			mockPrismaService.accommodation.findUnique.mockResolvedValue(mockAccommodation);
+			mockPrismaService.$queryRaw.mockResolvedValue([mockAccommodation]);
 			mockPrismaService.booking.findFirst.mockResolvedValue(null);
 			mockPrismaService.booking.create.mockResolvedValue(mockBooking);
 
@@ -216,6 +212,10 @@ describe('BookingsService', () => {
 	});
 
 	describe('update', () => {
+		beforeEach(() => {
+			mockPrismaService.$queryRaw.mockResolvedValue([mockAccommodation]);
+		});
+
 		const futureCheckIn = new Date();
 		futureCheckIn.setDate(futureCheckIn.getDate() + 20);
 		const futureCheckOut = new Date();

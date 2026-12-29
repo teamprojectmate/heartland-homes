@@ -1,6 +1,6 @@
 import { BookingStatus } from '@prisma/client';
-import { Type } from 'class-transformer';
-import { IsDate, IsEnum, IsInt, IsOptional, IsPositive } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsPositive } from 'class-validator';
+import { IsDay } from '../../common/is-day.decorator';
 
 export class UpdateBookingDto {
 	@IsInt()
@@ -8,13 +8,11 @@ export class UpdateBookingDto {
 	@IsOptional()
 	accommodationId?: number;
 
-	@Type(() => Date)
-	@IsDate()
+	@IsDay()
 	@IsOptional()
 	checkInDate?: Date;
 
-	@Type(() => Date)
-	@IsDate()
+	@IsDay()
 	@IsOptional()
 	checkOutDate?: Date;
 
