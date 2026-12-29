@@ -4,7 +4,9 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import type { Role } from '@prisma/client';
+import type { Prisma, Role } from '@prisma/client';
+import { notOver } from '../bookings/booking-rules';
+import { kyivDay } from '../common/calendar';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UpdateUserDto } from './dto/update-user.dto';
@@ -100,20 +102,29 @@ export class UsersService {
 
 		this.demo.checkManagedUser(user);
 
-		// Deleting cascades to the user's own bookings and to every booking on accommodations they own,
-		// with their payments — never wipe records of money already paid
-		const paidBookings = await this.prisma.booking.count({
-			where: {
-				payment: { status: 'PAID' },
-				OR: [{ userId }, { accommodation: { userId } }],
-			},
+		await this.prisma.$transaction(async (tx) => {
+			// The locks that a new booking also takes: none can appear between the check and the delete
+			await tx.$queryRaw`
+				SELECT id FROM accommodations WHERE "userId" = ${userId} ORDER BY id FOR UPDATE`;
+			await this.checkNoBookings(tx, userId);
+			await tx.user.delete({ where: { id: userId } });
 		});
-
-		if (paidBookings > 0) {
-			throw new ConflictException('User has paid bookings and cannot be deleted');
-		}
-
-		await this.prisma.user.delete({ where: { id: userId } });
 		return { message: 'User deleted' };
+	}
+
+	/** Deleting a user also deletes their bookings, their listings and the bookings of other guests there. */
+	private async checkNoBookings(tx: Prisma.TransactionClient, userId: number): Promise<void> {
+		const paid = await tx.booking.count({
+			where: { payment: { isNot: null }, OR: [{ userId }, { accommodation: { userId } }] },
+		});
+		if (paid > 0) {
+			throw new ConflictException('User has bookings with payments');
+		}
+		const booked = await tx.booking.count({
+			where: { accommodation: { userId }, ...notOver(kyivDay(new Date())) },
+		});
+		if (booked > 0) {
+			throw new ConflictException('User has accommodations with bookings that are not over');
+		}
 	}
 }

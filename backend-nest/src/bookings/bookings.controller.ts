@@ -86,11 +86,15 @@ export class BookingsController {
 		return this.bookingsService.update(id, dto, user.sub, user.role);
 	}
 
-	@ApiOperation({ summary: 'Cancel booking by ID' })
-	@ApiResponse({ status: 200, description: 'Booking cancelled successfully' })
+	@ApiOperation({ summary: 'Delete booking by ID' })
+	@ApiResponse({ status: 200, description: 'Booking deleted successfully' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — not the owner' })
 	@ApiResponse({ status: 404, description: 'Booking not found' })
+	@ApiResponse({
+		status: 409,
+		description: 'Booking has a payment, or a customer has not canceled it yet',
+	})
 	@Delete(':id')
 	remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.remove(id, user.sub, user.role);

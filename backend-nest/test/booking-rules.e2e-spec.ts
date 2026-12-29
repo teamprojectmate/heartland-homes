@@ -11,6 +11,7 @@ import {
 	createUser,
 	dayIn,
 	expectWaiting,
+	inOrder as passInOrder,
 	sendPaidEvent,
 	startTestApp,
 } from './test-app';
@@ -100,8 +101,9 @@ describe('Statuses (e2e)', () => {
 	);
 
 	it.each(cases)('%s, %s, from %s', async (who, money, from) => {
-		for (const next of STATUSES) {
-			const { id } = await saveBooking(from, money === 'paid' ? 'PAID' : undefined);
+		for (const [index, next] of STATUSES.entries()) {
+			// Each one has its own days: two bookings cannot share them
+			const { id } = await saveBooking(from, money === 'paid' ? 'PAID' : undefined, 30 + index);
 			const before = await read(id);
 
 			const { status } = await change(who, id, { status: next });
@@ -230,19 +232,8 @@ describe('Start of a payment (e2e)', () => {
 });
 
 describe('Two requests at once (e2e)', () => {
-	/** Holds the booking until both requests wait for it, so they always pass in this order. */
-	const inOrder = async (id: number, first: () => request.Test, second: () => request.Test) => {
-		const start = async (send: () => request.Test) => (await send()).status;
-		let answers: Promise<number>[] = [];
-		await prisma.$transaction(async (tx) => {
-			await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${id} FOR UPDATE`;
-			answers = [start(first)];
-			await expectWaiting(prisma, 1);
-			answers.push(start(second));
-			await expectWaiting(prisma, 2);
-		});
-		return Promise.all(answers);
-	};
+	const inOrder = (id: number, first: () => request.Test, second: () => request.Test) =>
+		passInOrder(prisma, 'bookings', id, [first, second]);
 
 	const stretch = (id: number) => () => change('customer', id, { checkOutDate: dayIn(33) });
 	const cancel = (id: number) => () => change('customer', id, { status: 'CANCELED' });

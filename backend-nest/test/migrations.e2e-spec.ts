@@ -6,6 +6,7 @@ import { assertTestDatabase } from '../prisma/local-database';
 /** Its own database: the other tests need theirs with all migrations. */
 const OLD_DATABASE = 'heartland_old_rows_test';
 const EXACT_MONEY = '20261229120000_exact_money_and_days';
+const BOOKING_RULES = '20261229150000_booking_rules_in_database';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -126,4 +127,80 @@ describe('Exact money and days, on rows of the previous version', () => {
 			});
 		},
 	);
+});
+
+describe('Booking rules in the database, on rows of the previous version', () => {
+	const migrate = async () => {
+		await old.query(readMigration(EXACT_MONEY));
+		await old.query(readMigration(BOOKING_RULES));
+	};
+	const readRows = async () => {
+		const { rows } = await old.query(
+			`SELECT b.*, p.amount, p.status AS "paymentStatus"
+				FROM bookings b LEFT JOIN payments p ON p."bookingId" = b.id ORDER BY b.id`,
+		);
+		return rows;
+	};
+
+	it('changes no rows: neighbours, canceled ones and stays with old amounts pass', async () => {
+		await saveBooking(1, 'CONFIRMED', '2027-03-01', '2027-03-04');
+		await savePayment(1, 'PAID', 60);
+		await saveBooking(2, 'PENDING', '2027-03-04', '2027-03-06');
+		await saveBooking(3, 'CANCELED', '2027-03-01', '2027-03-06');
+		await savePayment(3, 'CANCELED', 80);
+		await saveBooking(4, 'PENDING', '2027-03-01', '2027-03-04', 2);
+		await old.query(readMigration(EXACT_MONEY));
+		const before = await readRows();
+
+		await old.query(readMigration(BOOKING_RULES));
+
+		expect(before).toHaveLength(4);
+		expect(await readRows()).toEqual(before);
+		await expect(old.query('DELETE FROM bookings WHERE id = 1')).rejects.toThrow(
+			'payments_bookingId_fkey',
+		);
+	});
+
+	it.each<[string, () => Promise<unknown>, string]>([
+		[
+			'an overlap',
+			async () => {
+				await saveBooking(1, 'PENDING', '2027-03-01', '2027-03-04');
+				await saveBooking(2, 'CONFIRMED', '2027-03-03', '2027-03-06');
+			},
+			'bookings_no_overlap',
+		],
+		[
+			'a booking without nights',
+			() => saveBooking(1, 'CANCELED', '2027-03-01 10:00', '2027-03-01 18:00'),
+			'bookings_dates_check',
+		],
+		[
+			'a payment of zero',
+			async () => {
+				await saveBooking(1, 'PENDING', '2027-03-01', '2027-03-04');
+				await savePayment(1, 'CANCELED', 0);
+			},
+			'payments_amount_check',
+		],
+		[
+			'a price of zero',
+			() => old.query('UPDATE accommodations SET "dailyRate" = 0 WHERE id = 2'),
+			'accommodations_dailyRate_check',
+		],
+	])('%s stops it, and it leaves nothing behind', async (_name, spoil, constraint) => {
+		await spoil();
+
+		await expect(migrate()).rejects.toThrow(constraint);
+
+		const { rows } = await old.query(
+			`SELECT conname FROM pg_constraint
+				WHERE conname ~ '_check$|_no_overlap$' AND connamespace = 'public'::regnamespace`,
+		);
+		expect(rows).toEqual([]);
+		const { rows: extensions } = await old.query(
+			`SELECT 1 FROM pg_extension WHERE extname = 'btree_gist'`,
+		);
+		expect(extensions).toEqual([]);
+	});
 });

@@ -247,6 +247,9 @@ describe('What the public demo allows (e2e)', () => {
 			await send('manager', 'patch', `${path}/status`, { status: 'PERMITTED' }).expect(200);
 			await send('manager', 'put', path, { dailyRate: 300 }).expect(200);
 			await send('visitor', 'put', path, { dailyRate: 400 }).expect(200);
+			await send('manager', 'delete', path).expect(409);
+			await prisma.payment.delete({ where: { id: visitorPayment.id } });
+			await send('manager', 'delete', `/bookings/${visitorBooking.id}`).expect(200);
 			await send('manager', 'delete', path).expect(200);
 		});
 	});
@@ -317,6 +320,8 @@ describe('What the public demo allows (e2e)', () => {
 			const path = `/bookings/${visitorBooking.id}`;
 			await send('manager', 'put', path, { status: 'CONFIRMED' }).expect(200);
 			await send('visitor', 'put', path, { status: 'CANCELED' }).expect(200);
+			await send('manager', 'delete', path).expect(409);
+			await prisma.payment.delete({ where: { id: visitorPayment.id } });
 			await send('manager', 'delete', path).expect(200);
 		});
 

@@ -11,7 +11,13 @@ import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BOOKING_MESSAGES, refuseNewDates, refuseStatus, refuseStay } from './booking-rules';
+import {
+	BOOKING_MESSAGES,
+	refuseDelete,
+	refuseNewDates,
+	refuseStatus,
+	refuseStay,
+} from './booking-rules';
 import type { CreateBookingDto } from './dto/create-booking.dto';
 import type { SearchBookingDto } from './dto/search-booking.dto';
 import type { UpdateBookingDto } from './dto/update-booking.dto';
@@ -167,19 +173,21 @@ export class BookingsService {
 
 	async remove(id: number, userId: number, userRole: Role) {
 		const booking = await this.findOne(id);
+		const isManager = userRole === 'MANAGER';
 
-		if (booking.userId !== userId && userRole !== 'MANAGER') {
+		if (booking.userId !== userId && !isManager) {
 			throw new ForbiddenException('You can only cancel your own bookings');
 		}
 
 		await this.demo.checkBookingDelete(userId, userRole);
 
-		// Deleting cascades to the payment — never wipe the record of money already paid
-		if (booking.payment?.status === 'PAID') {
-			throw new ConflictException('A paid booking cannot be deleted');
-		}
-
-		await this.prisma.booking.delete({ where: { id } });
+		await this.prisma.$transaction(async (tx) => {
+			const refusal = refuseDelete(await this.readLocked(tx, id), isManager);
+			if (refusal) {
+				throw new ConflictException(refusal);
+			}
+			await tx.booking.delete({ where: { id } });
+		});
 		return { message: 'Booking deleted' };
 	}
 

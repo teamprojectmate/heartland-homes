@@ -102,6 +102,8 @@ model Accommodation {
   @@map("accommodations")
 }
 
+/// The database also refuses overlapping bookings, wrong dates and sums that are not above zero.
+/// Prisma cannot describe such rules: see the migration `booking_rules_in_database`.
 model Booking {
   id              Int           @id @default(autoincrement())
   accommodationId Int
@@ -137,7 +139,7 @@ model Payment {
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
 
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 
   @@index([status])
   @@map("payments")

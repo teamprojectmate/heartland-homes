@@ -385,35 +385,16 @@ describe('BookingsService', () => {
 			);
 		});
 
-		it('should refuse to delete a paid booking', async () => {
-			mockPrismaService.booking.findUnique.mockResolvedValue({
+		it('should decide by the booking that it reads under the lock', async () => {
+			mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
+			mockPrismaService.$queryRaw.mockResolvedValue([{ id: 1 }]);
+			mockPrismaService.booking.findUniqueOrThrow.mockResolvedValue({
 				...mockBooking,
-				payment: { status: 'PAID' } as Payment,
+				payment: { status: 'PENDING' } as Payment,
 			});
 
-			await expect(service.remove(1, 999, 'MANAGER')).rejects.toThrow(ConflictException);
+			await expect(service.remove(1, 999, 'MANAGER')).rejects.toThrow(BOOKING_MESSAGES.hasPayment);
 			expect(mockPrismaService.booking.delete).not.toHaveBeenCalled();
-		});
-
-		it('should delete booking when user is the owner', async () => {
-			mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
-			mockPrismaService.booking.delete.mockResolvedValue(mockBooking);
-
-			const result = await service.remove(1, mockBooking.userId, 'CUSTOMER');
-
-			expect(result).toEqual({ message: 'Booking deleted' });
-			expect(mockPrismaService.booking.delete).toHaveBeenCalledWith({
-				where: { id: 1 },
-			});
-		});
-
-		it('should allow MANAGER to delete any booking', async () => {
-			mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
-			mockPrismaService.booking.delete.mockResolvedValue(mockBooking);
-
-			const result = await service.remove(1, 999, 'MANAGER');
-
-			expect(result).toEqual({ message: 'Booking deleted' });
 		});
 	});
 });

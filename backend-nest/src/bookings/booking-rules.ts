@@ -1,4 +1,4 @@
-import type { Booking, BookingStatus, Payment } from '@prisma/client';
+import type { Booking, BookingStatus, Payment, Prisma } from '@prisma/client';
 import { addDays, nightsBetween } from '../common/calendar';
 
 export const MAX_NIGHTS = 60;
@@ -23,11 +23,19 @@ export const BOOKING_MESSAGES = {
 	status: 'This change of the booking status is not allowed',
 	paid: 'A paid booking cannot be canceled without a refund',
 	tooLate: 'A booking can be changed or canceled only until the day before check-in',
+	hasPayment: 'A booking with a payment cannot be deleted',
+	cancelFirst: 'Cancel the booking before deleting it',
 } as const;
 
 type BookingWithPayment = Pick<Booking, 'status' | 'checkInDate'> & {
 	payment: Pick<Payment, 'status'> | null;
 };
+
+/** Bookings that still wait for their guest, or have the guest inside. */
+export const notOver = (today: Date): Prisma.BookingWhereInput => ({
+	status: { in: ['PENDING', 'CONFIRMED'] },
+	checkOutDate: { gt: today },
+});
 
 /** Each function returns the text of a refusal, or nothing when the change is allowed. */
 export function refuseStay(checkIn: Date, checkOut: Date, today: Date): string | undefined {
@@ -76,4 +84,12 @@ export function refuseStatus(
 		return BOOKING_MESSAGES.paid;
 	}
 	return isTooLate(booking, isManager, today) ? BOOKING_MESSAGES.tooLate : undefined;
+}
+
+export function refuseDelete(booking: BookingWithPayment, isManager: boolean): string | undefined {
+	if (booking.payment) {
+		return BOOKING_MESSAGES.hasPayment;
+	}
+	// Otherwise a guest who is too late to cancel would delete the booking instead
+	return !isManager && booking.status !== 'CANCELED' ? BOOKING_MESSAGES.cancelFirst : undefined;
 }
