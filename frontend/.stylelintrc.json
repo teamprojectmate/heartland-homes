@@ -12,7 +12,7 @@
       "^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*|[a-z][a-z0-9]*(?:__[a-z0-9]+)*(?:--[a-z0-9]+)*)$",
       {
         "resolveNestedSelectors": true,
-        "message": "Класи мають бути у kebab-case або відповідати BEM (block__element--modifier)."
+        "message": "Class names must be kebab-case, or BEM with one-word parts (block__element--modifier)."
       }
     ],
     "declaration-block-single-line-max-declarations": null,
@@ -26,7 +26,7 @@
     ],
     "keyframes-name-pattern": [
       "^[a-z][a-z0-9-]*$",
-      { "message": "Назви @keyframes мають бути у kebab-case." }
+      { "message": "Names of @keyframes must be kebab-case." }
     ]
   },
   "overrides": [
