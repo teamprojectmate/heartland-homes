@@ -3,17 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CheckoutService } from './checkout.service';
 import { SearchPaymentDto } from './dto/search-payment.dto';
+import { PaymentRecordsService } from './payment-records.service';
 import { PaymentsService } from './payments.service';
-
-const mockConstructEvent = jest.fn();
-
-jest.mock('stripe', () =>
-	jest.fn().mockImplementation(() => ({
-		webhooks: { constructEvent: mockConstructEvent },
-		checkout: { sessions: { create: jest.fn() } },
-	})),
-);
+import { StripeGateway } from './stripe-gateway.service';
 
 const mockPrismaService = {
 	payment: {
@@ -21,25 +15,21 @@ const mockPrismaService = {
 		findMany: jest.fn(),
 		count: jest.fn(),
 		update: jest.fn(),
-		create: jest.fn(),
-		delete: jest.fn(),
-	},
-	booking: {
-		findUniqueOrThrow: jest.fn(),
-		update: jest.fn(),
 	},
 	$queryRaw: jest.fn(),
 	$transaction: jest.fn(),
 };
 
 const configValues: Record<string, string> = {
-	STRIPE_SECRET_KEY: 'sk_test_123',
 	STRIPE_WEBHOOK_SECRET: 'whsec_test',
 };
 
 const mockConfigService = {
 	get: jest.fn((key: string) => configValues[key]),
 };
+
+const mockStripe = { isConfigured: true, readEvent: jest.fn() };
+const mockRecords = { paid: jest.fn() };
 
 // The rules of the demo are tested on the real database
 const mockDemoService = {
@@ -62,6 +52,9 @@ describe('PaymentsService', () => {
 				PaymentsService,
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: DemoService, useValue: mockDemoService },
+				{ provide: CheckoutService, useValue: {} },
+				{ provide: PaymentRecordsService, useValue: mockRecords },
+				{ provide: StripeGateway, useValue: mockStripe },
 				{ provide: ConfigService, useValue: mockConfigService },
 			],
 		}).compile();
@@ -121,27 +114,11 @@ describe('PaymentsService', () => {
 		});
 	});
 
-	describe('create', () => {
-		it('should not create a payment for a canceled booking', async () => {
-			mockPrismaService.booking.findUniqueOrThrow.mockResolvedValue({
-				id: 1,
-				userId: 100,
-				status: 'CANCELED',
-				payment: null,
-			});
-
-			await expect(service.create({ bookingId: 1 }, 100)).rejects.toThrow(
-				'Cannot pay for a canceled booking',
-			);
-			expect(mockPrismaService.payment.create).not.toHaveBeenCalled();
-		});
-	});
-
 	describe('handleStripeWebhook', () => {
 		const payload = Buffer.from('{}');
 
 		it('should throw BadRequestException on an invalid signature', async () => {
-			mockConstructEvent.mockImplementation(() => {
+			mockStripe.readEvent.mockImplementation(() => {
 				throw new Error('No signatures found');
 			});
 
@@ -151,40 +128,25 @@ describe('PaymentsService', () => {
 		});
 
 		it('should ignore a completed session that is not paid yet', async () => {
-			mockConstructEvent.mockReturnValue({
+			mockStripe.readEvent.mockReturnValue({
 				type: 'checkout.session.completed',
 				data: { object: { id: 'cs_1', payment_status: 'unpaid', metadata: { paymentId: '5' } } },
 			});
 
 			await service.handleStripeWebhook(payload, 'sig');
 
-			expect(mockPrismaService.payment.findUnique).not.toHaveBeenCalled();
-			expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+			expect(mockRecords.paid).not.toHaveBeenCalled();
 		});
 
-		it('should mark payment PAID and booking CONFIRMED for a paid session', async () => {
-			mockConstructEvent.mockReturnValue({
+		it('should record the money of a paid session', async () => {
+			mockStripe.readEvent.mockReturnValue({
 				type: 'checkout.session.completed',
 				data: { object: { id: 'cs_1', payment_status: 'paid', metadata: { paymentId: '5' } } },
-			});
-			mockPrismaService.payment.findUnique.mockResolvedValue({
-				id: 5,
-				bookingId: 1,
-				status: 'PENDING',
-				booking: { id: 1, status: 'PENDING' },
 			});
 
 			await service.handleStripeWebhook(payload, 'sig');
 
-			expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-			expect(mockPrismaService.payment.update).toHaveBeenCalledWith({
-				where: { id: 5 },
-				data: { status: 'PAID' },
-			});
-			expect(mockPrismaService.booking.update).toHaveBeenCalledWith({
-				where: { id: 1 },
-				data: { status: 'CONFIRMED' },
-			});
+			expect(mockRecords.paid).toHaveBeenCalledWith(5);
 		});
 	});
 });

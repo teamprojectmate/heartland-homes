@@ -6,12 +6,14 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import {
 	authHeader,
 	clearDatabase,
+	closeStripeSession,
 	createAccommodation,
 	createStripeSession,
 	createUser,
 	dayIn,
 	expectWaiting,
 	inOrder as passInOrder,
+	resetStripe,
 	sendPaidEvent,
 	startTestApp,
 } from './test-app';
@@ -37,8 +39,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-	createStripeSession.mockReset();
-	createStripeSession.mockResolvedValue({ id: 'cs_test', url: 'https://checkout.stripe.com/1' });
+	resetStripe();
 	await clearDatabase(app);
 	people = {
 		customer: await createUser(app, 'customer@test.com'),
@@ -270,18 +271,6 @@ describe('Two requests at once (e2e)', () => {
 		expect(await inOrder(id, cancel(id), cancel(id))).toEqual([200, 200]);
 	});
 
-	it('two payments: only one starts', async () => {
-		const { id } = await saveBooking();
-		expect(
-			await inOrder(
-				id,
-				() => pay(id),
-				() => pay(id),
-			),
-		).toEqual([201, 400]);
-		expect(createStripeSession).toHaveBeenCalledTimes(1);
-	});
-
 	it('Stripe reports the money, then the guest cancels: the booking stays', async () => {
 		const { id } = await saveBooking('PENDING', 'PENDING');
 		const { payment } = await read(id);
@@ -307,20 +296,22 @@ describe('Two requests at once (e2e)', () => {
 	it('Stripe reports the money, then «Retry»: no second payment', async () => {
 		const { id } = await saveBooking('PENDING', 'CANCELED');
 		const { payment } = await read(id);
-		expect(await inOrder(id, paidEvent(payment?.id), () => pay(id))).toEqual([201, 400]);
+		expect(await inOrder(id, paidEvent(payment?.id), () => pay(id))).toEqual([201, 409]);
 		expect(await read(id)).toMatchObject({
 			status: 'CONFIRMED',
 			payment: { id: payment?.id, status: 'PAID' },
 		});
 	});
 
-	it('«Retry», then Stripe reports the old payment: the new one is not marked as paid', async () => {
+	it('Stripe reports the money while «Retry» opens a new page: that page is closed', async () => {
 		const { id } = await saveBooking('PENDING', 'CANCELED');
 		const { payment } = await read(id);
-		expect(await inOrder(id, () => pay(id), paidEvent(payment?.id))).toEqual([201, 201]);
-		const after = await read(id);
-		expect(after).toMatchObject({ status: 'PENDING', payment: { status: 'PENDING' } });
-		expect(after.payment?.id).not.toBe(payment?.id);
+		expect(await inOrder(id, () => pay(id), paidEvent(payment?.id))).toEqual([409, 201]);
+		expect(closeStripeSession).toHaveBeenCalledTimes(1);
+		expect(await read(id)).toMatchObject({
+			status: 'CONFIRMED',
+			payment: { id: payment?.id, status: 'PAID' },
+		});
 	});
 
 	it('a listing that is being rejected takes no booking and no new dates', async () => {

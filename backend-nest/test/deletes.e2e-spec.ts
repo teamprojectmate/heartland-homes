@@ -8,11 +8,11 @@ import {
 	authHeader,
 	clearDatabase,
 	createAccommodation,
-	createStripeSession,
 	createUser,
 	dayIn,
 	expectWaiting,
 	inOrder,
+	resetStripe,
 	startTestApp,
 } from './test-app';
 
@@ -36,8 +36,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-	createStripeSession.mockReset();
-	createStripeSession.mockResolvedValue({ id: 'cs_test', url: 'https://checkout.stripe.com/1' });
+	resetStripe();
 	await clearDatabase(app);
 	people = {
 		owner: await createUser(app, 'owner@test.com'),

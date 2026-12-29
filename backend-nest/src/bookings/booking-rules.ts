@@ -1,4 +1,4 @@
-import type { Booking, BookingStatus, Payment, Prisma } from '@prisma/client';
+import type { Accommodation, Booking, BookingStatus, Payment, Prisma } from '@prisma/client';
 import { addDays, nightsBetween } from '../common/calendar';
 
 export const MAX_NIGHTS = 60;
@@ -25,7 +25,17 @@ export const BOOKING_MESSAGES = {
 	tooLate: 'A booking can be changed or canceled only until the day before check-in',
 	hasPayment: 'A booking with a payment cannot be deleted',
 	cancelFirst: 'Cancel the booking before deleting it',
+	payCompleted: 'Cannot pay for a completed booking',
+	alreadyPaid: 'This booking is already paid',
+	refunded: 'The payment for this booking was refunded',
+	stayOver: 'Cannot pay for a stay that is over',
+	notAvailable: 'Accommodation is not available for booking',
 } as const;
+
+type BookingToPay = Pick<Booking, 'status' | 'checkOutDate'> & {
+	payment: Pick<Payment, 'status'> | null;
+	accommodation: Pick<Accommodation, 'status'>;
+};
 
 type BookingWithPayment = Pick<Booking, 'status' | 'checkInDate'> & {
 	payment: Pick<Payment, 'status'> | null;
@@ -92,4 +102,20 @@ export function refuseDelete(booking: BookingWithPayment, isManager: boolean): s
 	}
 	// Otherwise a guest who is too late to cancel would delete the booking instead
 	return !isManager && booking.status !== 'CANCELED' ? BOOKING_MESSAGES.cancelFirst : undefined;
+}
+
+export function refusePayment(booking: BookingToPay, today: Date): string | undefined {
+	if (booking.payment?.status === 'PAID') {
+		return BOOKING_MESSAGES.alreadyPaid;
+	}
+	if (booking.payment?.status === 'REFUNDED') {
+		return BOOKING_MESSAGES.refunded;
+	}
+	if (booking.status === 'COMPLETED') {
+		return BOOKING_MESSAGES.payCompleted;
+	}
+	if (booking.checkOutDate <= today) {
+		return BOOKING_MESSAGES.stayOver;
+	}
+	return booking.accommodation.status === 'REJECTED' ? BOOKING_MESSAGES.notAvailable : undefined;
 }

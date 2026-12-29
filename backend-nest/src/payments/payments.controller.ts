@@ -22,11 +22,15 @@ import { PaymentsService } from './payments.service';
 export class PaymentsController {
 	constructor(private paymentsService: PaymentsService) {}
 
-	@ApiOperation({ summary: 'Create a new payment' })
+	@ApiOperation({ summary: 'Open the Stripe page of a booking, or return the one that is open' })
 	@ApiResponse({ status: 201, description: 'Payment created successfully' })
 	@ApiResponse({ status: 400, description: 'Bad request — invalid input' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
-	@ApiResponse({ status: 409, description: 'Conflict — completed booking or rejected listing' })
+	@ApiResponse({
+		status: 409,
+		description: 'Conflict — already paid, the stay is over, or the listing is rejected',
+	})
+	@ApiResponse({ status: 502, description: 'Stripe does not answer' })
 	@Post()
 	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()

@@ -52,6 +52,7 @@ const refusals = [
 	'accommodations/accommodations.service.ts',
 	'bookings/bookings.service.ts',
 	'bookings/lock-booking.ts',
+	'payments/checkout.service.ts',
 	'payments/payments.service.ts',
 	'users/users.service.ts',
 	'common/filters/database-refusal.ts',

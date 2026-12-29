@@ -9,6 +9,7 @@ import {
 	createStripeSession,
 	createUser,
 	dayIn,
+	resetStripe,
 	startTestApp,
 } from './test-app';
 
@@ -30,7 +31,7 @@ describe('Bookings on a real database (e2e)', () => {
 	});
 
 	beforeEach(async () => {
-		createStripeSession.mockReset();
+		resetStripe();
 		await clearDatabase(app);
 		owner = await createUser(app, 'owner@test.com');
 		accommodation = await createAccommodation(app, owner.id);

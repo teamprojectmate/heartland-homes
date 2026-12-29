@@ -9,6 +9,7 @@ import {
 	createStripeSession,
 	createUser,
 	dayIn,
+	resetStripe,
 	startTestApp,
 } from './test-app';
 
@@ -31,8 +32,7 @@ describe('Money and days on a real database (e2e)', () => {
 	});
 
 	beforeEach(async () => {
-		createStripeSession.mockReset();
-		createStripeSession.mockResolvedValue({ id: 'cs_test', url: 'https://checkout.stripe.com/1' });
+		resetStripe();
 		await clearDatabase(app);
 		guest = await createUser(app, 'guest@test.com');
 		manager = await createUser(app, 'manager@test.com', 'MANAGER');
@@ -66,6 +66,7 @@ describe('Money and days on a real database (e2e)', () => {
 					},
 				],
 			}),
+			expect.anything(),
 		);
 
 		const expected = { totalPrice: 599.97, payment: { amount: 599.97 } };

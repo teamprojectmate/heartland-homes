@@ -7,6 +7,7 @@ import { assertTestDatabase } from '../prisma/local-database';
 const OLD_DATABASE = 'heartland_old_rows_test';
 const EXACT_MONEY = '20261229120000_exact_money_and_days';
 const BOOKING_RULES = '20261229150000_booking_rules_in_database';
+const STRIPE_PAGES = '20261230100000_stripe_pages';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -202,5 +203,49 @@ describe('Booking rules in the database, on rows of the previous version', () =>
 			`SELECT 1 FROM pg_extension WHERE extname = 'btree_gist'`,
 		);
 		expect(extensions).toEqual([]);
+	});
+});
+
+describe('Stripe pages, on rows of the previous version', () => {
+	beforeEach(async () => {
+		await old.query(readMigration(EXACT_MONEY));
+		await old.query(readMigration(BOOKING_RULES));
+		for (const id of [1, 2, 3]) {
+			await saveBooking(id, 'PENDING', `2027-03-0${id}`, `2027-03-0${id + 1}`);
+		}
+		await savePayment(1, 'PENDING', 60);
+		await savePayment(2, 'PENDING', 60);
+		await savePayment(3, 'PAID', 60);
+	});
+	const savePages = (...pages: [number, string][]) =>
+		Promise.all(
+			pages.map(([bookingId, page]) =>
+				old.query(
+					`UPDATE payments SET "stripeSessionId" = $2, "updatedAt" = '2026-12-29 10:00+00' WHERE "bookingId" = $1`,
+					[bookingId, page],
+				),
+			),
+		);
+
+	it('a waiting page gets the 24 hours that Stripe gives it, the others get no end', async () => {
+		await savePages([2, 'cs_open'], [3, 'cs_paid']);
+
+		await old.query(readMigration(STRIPE_PAGES));
+
+		const { rows } = await old.query(
+			'SELECT "bookingId", "expiresAt" FROM payments ORDER BY "bookingId"',
+		);
+		expect(rows).toEqual([
+			{ bookingId: 1, expiresAt: null },
+			{ bookingId: 2, expiresAt: new Date('2026-12-30T10:00:00Z') },
+			{ bookingId: 3, expiresAt: null },
+		]);
+	});
+
+	it('one page for two payments stops it', async () => {
+		await savePages([2, 'cs_same'], [3, 'cs_same']);
+		await expect(old.query(readMigration(STRIPE_PAGES))).rejects.toThrow(
+			'payments_stripeSessionId_key',
+		);
 	});
 });

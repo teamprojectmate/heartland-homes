@@ -129,15 +129,20 @@ model Booking {
 }
 
 model Payment {
-  id              Int           @id @default(autoincrement())
-  bookingId       Int           @unique
-  amount          Decimal       @db.Decimal(12, 2)
-  currency        String        @default("UAH")
-  status          PaymentStatus @default(PENDING)
-  stripeSessionId String?
-  sessionUrl      String?
-  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+  id                    Int           @id @default(autoincrement())
+  bookingId             Int           @unique
+  amount                Decimal       @db.Decimal(12, 2)
+  currency              String        @default("UAH")
+  status                PaymentStatus @default(PENDING)
+  stripeSessionId       String?       @unique
+  sessionUrl            String?
+  /// When the Stripe page closes. Saved before the page is asked for, so it can stand without a page
+  expiresAt             DateTime?     @db.Timestamptz(3)
+  stripePaymentIntentId String?       @unique
+  /// Stripe made the refund and it failed later: it cannot be repeated to the same card
+  refundFailedAt        DateTime?     @db.Timestamptz(3)
+  createdAt             DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @db.Timestamptz(3)
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 
