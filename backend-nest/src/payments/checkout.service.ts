@@ -11,7 +11,7 @@ import { lockBooking } from '../bookings/lock-booking';
 import { kyivDay, nightsBetween } from '../common/calendar';
 import { CURRENCY, stayTotal } from '../common/money';
 import { PrismaService } from '../prisma/prisma.service';
-import { PaymentRecordsService } from './payment-records.service';
+import { SettlementService } from './settlement.service';
 import { isStillRunning, StripeGateway, type StripePage } from './stripe-gateway.service';
 
 const MS_PER_MINUTE = 60_000;
@@ -40,7 +40,7 @@ export class CheckoutService {
 	constructor(
 		private prisma: PrismaService,
 		private stripe: StripeGateway,
-		private records: PaymentRecordsService,
+		private settlement: SettlementService,
 	) {}
 
 	async start(bookingId: number, userId: number): Promise<Payment> {
@@ -49,10 +49,10 @@ export class CheckoutService {
 			return this.openPage(first);
 		}
 
-		const page = await this.readPage(first.openedPage);
+		// Without an answer it stops here: a new page next to an open one could take the money twice
+		const page = await this.settlement.readPage(first.openedPage);
 		if (page.state === 'paid') {
-			await this.records.paid(first.paymentId);
-			throw new ConflictException('This booking is already paid');
+			return this.refusePaid(first.paymentId, page);
 		}
 		if (page.state === 'open') {
 			return this.returnToPage(bookingId, userId, page);
@@ -63,6 +63,20 @@ export class CheckoutService {
 			throw this.tryAgain();
 		}
 		return this.openPage(next);
+	}
+
+	/** Money of a wrong sum goes back, and then the guest may try again. */
+	private async refusePaid(id: number, page: StripePage): Promise<never> {
+		const refund = await this.settlement.settle(page);
+		if (refund === 'failed') {
+			throw new ConflictException(
+				'The bank did not accept the refund of the last payment. This booking cannot be paid again',
+			);
+		}
+		const { status } = await this.prisma.payment.findUniqueOrThrow({ where: { id } });
+		throw status === 'PAID'
+			? new ConflictException('This booking is already paid')
+			: this.tryAgain();
 	}
 
 	/** Saves the end time of a new page, or names the page that was opened before. */
@@ -202,16 +216,6 @@ export class CheckoutService {
 			where: { id, expiresAt, stripeSessionId: null },
 			data: { expiresAt: null },
 		});
-	}
-
-	private async readPage(id: string): Promise<StripePage> {
-		try {
-			return await this.stripe.readPage(id);
-		} catch (error: unknown) {
-			// A new page next to one that may be open could take the money twice
-			this.logger.error(`Stripe did not tell about the page ${id}`, textOf(error));
-			throw this.unavailable();
-		}
 	}
 
 	/** The payment waits again, whatever it was after the last try. */

@@ -1,13 +1,11 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckoutService } from './checkout.service';
 import { SearchPaymentDto } from './dto/search-payment.dto';
-import { PaymentRecordsService } from './payment-records.service';
 import { PaymentsService } from './payments.service';
-import { StripeGateway } from './stripe-gateway.service';
+import { SettlementService } from './settlement.service';
 
 const mockPrismaService = {
 	payment: {
@@ -19,17 +17,6 @@ const mockPrismaService = {
 	$queryRaw: jest.fn(),
 	$transaction: jest.fn(),
 };
-
-const configValues: Record<string, string> = {
-	STRIPE_WEBHOOK_SECRET: 'whsec_test',
-};
-
-const mockConfigService = {
-	get: jest.fn((key: string) => configValues[key]),
-};
-
-const mockStripe = { isConfigured: true, readEvent: jest.fn() };
-const mockRecords = { paid: jest.fn() };
 
 // The rules of the demo are tested on the real database
 const mockDemoService = {
@@ -53,9 +40,7 @@ describe('PaymentsService', () => {
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: DemoService, useValue: mockDemoService },
 				{ provide: CheckoutService, useValue: {} },
-				{ provide: PaymentRecordsService, useValue: mockRecords },
-				{ provide: StripeGateway, useValue: mockStripe },
-				{ provide: ConfigService, useValue: mockConfigService },
+				{ provide: SettlementService, useValue: {} },
 			],
 		}).compile();
 
@@ -111,42 +96,6 @@ describe('PaymentsService', () => {
 			await expect(service.cancel(5, 100, 'CUSTOMER')).rejects.toThrow(
 				'Cannot cancel a paid payment',
 			);
-		});
-	});
-
-	describe('handleStripeWebhook', () => {
-		const payload = Buffer.from('{}');
-
-		it('should throw BadRequestException on an invalid signature', async () => {
-			mockStripe.readEvent.mockImplementation(() => {
-				throw new Error('No signatures found');
-			});
-
-			await expect(service.handleStripeWebhook(payload, 'bad')).rejects.toThrow(
-				BadRequestException,
-			);
-		});
-
-		it('should ignore a completed session that is not paid yet', async () => {
-			mockStripe.readEvent.mockReturnValue({
-				type: 'checkout.session.completed',
-				data: { object: { id: 'cs_1', payment_status: 'unpaid', metadata: { paymentId: '5' } } },
-			});
-
-			await service.handleStripeWebhook(payload, 'sig');
-
-			expect(mockRecords.paid).not.toHaveBeenCalled();
-		});
-
-		it('should record the money of a paid session', async () => {
-			mockStripe.readEvent.mockReturnValue({
-				type: 'checkout.session.completed',
-				data: { object: { id: 'cs_1', payment_status: 'paid', metadata: { paymentId: '5' } } },
-			});
-
-			await service.handleStripeWebhook(payload, 'sig');
-
-			expect(mockRecords.paid).toHaveBeenCalledWith(5);
 		});
 	});
 });

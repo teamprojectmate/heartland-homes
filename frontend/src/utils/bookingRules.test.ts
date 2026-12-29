@@ -54,6 +54,7 @@ const refusals = [
 	'bookings/lock-booking.ts',
 	'payments/checkout.service.ts',
 	'payments/payments.service.ts',
+	'payments/settlement.service.ts',
 	'users/users.service.ts',
 	'common/filters/database-refusal.ts',
 ].flatMap((file) => {

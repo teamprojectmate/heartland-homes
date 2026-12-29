@@ -5,9 +5,7 @@ import {
 	Logger,
 	NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { Payment, Prisma, Role } from '@prisma/client';
-import type Stripe from 'stripe';
 import { lockBooking } from '../bookings/lock-booking';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { DemoService } from '../demo/demo.service';
@@ -15,10 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CheckoutService } from './checkout.service';
 import type { CreatePaymentDto } from './dto/create-payment.dto';
 import type { SearchPaymentDto } from './dto/search-payment.dto';
-import { PaymentRecordsService } from './payment-records.service';
-import { StripeGateway } from './stripe-gateway.service';
-
-const NUMERIC_PATTERN = /^\d+$/;
+import { SettlementService } from './settlement.service';
 
 const PAYMENT_INCLUDE = {
 	booking: { include: { accommodation: true } },
@@ -30,11 +25,9 @@ export class PaymentsService {
 
 	constructor(
 		private prisma: PrismaService,
-		private configService: ConfigService,
 		private demo: DemoService,
 		private checkout: CheckoutService,
-		private records: PaymentRecordsService,
-		private stripe: StripeGateway,
+		private settlement: SettlementService,
 	) {}
 
 	async findAll(dto: SearchPaymentDto) {
@@ -119,41 +112,23 @@ export class PaymentsService {
 		return canceled;
 	}
 
-	async handleStripeWebhook(payload: Buffer, signature: string) {
-		const webhookSecret = this.configService.get<string>('STRIPE_WEBHOOK_SECRET');
-
-		if (!this.stripe.isConfigured || !webhookSecret) {
-			this.logger.warn('Stripe not configured, skipping webhook');
-			return;
+	/** What Stripe says about the money now, for a guest who came back before its event did. */
+	async check(bookingId: number, userId: number): Promise<Payment> {
+		const booking = await this.prisma.booking.findUnique({
+			where: { id: bookingId },
+			include: { payment: true },
+		});
+		if (!booking) {
+			throw new NotFoundException('Booking not found');
+		}
+		if (booking.userId !== userId) {
+			throw new ForbiddenException('You can only view your own bookings');
+		}
+		if (!booking.payment) {
+			throw new NotFoundException('Payment not found');
 		}
 
-		let event: Stripe.Event;
-		try {
-			event = this.stripe.readEvent(payload, signature, webhookSecret);
-		} catch (err: unknown) {
-			this.logger.error(
-				'Invalid Stripe webhook signature',
-				err instanceof Error ? err.message : String(err),
-			);
-			throw new BadRequestException('Invalid webhook signature');
-		}
-
-		if (event.type === 'checkout.session.completed') {
-			const session = event.data.object;
-
-			if (session.payment_status !== 'paid') {
-				this.logger.log(`Webhook: session ${session.id} is not paid yet, skipping`);
-				return;
-			}
-
-			const rawPaymentId = session.metadata?.['paymentId'];
-
-			if (!rawPaymentId || !NUMERIC_PATTERN.test(rawPaymentId)) {
-				this.logger.warn(`Webhook: invalid paymentId in metadata: ${rawPaymentId}`);
-				return;
-			}
-
-			await this.records.paid(Number(rawPaymentId));
-		}
+		await this.settlement.check(booking.payment, booking.status);
+		return this.prisma.payment.findUniqueOrThrow({ where: { id: booking.payment.id } });
 	}
 }

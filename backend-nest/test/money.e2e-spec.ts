@@ -2,14 +2,13 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Accommodation, User } from '@prisma/client';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { createStripeSession, resetStripe } from './fake-stripe';
 import {
 	authHeader,
 	clearDatabase,
 	createAccommodation,
-	createStripeSession,
 	createUser,
 	dayIn,
-	resetStripe,
 	startTestApp,
 } from './test-app';
 

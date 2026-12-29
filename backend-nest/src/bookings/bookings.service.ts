@@ -10,9 +10,11 @@ import { kyivDay } from '../common/calendar';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
+import { SettlementService } from '../payments/settlement.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
 	BOOKING_MESSAGES,
+	paymentAfterCancel,
 	refuseDelete,
 	refuseNewDates,
 	refuseStatus,
@@ -36,6 +38,7 @@ export class BookingsService {
 	constructor(
 		private prisma: PrismaService,
 		private demo: DemoService,
+		private settlement: SettlementService,
 	) {}
 
 	async findAll(dto: SearchBookingDto, viewerId: number, viewerRole: Role) {
@@ -168,6 +171,10 @@ export class BookingsService {
 		} else if (statusChanged) {
 			updated = await this.changeStatus(id, newStatus, isManager);
 		}
+		// Also when it was canceled before: the same request again finishes what Stripe did not do
+		if (dto.status === 'CANCELED') {
+			updated = await this.settleCanceled(updated);
+		}
 		return this.maskEmail(updated, userId, userRole);
 	}
 
@@ -234,8 +241,25 @@ export class BookingsService {
 			if (refusal) {
 				throw new ConflictException(refusal);
 			}
-			return tx.booking.update({ where: { id }, data: { status }, include: BOOKING_INCLUDE });
+			const { payment } = booking;
+			return tx.booking.update({
+				where: { id },
+				data: {
+					status,
+					...(status === 'CANCELED' &&
+						payment && { payment: { update: { status: paymentAfterCancel(payment) } } }),
+				},
+				include: BOOKING_INCLUDE,
+			});
 		});
+	}
+
+	private async settleCanceled(booking: BookingWithUser): Promise<BookingWithUser> {
+		if (!booking.payment) {
+			return booking;
+		}
+		await this.settlement.finishCancel(booking.id);
+		return this.findOne(booking.id);
 	}
 
 	private async readLocked(tx: Prisma.TransactionClient, id: number): Promise<BookingWithUser> {

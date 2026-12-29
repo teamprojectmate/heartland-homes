@@ -1,4 +1,11 @@
-import type { Accommodation, Booking, BookingStatus, Payment, Prisma } from '@prisma/client';
+import type {
+	Accommodation,
+	Booking,
+	BookingStatus,
+	Payment,
+	PaymentStatus,
+	Prisma,
+} from '@prisma/client';
 import { addDays, nightsBetween } from '../common/calendar';
 
 export const MAX_NIGHTS = 60;
@@ -21,7 +28,6 @@ export const BOOKING_MESSAGES = {
 	datesAndStatus: 'Dates and status cannot be changed together',
 	datesFixed: 'Dates can be changed only while the booking is waiting and has no payment',
 	status: 'This change of the booking status is not allowed',
-	paid: 'A paid booking cannot be canceled without a refund',
 	tooLate: 'A booking can be changed or canceled only until the day before check-in',
 	hasPayment: 'A booking with a payment cannot be deleted',
 	cancelFirst: 'Cancel the booking before deleting it',
@@ -61,8 +67,11 @@ export function refuseStay(checkIn: Date, checkOut: Date, today: Date): string |
 	return checkIn > addDays(today, MAX_DAYS_AHEAD) ? BOOKING_MESSAGES.tooFar : undefined;
 }
 
-const isTooLate = ({ checkInDate }: BookingWithPayment, isManager: boolean, today: Date): boolean =>
-	!isManager && checkInDate <= today;
+const isTooLate = (
+	{ checkInDate }: Pick<Booking, 'checkInDate'>,
+	isManager: boolean,
+	today: Date,
+): boolean => !isManager && checkInDate <= today;
 
 export function refuseNewDates(
 	booking: BookingWithPayment,
@@ -79,7 +88,7 @@ export function refuseNewDates(
 }
 
 export function refuseStatus(
-	booking: BookingWithPayment,
+	booking: Pick<Booking, 'status' | 'checkInDate'>,
 	next: BookingStatus,
 	isManager: boolean,
 	today: Date,
@@ -90,10 +99,19 @@ export function refuseStatus(
 	if (next !== 'CANCELED') {
 		return undefined;
 	}
-	if (booking.payment?.status === 'PAID') {
-		return BOOKING_MESSAGES.paid;
-	}
 	return isTooLate(booking, isManager, today) ? BOOKING_MESSAGES.tooLate : undefined;
+}
+
+/** The status of a payment right after its booking is canceled, before Stripe is asked. */
+export function paymentAfterCancel({
+	status,
+	stripePaymentIntentId,
+}: Pick<Payment, 'status' | 'stripePaymentIntentId'>): PaymentStatus {
+	if (status === 'PENDING') {
+		return 'CANCELED';
+	}
+	// Money of a wrong sum that is not back yet: from now on it waits for a refund like any other
+	return status === 'FAILED' && stripePaymentIntentId ? 'PAID' : status;
 }
 
 export function refuseDelete(booking: BookingWithPayment, isManager: boolean): string | undefined {

@@ -8,6 +8,7 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { type Payment, Prisma } from '@prisma/client';
 import { addDays, kyivDay } from '../common/calendar';
 import { DemoService } from '../demo/demo.service';
+import { SettlementService } from '../payments/settlement.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BOOKING_MESSAGES } from './booking-rules';
 import { BookingsService } from './bookings.service';
@@ -78,6 +79,8 @@ describe('BookingsService', () => {
 				BookingsService,
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: DemoService, useValue: mockDemoService },
+				// Money is tested on the real database
+				{ provide: SettlementService, useValue: {} },
 			],
 		}).compile();
 
@@ -272,17 +275,6 @@ describe('BookingsService', () => {
 			expect(mockPrismaService.booking.update).toHaveBeenCalledWith(
 				expect.objectContaining({ data: { status: 'CANCELED' } }),
 			);
-		});
-
-		it('should not let a customer cancel a paid booking', async () => {
-			mockPrismaService.booking.findUnique.mockResolvedValue({
-				...mockBooking,
-				payment: { status: 'PAID' } as Payment,
-			});
-
-			await expect(
-				service.update(1, { status: 'CANCELED' }, mockBooking.userId, 'CUSTOMER'),
-			).rejects.toThrow(BOOKING_MESSAGES.paid);
 		});
 
 		it('should reject changing the accommodation of a booking', async () => {

@@ -4,18 +4,21 @@ import Stripe from 'stripe';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
+	closeStripeSession,
+	createStripeSession,
+	readStripeSession,
+	resetStripe,
+	saveStripePage,
+	stripePages,
+} from './fake-stripe';
+import {
 	authHeader,
 	clearDatabase,
-	closeStripeSession,
 	createAccommodation,
-	createStripeSession,
 	createUser,
 	dayIn,
 	inOrder,
-	readStripeSession,
-	resetStripe,
 	startTestApp,
-	stripePages,
 } from './test-app';
 
 const MINUTE = 60_000;
@@ -88,17 +91,6 @@ function holdStripe() {
 }
 /** A test request goes out only when somebody waits for it. */
 const now = async (test: request.Test): Promise<request.Response> => test;
-
-const savePage = (id: string, status: 'open' | 'expired' | 'complete') => {
-	stripePages.set(id, {
-		id,
-		url: status === 'open' ? `https://checkout.stripe.com/c/pay/${id}` : null,
-		status,
-		payment_status: status === 'complete' ? 'paid' : 'unpaid',
-		expires_at: Math.floor(Date.now() / 1000) + 600,
-	});
-	return id;
-};
 
 /** A click on «Pay» that waits for the answer of Stripe. */
 async function clickAndHold() {
@@ -306,7 +298,7 @@ describe('A page that was opened before (e2e)', () => {
 		['whose payment was canceled', 'CANCELED', null],
 		['whose payment failed', 'FAILED', null],
 	])('%s: the open one is given again', async (_name, status, expiresAt) => {
-		const stripeSessionId = savePage('cs_old', 'open');
+		const stripeSessionId = saveStripePage('cs_old', 'open');
 		const { id } = await saveBooking({ status, stripeSessionId, expiresAt });
 
 		const { body } = await pay(id).expect(201);
@@ -319,7 +311,7 @@ describe('A page that was opened before (e2e)', () => {
 	});
 
 	it('closed: a new page, the same payment', async () => {
-		const stripeSessionId = savePage('cs_old', 'expired');
+		const stripeSessionId = saveStripePage('cs_old', 'expired');
 		const { id } = await saveBooking({ stripeSessionId });
 		const before = await readPayment(id);
 
@@ -330,8 +322,23 @@ describe('A page that was opened before (e2e)', () => {
 		expect(payment.stripeSessionId).toBe('cs_test_2');
 	});
 
+	it('closed long before its end time: a new page with another key', async () => {
+		const { id } = await saveBooking();
+		await pay(id).expect(201);
+		const before = await readPayment(id);
+		expect(Number(before.expiresAt) - Date.now()).toBeGreaterThan(31 * MINUTE);
+		await closeStripeSession(before.stripeSessionId);
+
+		const { body } = await pay(id).expect(201);
+
+		expect(new Set(keys()).size).toBe(2);
+		const { stripeSessionId } = await readPayment(id);
+		expect(stripePages.get(stripeSessionId ?? '')?.status).toBe('open');
+		expect(body.sessionUrl).toBe(stripePages.get(stripeSessionId ?? '')?.url);
+	});
+
 	it('closed, two clicks at once: one new page', async () => {
-		const { id } = await saveBooking({ stripeSessionId: savePage('cs_old', 'expired') });
+		const { id } = await saveBooking({ stripeSessionId: saveStripePage('cs_old', 'expired') });
 		const stripe = holdStripe();
 		const clicks = [now(pay(id)), now(pay(id))];
 		await stripe.arrived(2);
@@ -346,7 +353,7 @@ describe('A page that was opened before (e2e)', () => {
 	});
 
 	it('closed, and the other click got a new page meanwhile: that page stays', async () => {
-		const { id } = await saveBooking({ stripeSessionId: savePage('cs_old', 'expired') });
+		const { id } = await saveBooking({ stripeSessionId: saveStripePage('cs_old', 'expired') });
 		readStripeSession.mockImplementationOnce(async () => {
 			await pay(id).expect(201);
 			return stripePages.get('cs_old');
@@ -361,7 +368,7 @@ describe('A page that was opened before (e2e)', () => {
 	});
 
 	it('paid, but the event never came: the money is recorded', async () => {
-		const stripeSessionId = savePage('cs_old', 'complete');
+		const stripeSessionId = saveStripePage('cs_old', 'complete');
 		const { id } = await saveBooking({ stripeSessionId });
 
 		const { body } = await pay(id).expect(409);
@@ -375,7 +382,7 @@ describe('A page that was opened before (e2e)', () => {
 	});
 
 	it('Stripe is silent: nothing changes and no second page is opened', async () => {
-		const { id } = await saveBooking({ stripeSessionId: savePage('cs_old', 'open') });
+		const { id } = await saveBooking({ stripeSessionId: saveStripePage('cs_old', 'open') });
 		const before = await readPayment(id);
 		readStripeSession.mockRejectedValueOnce(new Error('timeout'));
 
@@ -390,7 +397,7 @@ describe('A page that was opened before (e2e)', () => {
 		['the booking was canceled', { status: 'CANCELED' }, 400],
 		['the money came', { payment: { update: { status: 'PAID' } } }, 409],
 	])('%s while Stripe was asked about it: nothing is overwritten', async (_name, data, status) => {
-		const { id } = await saveBooking({ stripeSessionId: savePage('cs_old', 'open') });
+		const { id } = await saveBooking({ stripeSessionId: saveStripePage('cs_old', 'open') });
 		const page = stripePages.get('cs_old');
 		let before: Payment | undefined;
 		readStripeSession.mockImplementationOnce(async () => {
@@ -405,11 +412,11 @@ describe('A page that was opened before (e2e)', () => {
 	});
 
 	it('replaced while Stripe was asked about it: the new one stays', async () => {
-		const { id } = await saveBooking({ stripeSessionId: savePage('cs_old', 'open') });
+		const { id } = await saveBooking({ stripeSessionId: saveStripePage('cs_old', 'open') });
 		readStripeSession.mockImplementationOnce(async () => {
 			await prisma.payment.update({
 				where: { bookingId: id },
-				data: { stripeSessionId: savePage('cs_new', 'open') },
+				data: { stripeSessionId: saveStripePage('cs_new', 'open') },
 			});
 			return stripePages.get('cs_old');
 		});
