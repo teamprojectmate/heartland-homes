@@ -82,7 +82,6 @@
 		},
 		{
 			"includes": [
-				"src/hooks/useEnrichedBookings.ts",
 				"src/pages/Accommodations/AccommodationDetails.tsx",
 				"src/pages/Accommodations/CreateAccommodation.tsx",
 				"src/pages/Accommodations/EditMyAccommodation.tsx",

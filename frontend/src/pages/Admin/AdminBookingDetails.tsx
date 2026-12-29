@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getAccommodationById } from '../../api/accommodations/accommodationService';
 import { fetchBookingById } from '../../api/bookings/bookingsService';
 import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
@@ -11,9 +10,10 @@ import { FormSkeleton } from '../../components/skeletons';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch } from '../../store/hooks';
 import { deleteBooking, updateBookingStatus } from '../../store/slices/bookingsSlice';
-import type { Accommodation, Booking, BookingStatus } from '../../types';
+import type { Booking, BookingStatus } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
-import { calcNights, formatDate } from '../../utils/dateCalc';
+import { closedStatuses } from '../../utils/bookingRules';
+import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 
@@ -28,7 +28,6 @@ const AdminBookingDetails = () => {
 	const { isDemoManager, canSetBookingStatus } = useDemoRules();
 
 	const [booking, setBooking] = useState<Booking | null>(null);
-	const [accommodation, setAccommodation] = useState<Accommodation | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -37,15 +36,7 @@ const AdminBookingDetails = () => {
 		setLoading(true);
 		setError(null);
 		try {
-			const bookingData = await fetchBookingById(id);
-			setBooking(bookingData);
-
-			try {
-				const acc = await getAccommodationById(bookingData.accommodationId);
-				setAccommodation(acc);
-			} catch {
-				/* accommodation fetch failed silently */
-			}
+			setBooking(await fetchBookingById(id));
 		} catch (err: unknown) {
 			setError(getApiErrorMessage(err, t('booking.loadError')));
 		} finally {
@@ -76,7 +67,7 @@ const AdminBookingDetails = () => {
 		if (deleteBooking.fulfilled.match(result)) {
 			navigate('/admin/bookings');
 		} else {
-			setActionError((result.payload as string | undefined) ?? t('booking.deleteError'));
+			setActionError(result.payload ?? t('booking.deleteError'));
 		}
 	};
 
@@ -92,8 +83,7 @@ const AdminBookingDetails = () => {
 		);
 
 	const status = mapStatus(booking.status, t);
-	const nights = calcNights(booking.checkInDate, booking.checkOutDate);
-	const totalPrice = accommodation ? nights * accommodation.dailyRate : null;
+	const { accommodation } = booking;
 
 	return (
 		<div className="booking-details-page container">
@@ -130,13 +120,13 @@ const AdminBookingDetails = () => {
 
 					<div className="booking-details-content">
 						<p>
-							<strong>{t('booking.checkInDate')}:</strong> {formatDate(booking.checkInDate)}
+							<strong>{t('booking.checkInDate')}:</strong> {formatDay(booking.checkInDate)}
 						</p>
 						<p>
-							<strong>{t('booking.checkOutDate')}:</strong> {formatDate(booking.checkOutDate)}
+							<strong>{t('booking.checkOutDate')}:</strong> {formatDay(booking.checkOutDate)}
 						</p>
 						<p>
-							<strong>{t('booking.totalPrice')}:</strong> {formatMoney(totalPrice)}
+							<strong>{t('booking.totalPrice')}:</strong> {formatMoney(booking.totalPrice)}
 						</p>
 						<p>
 							<strong>{t('booking.status')}:</strong>{' '}
@@ -151,7 +141,12 @@ const AdminBookingDetails = () => {
 						style={{ marginTop: '1.5rem', display: 'flex', gap: '1rem', alignItems: 'center' }}
 					>
 						{canSetBookingStatus(booking) && (
-							<StatusSelect type="booking" value={booking.status} onChange={handleStatusChange} />
+							<StatusSelect
+								type="booking"
+								value={booking.status}
+								onChange={handleStatusChange}
+								closedOptions={closedStatuses(booking)}
+							/>
 						)}
 						{!isDemoManager && (
 							<button type="button" className="btn-danger" onClick={handleDelete}>

@@ -2,14 +2,12 @@ import { Info, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { getAllUsers } from '../../api/user/userService';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { TableSkeleton } from '../../components/skeletons';
 import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
-import { useEnrichedBookings } from '../../hooks/useEnrichedBookings';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
@@ -17,9 +15,9 @@ import {
 	fetchBookings,
 	updateBookingStatus,
 } from '../../store/slices/bookingsSlice';
-import { fetchAllPayments } from '../../store/slices/paymentsSlice';
-import type { Booking, Payment, User } from '../../types';
-import { formatDateCompact } from '../../utils/dateCalc';
+import type { Booking } from '../../types';
+import { closedStatuses } from '../../utils/bookingRules';
+import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized } from '../../utils/translations';
 import AdminBookingCard from './AdminBookingCard';
@@ -28,51 +26,17 @@ import AdminTable from './AdminTable';
 import '../../styles/components/admin/_admin-bookings.scss';
 import '../../styles/components/admin/_admin-tables.scss';
 
-type EnrichedBookingRow = {
-	id: number;
-	userId?: number;
-	user?: User | null;
-	accommodation?: { name?: string } | null;
-	checkInDate: string;
-	checkOutDate: string;
-	totalPrice?: number | null;
-	status: string;
-	isPractice?: boolean;
-	payment?: { status?: string } | null;
-};
-
 const AdminBookings = () => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const dispatch = useAppDispatch();
 	const { bookings, status, loadError } = useAppSelector((state) => state.bookings);
-	const { payments } = useAppSelector((state) => state.payments);
 
-	const [usersMap, setUsersMap] = useState<Record<string, User>>({});
 	const isMobile = useIsMobile();
 	const { isDemoManager, canSetBookingStatus } = useDemoRules();
 
-	const enrichedBookings = useEnrichedBookings(
-		bookings as unknown as Booking[],
-		payments as unknown as Payment[],
-		usersMap,
-	);
-
 	const load = useCallback(() => {
 		dispatch(fetchBookings());
-		dispatch(fetchAllPayments());
-
-		getAllUsers()
-			.then((users: { content?: User[] } & User[]) => {
-				const map: Record<string, User> = {};
-				for (const u of (users as { content?: User[] })?.content || users || []) {
-					map[u.id] = u;
-				}
-				setUsersMap(map);
-			})
-			.catch(() => {
-				// users load failed — enrichment will show IDs instead of names
-			});
 	}, [dispatch]);
 
 	useEffect(load, [load]);
@@ -81,7 +45,7 @@ const AdminBookings = () => {
 
 	// Mutation errors are shown as a notice — the table stays visible (state.loadError would replace it)
 	const handleStatusChange = useCallback(
-		async (booking: EnrichedBookingRow, newStatus: string) => {
+		async (booking: Booking, newStatus: string) => {
 			const result = await dispatch(updateBookingStatus({ booking, status: newStatus }));
 			if (updateBookingStatus.rejected.match(result)) {
 				setActionError((result.payload as string | undefined) ?? t('admin.updateError'));
@@ -95,7 +59,7 @@ const AdminBookings = () => {
 			if (!window.confirm(t('booking.deleteConfirm'))) return;
 			const result = await dispatch(deleteBooking(id));
 			if (deleteBooking.rejected.match(result)) {
-				setActionError((result.payload as string | undefined) ?? t('booking.deleteError'));
+				setActionError(result.payload ?? t('booking.deleteError'));
 			}
 		},
 		[dispatch, t],
@@ -110,7 +74,7 @@ const AdminBookings = () => {
 			key: 'user',
 			label: t('admin.user'),
 			render: (b: Record<string, unknown>) => {
-				const row = b as unknown as EnrichedBookingRow;
+				const row = b as Booking;
 				return row.user
 					? `${row.user.firstName} ${row.user.lastName} (${row.user.email})`
 					: row.userId;
@@ -120,33 +84,25 @@ const AdminBookings = () => {
 			key: 'accommodation',
 			label: t('admin.accommodation'),
 			render: (b: Record<string, unknown>) => {
-				const row = b as unknown as EnrichedBookingRow;
-				return (
-					localized(
-						row.accommodation?.name,
-						(row.accommodation as Record<string, unknown> | null)?.nameUk as string | undefined,
-						lang,
-					) || '—'
-				);
+				const row = b as Booking;
+				return localized(row.accommodation?.name, row.accommodation?.nameUk, lang) || '—';
 			},
 		},
 		{
 			key: 'checkInDate',
 			label: t('admin.checkIn'),
-			render: (r: Record<string, unknown>) =>
-				formatDateCompact(r.checkInDate as string | undefined),
+			render: (r: Record<string, unknown>) => formatDay((r as Booking).checkInDate),
 		},
 		{
 			key: 'checkOutDate',
 			label: t('admin.checkOut'),
-			render: (r: Record<string, unknown>) =>
-				formatDateCompact(r.checkOutDate as string | undefined),
+			render: (r: Record<string, unknown>) => formatDay((r as Booking).checkOutDate),
 		},
 		{
 			key: 'totalPrice',
 			label: t('admin.price'),
 			render: (b: Record<string, unknown>) => {
-				const row = b as unknown as EnrichedBookingRow;
+				const row = b as Booking;
 				return formatMoney(row.totalPrice);
 			},
 		},
@@ -154,13 +110,14 @@ const AdminBookings = () => {
 			key: 'status',
 			label: t('booking.bookingStatus'),
 			render: (b: Record<string, unknown>) => {
-				const row = b as unknown as EnrichedBookingRow;
+				const row = b as Booking;
 				if (!canSetBookingStatus(row)) return <StatusBadge status={row.status} />;
 				return (
 					<StatusSelect
 						type="booking"
 						value={row.status}
 						onChange={(newStatus: string) => handleStatusChange(row, newStatus)}
+						closedOptions={closedStatuses(row)}
 					/>
 				);
 			},
@@ -169,7 +126,7 @@ const AdminBookings = () => {
 			key: 'paymentStatus',
 			label: t('booking.paymentStatus'),
 			render: (b: Record<string, unknown>) => {
-				const row = b as unknown as EnrichedBookingRow;
+				const row = b as Booking;
 				if (!row.payment) return '—';
 				const isPaid = row.payment.status === 'PAID';
 				return (
@@ -190,13 +147,11 @@ const AdminBookings = () => {
 
 			{isMobile ? (
 				<div className="admin-bookings-cards">
-					{enrichedBookings.map((booking) => (
+					{bookings.map((booking) => (
 						<AdminBookingCard
 							key={booking.id}
 							booking={booking}
-							onStatusChange={(booking: Record<string, unknown>, newStatus: string) =>
-								handleStatusChange(booking as EnrichedBookingRow, newStatus)
-							}
+							onStatusChange={handleStatusChange}
 							onDelete={handleDelete}
 						/>
 					))}
@@ -204,7 +159,7 @@ const AdminBookings = () => {
 			) : (
 				<AdminTable
 					columns={columns}
-					data={enrichedBookings}
+					data={bookings}
 					actions={(b: Record<string, unknown>) => (
 						<div className="action-buttons">
 							<Link

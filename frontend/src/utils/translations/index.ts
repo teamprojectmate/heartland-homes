@@ -338,7 +338,6 @@ const statusKeys = {
 	CONFIRMED: { i18nKey: 'status.confirmed', slug: 'confirmed' },
 	CANCELED: { i18nKey: 'status.cancelled', slug: 'canceled' },
 	COMPLETED: { i18nKey: 'status.completed', slug: 'completed' },
-	EXPIRED: { i18nKey: 'status.expired', slug: 'expired' },
 	REQUIRES_VERIFICATION: {
 		i18nKey: 'status.requiresVerification',
 		slug: 'requires-verification',

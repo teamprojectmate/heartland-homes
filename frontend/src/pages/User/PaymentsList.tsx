@@ -10,7 +10,7 @@ import StatusBadge from '../../components/status/StatusBadge';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchPaymentsByUser, resetPaymentsList } from '../../store/slices/paymentsSlice';
 import type { Payment } from '../../types';
-import { formatDate } from '../../utils/dateCalc';
+import { formatDate, formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized } from '../../utils/translations';
 import '../../styles/components/payment/_payments-list.scss';
@@ -110,8 +110,8 @@ const PaymentsList = () => {
 									</p>
 									{p.booking?.checkInDate && (
 										<p>
-											<strong>{t('payment.dates')}:</strong> {formatDate(p.booking.checkInDate)} →{' '}
-											{formatDate(p.booking.checkOutDate)}
+											<strong>{t('payment.dates')}:</strong> {formatDay(p.booking.checkInDate)} →{' '}
+											{formatDay(p.booking.checkOutDate)}
 										</p>
 									)}
 									<div className="payment-amount">

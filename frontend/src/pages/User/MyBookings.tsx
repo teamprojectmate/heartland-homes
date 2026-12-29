@@ -8,10 +8,8 @@ import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { CardSkeleton } from '../../components/skeletons';
 import { useDemoRules } from '../../hooks/useDemoRules';
-import { useEnrichedBookings } from '../../hooks/useEnrichedBookings';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { cancelBooking, fetchMyBookings, setPage } from '../../store/slices/bookingsSlice';
-import { fetchPaymentsByUser } from '../../store/slices/paymentsSlice';
 
 import '../../styles/components/booking/_bookings.scss';
 import '../../styles/components/_cards.scss';
@@ -27,27 +25,14 @@ const MyBookings = () => {
 	const [notification, setNotification] = useState(NO_NOTIFICATION);
 	const clearNotification = useCallback(() => setNotification(NO_NOTIFICATION), []);
 
-	const { isAuthenticated, user } = useAppSelector((state) => state.auth);
+	const { isAuthenticated } = useAppSelector((state) => state.auth);
 	const { bookings, status, loadError, page, totalPages } = useAppSelector(
 		(state) => state.bookings,
 	);
-	const { payments } = useAppSelector((state) => state.payments);
-
-	const enrichedBookings = useEnrichedBookings(
-		bookings as unknown as import('../../types').Booking[],
-		payments as unknown as import('../../types').Payment[],
-	);
 
 	useEffect(() => {
-		if (!isAuthenticated) {
-			navigate('/login');
-			return;
-		}
-
-		if (user?.id) {
-			dispatch(fetchPaymentsByUser({ userId: user.id, pageable: { page: 0, size: 50 } }));
-		}
-	}, [isAuthenticated, navigate, dispatch, user]);
+		if (!isAuthenticated) navigate('/login');
+	}, [isAuthenticated, navigate]);
 
 	useEffect(() => {
 		if (!isAuthenticated) return;
@@ -65,17 +50,11 @@ const MyBookings = () => {
 	};
 
 	const handleCancelBooking = async (bookingId: number) => {
-		try {
-			await dispatch(cancelBooking(bookingId)).unwrap();
-			setNotification({
-				message: t('booking.cancelSuccess'),
-				type: 'success',
-			});
-		} catch {
-			setNotification({
-				message: t('booking.cancelError'),
-				type: 'danger',
-			});
+		const result = await dispatch(cancelBooking(bookingId));
+		if (cancelBooking.fulfilled.match(result)) {
+			setNotification({ message: t('booking.cancelSuccess'), type: 'success' });
+		} else {
+			setNotification({ message: result.payload ?? t('booking.cancelError'), type: 'danger' });
 		}
 	};
 
@@ -104,7 +83,7 @@ const MyBookings = () => {
 			/>
 		);
 
-	const filteredBookings = enrichedBookings.filter((booking) => booking.status !== 'CANCELED');
+	const filteredBookings = bookings.filter((booking) => booking.status !== 'CANCELED');
 
 	const hasActiveBookingsOnThisPage = filteredBookings.length > 0;
 
