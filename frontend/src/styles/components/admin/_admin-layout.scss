@@ -66,6 +66,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0; // otherwise a wide table stretches the page and cuts the header instead of scrolling itself
   font-size: $font-size-md;
   background: var(--bg-primary);
 }

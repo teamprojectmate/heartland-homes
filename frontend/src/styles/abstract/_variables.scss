@@ -85,7 +85,7 @@ $button-variants: (
   secondary: (
     bg: var(--bg-surface-hover),
     fg: var(--text-primary),
-    bd: var(--border-color),
+    bd: var(--field-border),
     hover-bg: var(--border-color)
   ),
   outline: (
