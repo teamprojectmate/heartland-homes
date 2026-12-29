@@ -74,13 +74,12 @@ describe('Who sees the emails of other people (e2e)', () => {
 		};
 	};
 
-	/** The second change moves the booking out of "canceled", which goes through a transaction. */
 	const emailsInOneBooking = async (who: Viewer) => {
 		const path = `/bookings/${bookingId}`;
 		const { body: read } = await send(who, 'get', path).expect(200);
-		const { body: canceled } = await send(who, 'put', path, { status: 'CANCELED' }).expect(200);
 		const { body: confirmed } = await send(who, 'put', path, { status: 'CONFIRMED' }).expect(200);
-		return [read, canceled, confirmed].map(({ user }) => user.email);
+		const { body: canceled } = await send(who, 'put', path, { status: 'CANCELED' }).expect(200);
+		return [read, confirmed, canceled].map(({ user }) => user.email);
 	};
 
 	it('the demo manager sees only its own', async () => {

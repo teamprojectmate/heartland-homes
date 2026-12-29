@@ -1,9 +1,13 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { Payment } from '@prisma/client';
-import Stripe from 'stripe';
-import request from 'supertest';
+import type { BookingStatus, Payment } from '@prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { clearDatabase, createAccommodation, createUser, startTestApp } from './test-app';
+import {
+	clearDatabase,
+	createAccommodation,
+	createUser,
+	sendPaidEvent,
+	startTestApp,
+} from './test-app';
 
 describe('Stripe webhook on a real database (e2e)', () => {
 	let app: NestExpressApplication;
@@ -34,29 +38,6 @@ describe('Stripe webhook on a real database (e2e)', () => {
 		payment = await prisma.payment.create({ data: { bookingId: booking.id, amount: 800 } });
 	});
 
-	const sendPaidEvent = (secret: string) => {
-		const event = {
-			id: 'evt_test',
-			object: 'event',
-			type: 'checkout.session.completed',
-			data: {
-				object: {
-					id: 'cs_test',
-					payment_status: 'paid',
-					metadata: { paymentId: String(payment.id) },
-				},
-			},
-		};
-		// Indented like the body that Stripe sends: the signature fits only these exact bytes
-		const payload = JSON.stringify(event, null, 2);
-
-		return request(app.getHttpServer())
-			.post('/payments/webhook')
-			.set('Content-Type', 'application/json')
-			.set('Stripe-Signature', Stripe.webhooks.generateTestHeaderString({ payload, secret }))
-			.send(payload);
-	};
-
 	const readStatuses = async () => {
 		const booking = await prisma.booking.findUniqueOrThrow({
 			where: { id: payment.bookingId },
@@ -65,14 +46,24 @@ describe('Stripe webhook on a real database (e2e)', () => {
 		return { booking: booking.status, payment: booking.payment?.status };
 	};
 
-	it('should confirm the booking when Stripe signed the event', async () => {
-		await sendPaidEvent('whsec_fake').expect(201);
+	it.each<[BookingStatus, BookingStatus]>([
+		['PENDING', 'CONFIRMED'],
+		['CONFIRMED', 'CONFIRMED'],
+		['COMPLETED', 'COMPLETED'],
+		['CANCELED', 'CANCELED'],
+	])('should record the money for a booking that is %s and leave it %s', async (from, to) => {
+		await prisma.booking.update({ where: { id: payment.bookingId }, data: { status: from } });
 
-		expect(await readStatuses()).toEqual({ booking: 'CONFIRMED', payment: 'PAID' });
+		await sendPaidEvent(app, payment.id).expect(201);
+		expect(await readStatuses()).toEqual({ booking: to, payment: 'PAID' });
+
+		// Stripe may send the same event again
+		await sendPaidEvent(app, payment.id).expect(201);
+		expect(await readStatuses()).toEqual({ booking: to, payment: 'PAID' });
 	});
 
 	it('should change nothing when the signature is wrong', async () => {
-		const response = await sendPaidEvent('whsec_of_somebody_else').expect(400);
+		const response = await sendPaidEvent(app, payment.id, 'whsec_of_somebody_else').expect(400);
 
 		expect(response.body.message).toBe('Invalid webhook signature');
 		expect(await readStatuses()).toEqual({ booking: 'PENDING', payment: 'PENDING' });

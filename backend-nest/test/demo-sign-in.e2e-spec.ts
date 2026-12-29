@@ -1,10 +1,16 @@
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { Role, User } from '@prisma/client';
+import type { BookingStatus, Role, User } from '@prisma/client';
 import request from 'supertest';
 import { kyivDay } from '../src/common/calendar';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { clearDatabase, createAccommodation, createUser, startTestApp } from './test-app';
+import {
+	clearDatabase,
+	createAccommodation,
+	createUser,
+	expectWaiting,
+	startTestApp,
+} from './test-app';
 
 const SIGN_IN_LIMIT = 10;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -82,16 +88,6 @@ const expectNoLocks = async () => {
 	expect([rows.length, locks?.count]).toEqual([1, 0]);
 };
 
-const expectSomebodyWaits = async () => {
-	for (let attempt = 0; attempt < 100; attempt++) {
-		const [waiting] = await prisma.$queryRaw<{ count: number }[]>`
-			SELECT count(*)::int AS count FROM pg_locks WHERE NOT granted`;
-		if (waiting?.count) return;
-		await new Promise((resolve) => setTimeout(resolve, 20));
-	}
-	throw new Error('Nobody waits for the lock');
-};
-
 describe('Demo sign-in (e2e)', () => {
 	it.each<[Role, () => User]>([
 		['CUSTOMER', () => guest],
@@ -159,7 +155,7 @@ describe('The practice rows (e2e)', () => {
 		await expectNoLocks();
 	});
 
-	it('the demo manager can use all of them', async () => {
+	it('the demo manager can use them', async () => {
 		const { body } = await signIn().expect(201);
 		const [listing] = await practiceListings();
 		const server = request(app.getHttpServer());
@@ -169,12 +165,17 @@ describe('The practice rows (e2e)', () => {
 			.set('Authorization', `Bearer ${body.token}`)
 			.send({ status: 'PERMITTED' })
 			.expect(200);
-		for (const { id } of await practiceBookings()) {
+		const next: Partial<Record<BookingStatus, BookingStatus>> = {
+			PENDING: 'CONFIRMED',
+			CONFIRMED: 'COMPLETED',
+		};
+		for (const { id, status } of await practiceBookings()) {
+			// The canceled and the completed one stay as they are until the next restore
 			await server
 				.put(`/bookings/${id}`)
 				.set('Authorization', `Bearer ${body.token}`)
-				.send({ status: 'CONFIRMED' })
-				.expect(200);
+				.send({ status: next[status] ?? 'PENDING' })
+				.expect(next[status] ? 200 : 409);
 		}
 	});
 
@@ -303,7 +304,7 @@ describe('The practice rows (e2e)', () => {
 		await prisma.$transaction(async (tx) => {
 			await tx.payment.create({ data: { bookingId: booking?.id ?? 0, amount: 600 } });
 			restoring = signIn().expect(201).then();
-			await expectSomebodyWaits();
+			await expectWaiting(prisma, 1);
 		});
 		await restoring;
 
@@ -333,7 +334,7 @@ describe('The practice rows (e2e)', () => {
 		await prisma.$transaction(async (tx) => {
 			await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${id} FOR UPDATE`;
 			restoring = signIn().expect(201).then();
-			await expectSomebodyWaits();
+			await expectWaiting(prisma, 1);
 			await tx.booking.create({
 				data: {
 					accommodationId: id,

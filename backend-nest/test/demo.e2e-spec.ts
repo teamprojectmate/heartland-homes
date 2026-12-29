@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Accommodation, Booking, Payment, User } from '@prisma/client';
 import request from 'supertest';
 import { seedListings } from '../prisma/seed-listings';
+import { BOOKING_MESSAGES } from '../src/bookings/booking-rules';
 import { DEMO_MESSAGES } from '../src/demo/demo.constants';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
@@ -11,6 +12,7 @@ import {
 	clearDatabase,
 	createAccommodation,
 	createUser,
+	dayIn,
 	startTestApp,
 } from './test-app';
 
@@ -260,10 +262,15 @@ describe('What the public demo allows (e2e)', () => {
 
 		it('the demo manager changes only the status of a practice booking', async () => {
 			const path = `/bookings/${practiceBooking.id}`;
-			for (const status of ['CONFIRMED', 'CANCELED', 'PENDING', 'COMPLETED']) {
+			for (const status of ['CONFIRMED', 'COMPLETED']) {
 				const { body } = await send('demoManager', 'put', path, { status }).expect(200);
 				expect(body.status).toBe(status);
 			}
+			await expectRefusal(
+				'demoManager',
+				['put', path, { status: 'CANCELED' }],
+				BOOKING_MESSAGES.status,
+			);
 			for (const change of bookingChanges(practiceBooking.id)) {
 				await expectRefusal('demoManager', change, DEMO_MESSAGES.rows);
 			}
@@ -272,8 +279,8 @@ describe('What the public demo allows (e2e)', () => {
 		it('the demo manager can still add a booking', async () => {
 			const { body } = await send('demoManager', 'post', '/bookings', {
 				accommodationId: seeded.id,
-				checkInDate: '2099-08-01',
-				checkOutDate: '2099-08-05',
+				checkInDate: dayIn(30),
+				checkOutDate: dayIn(34),
 			}).expect(201);
 			expect(body.isPractice).toBe(false);
 		});

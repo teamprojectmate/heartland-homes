@@ -1,14 +1,16 @@
 import {
 	BadGatewayException,
 	BadRequestException,
+	ConflictException,
 	ForbiddenException,
 	Injectable,
 	Logger,
 	NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Accommodation, Booking, Prisma, Role } from '@prisma/client';
+import type { Accommodation, Booking, Payment, Prisma, Role } from '@prisma/client';
 import Stripe from 'stripe';
+import { lockBooking } from '../bookings/lock-booking';
 import { nightsBetween } from '../common/calendar';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { CURRENCY, stayTotal, toKopiykas } from '../common/money';
@@ -22,6 +24,8 @@ const NUMERIC_PATTERN = /^\d+$/;
 const PAYMENT_INCLUDE = {
 	booking: { include: { accommodation: true } },
 } as const;
+
+type BookingWithListing = Booking & { accommodation: Accommodation };
 
 @Injectable()
 export class PaymentsService {
@@ -85,14 +89,26 @@ export class PaymentsService {
 	}
 
 	async create(dto: CreatePaymentDto, userId: number) {
-		const booking = await this.prisma.booking.findUnique({
-			where: { id: dto.bookingId },
+		const { booking, payment } = await this.prisma.$transaction((tx) =>
+			this.startPayment(tx, dto.bookingId, userId),
+		);
+
+		this.logger.log(
+			`Payment #${payment.id} created: ${payment.amount} ${CURRENCY} for booking #${booking.id}`,
+		);
+
+		// After the transaction: a slow answer of Stripe must not hold the lock of the booking
+		const sessionUrl = this.stripe ? await this.openCheckout(this.stripe, booking, payment) : null;
+
+		return { ...payment, sessionUrl };
+	}
+
+	private async startPayment(tx: Prisma.TransactionClient, bookingId: number, userId: number) {
+		await lockBooking(tx, bookingId);
+		const booking = await tx.booking.findUniqueOrThrow({
+			where: { id: bookingId },
 			include: { accommodation: true, payment: true },
 		});
-
-		if (!booking) {
-			throw new NotFoundException('Booking not found');
-		}
 
 		if (booking.userId !== userId) {
 			throw new BadRequestException('You can only pay for your own bookings');
@@ -106,84 +122,79 @@ export class PaymentsService {
 			throw new BadRequestException('Payment already exists for this booking');
 		}
 
+		if (booking.status === 'COMPLETED') {
+			throw new ConflictException('Cannot pay for a completed booking');
+		}
+
+		if (booking.accommodation.status === 'REJECTED') {
+			throw new ConflictException('Accommodation is not available for booking');
+		}
+
 		// Delete canceled payment so a new one can be created
-		if (booking.payment?.status === 'CANCELED') {
-			await this.prisma.payment.delete({ where: { id: booking.payment.id } });
+		if (booking.payment) {
+			await tx.payment.delete({ where: { id: booking.payment.id } });
 		}
 
-		const nights = nightsBetween(booking.checkInDate, booking.checkOutDate);
-		const amount = await this.savedTotal(booking);
-
-		const payment = await this.prisma.payment.create({
-			data: {
-				bookingId: booking.id,
-				amount,
-				currency: CURRENCY,
-				status: 'PENDING',
-			},
+		const amount = await this.savedTotal(tx, booking);
+		const payment = await tx.payment.create({
+			data: { bookingId, amount, currency: CURRENCY, status: 'PENDING' },
 		});
+		return { booking, payment };
+	}
 
-		this.logger.log(
-			`Payment #${payment.id} created: ${amount} ${CURRENCY} for booking #${booking.id}`,
-		);
+	private async openCheckout(
+		stripe: Stripe,
+		booking: BookingWithListing,
+		payment: Payment,
+	): Promise<string | null> {
+		const rawFrontendUrl =
+			this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:5173';
+		const frontendUrl = rawFrontendUrl.split(',')[0] ?? 'http://localhost:5173';
+		const nights = nightsBetween(booking.checkInDate, booking.checkOutDate);
 
-		let sessionUrl: string | null = null;
-
-		if (this.stripe) {
-			const rawFrontendUrl =
-				this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:5173';
-			const frontendUrl = rawFrontendUrl.split(',')[0] ?? 'http://localhost:5173';
-
-			try {
-				const session = await this.stripe.checkout.sessions.create({
-					payment_method_types: ['card'],
-					line_items: [
-						{
-							price_data: {
-								currency: CURRENCY.toLowerCase(),
-								product_data: {
-									name: booking.accommodation.name,
-									description: `${nights} night(s) in ${booking.accommodation.city}`,
-								},
-								unit_amount: toKopiykas(amount),
+		try {
+			const session = await stripe.checkout.sessions.create({
+				payment_method_types: ['card'],
+				line_items: [
+					{
+						price_data: {
+							currency: CURRENCY.toLowerCase(),
+							product_data: {
+								name: booking.accommodation.name,
+								description: `${nights} night(s) in ${booking.accommodation.city}`,
 							},
-							quantity: 1,
+							unit_amount: toKopiykas(payment.amount),
 						},
-					],
-					mode: 'payment',
-					success_url: `${frontendUrl}/payment-success?bookingId=${booking.id}`,
-					cancel_url: `${frontendUrl}/payment-cancel?bookingId=${booking.id}`,
-					metadata: {
-						paymentId: String(payment.id),
-						bookingId: String(booking.id),
+						quantity: 1,
 					},
-				});
+				],
+				mode: 'payment',
+				success_url: `${frontendUrl}/payment-success?bookingId=${booking.id}`,
+				cancel_url: `${frontendUrl}/payment-cancel?bookingId=${booking.id}`,
+				metadata: {
+					paymentId: String(payment.id),
+					bookingId: String(booking.id),
+				},
+			});
 
-				sessionUrl = session.url;
+			await this.prisma.payment.update({
+				where: { id: payment.id },
+				data: { stripeSessionId: session.id, sessionUrl: session.url },
+			});
+			return session.url;
+		} catch (err: unknown) {
+			this.logger.error(
+				'Stripe session creation failed',
+				err instanceof Error ? err.message : String(err),
+			);
 
-				await this.prisma.payment.update({
-					where: { id: payment.id },
-					data: { stripeSessionId: session.id, sessionUrl: session.url },
-				});
-			} catch (err: unknown) {
-				this.logger.error(
-					'Stripe session creation failed',
-					err instanceof Error ? err.message : String(err),
-				);
+			await this.prisma.payment.update({
+				where: { id: payment.id },
+				data: { status: 'FAILED' },
+			});
 
-				await this.prisma.payment.update({
-					where: { id: payment.id },
-					data: { status: 'FAILED' },
-				});
-
-				throw new BadGatewayException('Payment service temporarily unavailable');
-			}
+			throw new BadGatewayException('Payment service temporarily unavailable');
 		}
-
-		return {
-			...payment,
-			sessionUrl,
-		};
 	}
 
 	async cancel(paymentId: number, userId: number, userRole: Role) {
@@ -202,16 +213,21 @@ export class PaymentsService {
 
 		await this.demo.checkPaymentCancel(payment.booking.userId, userId, userRole);
 
-		if (payment.status === 'PAID') {
-			throw new BadRequestException('Cannot cancel a paid payment');
-		}
+		const canceled = await this.prisma.$transaction(async (tx) => {
+			await lockBooking(tx, payment.bookingId);
+			// Read again: Stripe may have reported the money a moment ago
+			const current = await tx.payment.findUnique({ where: { id: paymentId } });
+			if (!current) {
+				throw new NotFoundException('Payment not found');
+			}
+			if (current.status === 'PAID') {
+				throw new BadRequestException('Cannot cancel a paid payment');
+			}
+			return tx.payment.update({ where: { id: paymentId }, data: { status: 'CANCELED' } });
+		});
 
 		this.logger.log(`Payment #${paymentId} canceled`);
-
-		return this.prisma.payment.update({
-			where: { id: paymentId },
-			data: { status: 'CANCELED' },
-		});
+		return canceled;
 	}
 
 	async handleStripeWebhook(payload: Buffer, signature: string) {
@@ -248,13 +264,27 @@ export class PaymentsService {
 				return;
 			}
 
-			const paymentId = Number(rawPaymentId);
-			const payment = await this.prisma.payment.findUnique({
+			await this.recordPaid(Number(rawPaymentId));
+		}
+	}
+
+	private async recordPaid(paymentId: number): Promise<void> {
+		const found = await this.prisma.payment.findUnique({ where: { id: paymentId } });
+
+		if (!found) {
+			this.logger.warn(`Webhook: payment #${paymentId} not found`);
+			return;
+		}
+
+		await this.prisma.$transaction(async (tx) => {
+			await lockBooking(tx, found.bookingId);
+			const payment = await tx.payment.findUnique({
 				where: { id: paymentId },
+				include: { booking: { select: { id: true, status: true } } },
 			});
 
 			if (!payment) {
-				this.logger.warn(`Webhook: payment #${paymentId} not found`);
+				this.logger.warn(`Webhook: payment #${paymentId} was replaced by a new one`);
 				return;
 			}
 
@@ -263,33 +293,33 @@ export class PaymentsService {
 				return;
 			}
 
-			await this.prisma.$transaction([
-				this.prisma.payment.update({
-					where: { id: payment.id },
-					data: { status: 'PAID' },
-				}),
-				this.prisma.booking.update({
-					where: { id: payment.bookingId },
-					data: { status: 'CONFIRMED' },
-				}),
-			]);
+			const { booking } = payment;
+			await tx.payment.update({ where: { id: paymentId }, data: { status: 'PAID' } });
+			if (booking.status === 'PENDING') {
+				await tx.booking.update({ where: { id: booking.id }, data: { status: 'CONFIRMED' } });
+			}
 
-			this.logger.log(
-				`Webhook: payment #${paymentId} → PAID, booking #${payment.bookingId} → CONFIRMED`,
-			);
-		}
+			if (booking.status === 'CANCELED') {
+				this.logger.warn(
+					`Webhook: payment #${paymentId} → PAID, but booking #${booking.id} is canceled`,
+				);
+				return;
+			}
+			this.logger.log(`Webhook: payment #${paymentId} → PAID for booking #${booking.id}`);
+		});
 	}
 
 	/** Empty only in a booking that the previous version of the API made: it is filled here. */
 	private async savedTotal(
-		booking: Booking & { accommodation: Accommodation },
+		tx: Prisma.TransactionClient,
+		booking: BookingWithListing,
 	): Promise<Prisma.Decimal> {
 		if (booking.totalPrice) {
 			return booking.totalPrice;
 		}
 		const { id, checkInDate, checkOutDate, accommodation } = booking;
 		const totalPrice = stayTotal(checkInDate, checkOutDate, accommodation.dailyRate);
-		await this.prisma.booking.update({ where: { id }, data: { totalPrice } });
+		await tx.booking.update({ where: { id }, data: { totalPrice } });
 		return totalPrice;
 	}
 }

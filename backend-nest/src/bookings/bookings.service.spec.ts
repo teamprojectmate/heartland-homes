@@ -6,13 +6,16 @@ import {
 } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { type Payment, Prisma } from '@prisma/client';
+import { addDays, kyivDay } from '../common/calendar';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { BOOKING_MESSAGES } from './booking-rules';
 import { BookingsService } from './bookings.service';
 
 const mockPrismaService = {
 	booking: {
 		findUnique: jest.fn(),
+		findUniqueOrThrow: jest.fn(),
 		findFirst: jest.fn(),
 		findMany: jest.fn(),
 		create: jest.fn(),
@@ -24,12 +27,14 @@ const mockPrismaService = {
 	$transaction: jest.fn(),
 };
 
+const inDays = (days: number): Date => addDays(kyivDay(new Date()), days);
+
 const mockBooking = {
 	id: 1,
 	accommodationId: 10,
 	userId: 100,
-	checkInDate: new Date('2026-05-01'),
-	checkOutDate: new Date('2026-05-05'),
+	checkInDate: inDays(10),
+	checkOutDate: inDays(14),
 	status: 'PENDING' as const,
 	createdAt: new Date(),
 	updatedAt: new Date(),
@@ -123,11 +128,9 @@ describe('BookingsService', () => {
 	});
 
 	describe('create', () => {
-		const futureCheckIn = new Date();
-		futureCheckIn.setDate(futureCheckIn.getDate() + 10);
+		const futureCheckIn = inDays(10);
 
-		const futureCheckOut = new Date();
-		futureCheckOut.setDate(futureCheckOut.getDate() + 15);
+		const futureCheckOut = inDays(15);
 
 		const createDto = {
 			accommodationId: 10,
@@ -214,12 +217,14 @@ describe('BookingsService', () => {
 	describe('update', () => {
 		beforeEach(() => {
 			mockPrismaService.$queryRaw.mockResolvedValue([mockAccommodation]);
+			// The second read, under the lock, gives the same row
+			mockPrismaService.booking.findUniqueOrThrow.mockImplementation(
+				mockPrismaService.booking.findUnique,
+			);
 		});
 
-		const futureCheckIn = new Date();
-		futureCheckIn.setDate(futureCheckIn.getDate() + 20);
-		const futureCheckOut = new Date();
-		futureCheckOut.setDate(futureCheckOut.getDate() + 25);
+		const futureCheckIn = inDays(20);
+		const futureCheckOut = inDays(25);
 		const pastBooking = {
 			...mockBooking,
 			checkInDate: new Date('2020-01-01'),
@@ -235,20 +240,18 @@ describe('BookingsService', () => {
 			);
 		});
 
-		it('should throw BadRequestException when changing dates of a PAID booking', async () => {
-			const bookingWithPaidPayment = {
+		it('should decide by the payment that it reads under the lock', async () => {
+			mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
+			mockPrismaService.booking.findUniqueOrThrow.mockResolvedValue({
 				...mockBooking,
-				payment: { status: 'PAID' } as Payment,
-			};
-			mockPrismaService.booking.findUnique.mockResolvedValue(bookingWithPaidPayment);
+				payment: { status: 'PENDING' } as Payment,
+			});
 			const dto = { checkInDate: futureCheckIn, checkOutDate: futureCheckOut };
 
 			await expect(service.update(1, dto, mockBooking.userId, 'CUSTOMER')).rejects.toThrow(
-				BadRequestException,
+				BOOKING_MESSAGES.datesFixed,
 			);
-			await expect(service.update(1, dto, mockBooking.userId, 'CUSTOMER')).rejects.toThrow(
-				'Cannot modify a paid booking',
-			);
+			expect(mockPrismaService.booking.update).not.toHaveBeenCalled();
 		});
 
 		it('should forbid a customer from changing the booking status', async () => {
@@ -279,7 +282,7 @@ describe('BookingsService', () => {
 
 			await expect(
 				service.update(1, { status: 'CANCELED' }, mockBooking.userId, 'CUSTOMER'),
-			).rejects.toThrow('A paid booking cannot be canceled online');
+			).rejects.toThrow(BOOKING_MESSAGES.paid);
 		});
 
 		it('should reject changing the accommodation of a booking', async () => {
@@ -291,7 +294,11 @@ describe('BookingsService', () => {
 		});
 
 		it('should let a MANAGER complete a past paid booking when the dates are resent unchanged', async () => {
-			const paidPastBooking = { ...pastBooking, payment: { status: 'PAID' } as Payment };
+			const paidPastBooking = {
+				...pastBooking,
+				status: 'CONFIRMED' as const,
+				payment: { status: 'PAID' } as Payment,
+			};
 			mockPrismaService.booking.findUnique.mockResolvedValue(paidPastBooking);
 			mockPrismaService.booking.update.mockResolvedValue({
 				...paidPastBooking,
@@ -313,7 +320,6 @@ describe('BookingsService', () => {
 			expect(mockPrismaService.booking.update).toHaveBeenCalledWith(
 				expect.objectContaining({ data: { status: 'COMPLETED' } }),
 			);
-			expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
 		});
 
 		it('should check overlap inside a locked transaction when dates change', async () => {
@@ -324,7 +330,12 @@ describe('BookingsService', () => {
 
 			await service.update(1, dto, mockBooking.userId, 'CUSTOMER');
 
-			expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+			// The listing first and then the booking
+			const locked = mockPrismaService.$queryRaw.mock.calls.map(([sql]) => sql.join(''));
+			expect(locked).toEqual([
+				expect.stringContaining('FROM accommodations'),
+				expect.stringContaining('FROM bookings'),
+			]);
 			expect(mockPrismaService.booking.findFirst).toHaveBeenCalledWith({
 				where: expect.objectContaining({ accommodationId: 10, id: { not: 1 } }),
 			});
@@ -340,34 +351,27 @@ describe('BookingsService', () => {
 			);
 		});
 
-		it('should check overlap when a MANAGER reactivates a canceled booking', async () => {
+		it('should not open a canceled booking again', async () => {
 			mockPrismaService.booking.findUnique.mockResolvedValue({
 				...mockBooking,
 				status: 'CANCELED',
 			});
-			mockPrismaService.booking.findFirst.mockResolvedValue({ ...mockBooking, id: 2 });
 
 			await expect(service.update(1, { status: 'PENDING' }, 999, 'MANAGER')).rejects.toThrow(
-				ConflictException,
+				BOOKING_MESSAGES.status,
 			);
 		});
 
-		it('should allow MANAGER to edit any booking', async () => {
+		it.each([
+			['a MANAGER', 999, 'MANAGER' as const],
+			['the owner', mockBooking.userId, 'CUSTOMER' as const],
+		])('should write nothing when %s changes nothing', async (_name, userId, role) => {
 			mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
-			mockPrismaService.booking.update.mockResolvedValue(mockBooking);
 
-			const result = await service.update(1, {}, 999, 'MANAGER');
-
-			expect(result).toEqual(mockBooking);
-		});
-
-		it('should allow owner to update their booking', async () => {
-			mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
-			mockPrismaService.booking.update.mockResolvedValue(mockBooking);
-
-			const result = await service.update(1, {}, mockBooking.userId, 'CUSTOMER');
-
-			expect(result).toEqual(mockBooking);
+			await expect(service.update(1, { status: 'PENDING' }, userId, role)).resolves.toEqual(
+				mockBooking,
+			);
+			expect(mockPrismaService.booking.update).not.toHaveBeenCalled();
 		});
 	});
 

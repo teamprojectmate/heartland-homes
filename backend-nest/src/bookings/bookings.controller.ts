@@ -73,6 +73,10 @@ export class BookingsController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — not the owner' })
 	@ApiResponse({ status: 404, description: 'Booking not found' })
+	@ApiResponse({
+		status: 409,
+		description: 'Conflict — dates are taken or fixed, or the status change is not allowed',
+	})
 	@Put(':id')
 	update(
 		@Param('id', ParseIntPipe) id: number,

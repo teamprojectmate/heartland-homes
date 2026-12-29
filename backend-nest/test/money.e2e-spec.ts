@@ -8,10 +8,11 @@ import {
 	createAccommodation,
 	createStripeSession,
 	createUser,
+	dayIn,
 	startTestApp,
 } from './test-app';
 
-const STAY = { checkInDate: '2099-03-27', checkOutDate: '2099-03-30' };
+const STAY = { checkInDate: dayIn(30), checkOutDate: dayIn(33) };
 
 describe('Money and days on a real database (e2e)', () => {
 	let app: NestExpressApplication;
@@ -99,7 +100,7 @@ describe('Money and days on a real database (e2e)', () => {
 		await send('put', `/accommodations/${listing.id}`, manager, { dailyRate: 250.5 }).expect(200);
 
 		const { body } = await send('put', `/bookings/${booking.id}`, guest, {
-			checkOutDate: '2099-03-28',
+			checkOutDate: dayIn(31),
 		}).expect(200);
 
 		expect(body.totalPrice).toBe(250.5);
@@ -120,8 +121,8 @@ describe('Money and days on a real database (e2e)', () => {
 		const booking = await book();
 
 		expect(booking).toMatchObject({
-			checkInDate: '2099-03-27T00:00:00.000Z',
-			checkOutDate: '2099-03-30T00:00:00.000Z',
+			checkInDate: `${STAY.checkInDate}T00:00:00.000Z`,
+			checkOutDate: `${STAY.checkOutDate}T00:00:00.000Z`,
 			createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
 		});
 		const { body } = await send('get', `/accommodations/${listing.id}/booked-dates`, guest).expect(
@@ -132,14 +133,15 @@ describe('Money and days on a real database (e2e)', () => {
 		]);
 	});
 
-	it.each(['2099-02-30', '2099-03-27T15:00:00Z', 'tomorrow', ''])(
+	it.each(['2027-02-30', `${STAY.checkInDate}T15:00:00Z`, 'tomorrow', ''])(
 		'refuses %j instead of a day and saves nothing',
 		async (checkInDate) => {
-			await send('post', '/bookings', guest, {
+			const { body } = await send('post', '/bookings', guest, {
 				accommodationId: listing.id,
 				...STAY,
 				checkInDate,
 			}).expect(400);
+			expect(body.message).toEqual(['checkInDate must be a real day in the format YYYY-MM-DD']);
 			expect(await prisma.booking.count()).toBe(0);
 		},
 	);
