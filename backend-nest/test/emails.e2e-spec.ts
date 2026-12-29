@@ -14,6 +14,8 @@ type Viewer = 'demoManager' | 'manager' | 'visitor';
 
 const VISITOR_EMAIL = 'visitor@test.com';
 const HIDDEN_EMAIL = 'v***@***';
+const PAGE_ID = 'cs_test_1';
+const STRIPE_PAGE = `https://checkout.stripe.com/c/pay/${PAGE_ID}`;
 
 describe('Who sees the emails of other people (e2e)', () => {
 	let app: NestExpressApplication;
@@ -55,7 +57,9 @@ describe('Who sees the emails of other people (e2e)', () => {
 			});
 		bookingId = (await createBooking(visitor.id, '06')).id;
 		await createBooking(demoManager.id, '07');
-		await prisma.payment.create({ data: { bookingId, amount: 800 } });
+		await prisma.payment.create({
+			data: { bookingId, amount: 800, sessionUrl: STRIPE_PAGE, stripeSessionId: PAGE_ID },
+		});
 	});
 
 	const send = (who: Viewer, method: 'get' | 'put', path: string, body?: object) =>
@@ -101,6 +105,42 @@ describe('Who sees the emails of other people (e2e)', () => {
 			bookings: ['boss@demo.com', VISITOR_EMAIL],
 		});
 		expect(await emailsInOneBooking('manager')).toEqual(Array(3).fill(VISITOR_EMAIL));
+	});
+
+	describe('the address of a Stripe page', () => {
+		const SHOWN = { sessionUrl: STRIPE_PAGE, stripeSessionId: PAGE_ID };
+		const HIDDEN = { sessionUrl: null, stripeSessionId: null };
+
+		const expectPage = async (who: Viewer, page: object, list = '/bookings') => {
+			const path = `/bookings/${bookingId}`;
+			const { body: bookings } = await send(who, 'get', list).expect(200);
+			const { body: booking } = await send(who, 'get', path).expect(200);
+			const { body: payments } = await send(who, 'get', '/payments').expect(200);
+			// The same status again changes nothing, and the answer is the whole booking
+			const { body: changed } = await send(who, 'put', path, { status: 'PENDING' }).expect(200);
+			const inList = bookings.content.find(({ id }: { id: number }) => id === bookingId);
+			for (const payment of [
+				inList.payment,
+				booking.payment,
+				changed.payment,
+				...payments.content,
+			]) {
+				expect(payment).toMatchObject({ bookingId, status: 'PENDING', ...page });
+			}
+			expect(payments.content).toHaveLength(1);
+		};
+
+		it('goes to the guest', () => expectPage('visitor', SHOWN, '/bookings/my'));
+
+		it.each(['demoManager', 'manager'] as const)('does not go to another person: %s', (who) =>
+			expectPage(who, HIDDEN),
+		);
+
+		it('goes to a manager who booked for themselves', async () => {
+			const { manager } = people;
+			await prisma.booking.update({ where: { id: bookingId }, data: { userId: manager.id } });
+			await expectPage('manager', SHOWN);
+		});
 	});
 
 	it('no answer to the demo manager holds the email of another person', async () => {

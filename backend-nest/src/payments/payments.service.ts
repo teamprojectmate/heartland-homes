@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CheckoutService } from './checkout.service';
 import type { CreatePaymentDto } from './dto/create-payment.dto';
 import type { SearchPaymentDto } from './dto/search-payment.dto';
+import { hidePage } from './hide-page';
 import { SettlementService } from './settlement.service';
 import { UnpaidBookingsService } from './unpaid-bookings.service';
 
@@ -21,7 +22,7 @@ export class PaymentsService {
 		private unpaid: UnpaidBookingsService,
 	) {}
 
-	async findAll(dto: SearchPaymentDto) {
+	async findAll(dto: SearchPaymentDto, viewerId: number) {
 		await this.unpaid.releaseForManager();
 		const where: Prisma.PaymentWhereInput = {};
 
@@ -44,7 +45,9 @@ export class PaymentsService {
 			this.prisma.payment.count({ where }),
 		]);
 
-		return new PaginatedResponse(items, total, dto.page, dto.size);
+		const content = items.map((payment) => hidePage(payment, payment.booking.userId === viewerId));
+
+		return new PaginatedResponse(content, total, dto.page, dto.size);
 	}
 
 	async findByUser(userId: number, dto: SearchPaymentDto) {

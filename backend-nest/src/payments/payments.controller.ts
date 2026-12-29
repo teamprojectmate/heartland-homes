@@ -66,7 +66,7 @@ export class PaymentsController {
 	@ApiBearerAuth()
 	findPayments(@CurrentUser() user: JwtPayload, @Query() dto: SearchPaymentDto) {
 		if (user.role === Role.MANAGER) {
-			return this.paymentsService.findAll(dto);
+			return this.paymentsService.findAll(dto, user.sub);
 		}
 		return this.paymentsService.findByUser(user.sub, dto);
 	}

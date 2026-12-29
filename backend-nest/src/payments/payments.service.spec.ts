@@ -38,7 +38,7 @@ describe('PaymentsService', () => {
 			mockPrismaService.payment.count.mockResolvedValue(0);
 			const dto = Object.assign(new SearchPaymentDto(), { status: 'PAID' as const });
 
-			await service.findAll(dto);
+			await service.findAll(dto, 1);
 
 			expect(mockPrismaService.payment.findMany).toHaveBeenCalledWith(
 				expect.objectContaining({ where: { status: 'PAID' } }),

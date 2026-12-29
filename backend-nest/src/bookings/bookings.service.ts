@@ -10,6 +10,7 @@ import { kyivDay } from '../common/calendar';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
+import { hidePage } from '../payments/hide-page';
 import { SettlementService } from '../payments/settlement.service';
 import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -35,6 +36,18 @@ const BOOKING_INCLUDE = {
 } as const;
 
 type BookingWithUser = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
+type EmailMask = Awaited<ReturnType<DemoService['emailMask']>>;
+
+/** Every answer about a booking of another person goes through here. */
+const hideFrom = (
+	viewerId: number,
+	mask: EmailMask,
+	booking: BookingWithUser,
+): BookingWithUser => ({
+	...booking,
+	user: mask(booking.user),
+	payment: booking.payment && hidePage(booking.payment, booking.userId === viewerId),
+});
 
 @Injectable()
 export class BookingsService {
@@ -69,7 +82,7 @@ export class BookingsService {
 		]);
 
 		const mask = await this.demo.emailMask(viewerId, viewerRole);
-		const content = items.map((booking) => ({ ...booking, user: mask(booking.user) }));
+		const content = items.map((booking) => hideFrom(viewerId, mask, booking));
 
 		return new PaginatedResponse(content, total, dto.page, dto.size);
 	}
@@ -117,7 +130,7 @@ export class BookingsService {
 			throw new ForbiddenException('You can only view your own bookings');
 		}
 
-		return this.maskEmail(booking, userId, userRole);
+		return this.showTo(booking, userId, userRole);
 	}
 
 	async create(dto: CreateBookingDto, userId: number) {
@@ -188,7 +201,7 @@ export class BookingsService {
 		if (dto.status === 'CANCELED') {
 			updated = await this.settleCanceled(updated);
 		}
-		return this.maskEmail(updated, userId, userRole);
+		return this.showTo(updated, userId, userRole);
 	}
 
 	async remove(id: number, userId: number, userRole: Role) {
@@ -281,9 +294,8 @@ export class BookingsService {
 		return tx.booking.findUniqueOrThrow({ where: { id }, include: BOOKING_INCLUDE });
 	}
 
-	private async maskEmail(booking: BookingWithUser, viewerId: number, viewerRole: Role) {
-		const mask = await this.demo.emailMask(viewerId, viewerRole);
-		return { ...booking, user: mask(booking.user) };
+	private async showTo(booking: BookingWithUser, viewerId: number, viewerRole: Role) {
+		return hideFrom(viewerId, await this.demo.emailMask(viewerId, viewerRole), booking);
 	}
 
 	/**
