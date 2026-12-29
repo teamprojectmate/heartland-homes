@@ -6,6 +6,7 @@ import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
 import StatusBadge from '../status/StatusBadge';
+import HeldUntil from './HeldUntil';
 
 const BookingSummary = ({ booking }: { booking: Booking }) => {
 	const { t, i18n } = useTranslation();
@@ -48,6 +49,7 @@ const BookingSummary = ({ booking }: { booking: Booking }) => {
 					<StatusBadge status={payment} context="payment" />
 				</p>
 				{payment === 'REFUND_FAILED' && <p>{t('booking.refundFailedText')}</p>}
+				<HeldUntil booking={booking} />
 				<p className="total-price">
 					<strong>{t('booking.totalPrice')}:</strong>{' '}
 					<span className="price">{formatMoney(booking.totalPrice)}</span>

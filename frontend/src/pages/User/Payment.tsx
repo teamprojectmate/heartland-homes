@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { fetchBookingById } from '../../api/bookings/bookingsService';
+import HeldUntil from '../../components/booking/HeldUntil';
 import PaymentCard from '../../components/payment/PaymentCard';
 import PaymentDetails from '../../components/payment/PaymentDetails';
 import PaymentLoadError from '../../components/payment/PaymentLoadError';
@@ -53,6 +54,7 @@ const Payment = () => {
 			{isPaid && <p className="payment-subtitle">{t('payment.paidDescription')}</p>}
 			{canPay && <p className="payment-subtitle">{t('payment.subtitle')}</p>}
 			<PaymentDetails booking={booking} />
+			<HeldUntil booking={booking} className="payment-subtitle" />
 
 			{isPaid && (
 				<Link to="/my-payments" className="payment-button">
@@ -60,9 +62,14 @@ const Payment = () => {
 				</Link>
 			)}
 			{!isPaid && !canPay && (
-				<p className="text-center">
-					{booking.status === 'CANCELED' ? t('payment.bookingCanceled') : t('payment.cannotPay')}
-				</p>
+				<>
+					<p className="payment-subtitle">
+						{booking.status === 'CANCELED' ? t('payment.bookingCanceled') : t('payment.cannotPay')}
+					</p>
+					<Link to="/my-bookings" className="btn btn-secondary">
+						{t('payment.backToBookings')}
+					</Link>
+				</>
 			)}
 			{canPay && (
 				<button type="button" className="payment-button" onClick={handlePay} disabled={isOpening}>

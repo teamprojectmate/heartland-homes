@@ -9,6 +9,7 @@ import { localized, mapCity } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
 import BookingStatusBlock from '../BookingStatusBlock';
 import StatusSelect from '../selects/StatusSelect';
+import HeldUntil from './HeldUntil';
 
 import '../../styles/components/booking/_booking-card.scss';
 
@@ -67,6 +68,7 @@ const BookingCard = ({
 					</p>
 
 					<BookingStatusBlock booking={booking} />
+					<HeldUntil booking={booking} />
 
 					{showAdminControls && booking.user && (
 						<p>

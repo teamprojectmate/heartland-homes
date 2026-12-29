@@ -11,6 +11,7 @@ import i18n from '../i18n';
 import authReducer from '../store/slices/authSlice';
 import bookingsReducer from '../store/slices/bookingsSlice';
 import paymentsReducer from '../store/slices/paymentsSlice';
+import { formatDayAndTime } from '../utils/dateCalc';
 import AdminBookingDetails from './Admin/AdminBookingDetails';
 import AdminBookings from './Admin/AdminBookings';
 import AdminPayments from './Admin/AdminPayments';
@@ -188,8 +189,59 @@ it.each([
 		const opened = open(PLACES[place][0]);
 		await waitFor(() => expect(opened, place).toHaveTextContent('House'));
 		expect(screen.queryAllByText(/^\s*Pay( Now)?$/), place).toHaveLength(canPay ? 1 : 0);
+		if (canPay) expect(opened, place).not.toHaveTextContent('can no longer be paid');
 		cleanup();
 	}
+});
+
+describe('until when an unpaid booking is held', () => {
+	const inMinutes = (count: number) => new Date(Date.now() + count * 60_000);
+	const HELD_PLACES = ['own bookings', 'booking', 'payment'] as const;
+	const seeHouse = async (place: Place, fields: Fields) => {
+		serve(stay(fields));
+		const opened = open(PLACES[place][0]);
+		await waitFor(() => expect(opened, place).toHaveTextContent('House'));
+	};
+	const PAGE = { status: 'PENDING', sessionUrl: 'https://checkout.stripe.com/1' };
+
+	it.each(HELD_PLACES)('%s: names the time in both languages', async (place) => {
+		const createdAt = inMinutes(-10);
+		await seeHouse(place, { status: 'PENDING', createdAt: createdAt.toISOString() });
+		const end = new Date(createdAt.getTime() + 30 * 60_000);
+		expect(
+			screen.getByText(
+				`We hold your booking until ${formatDayAndTime(end)}. If it is not paid by then, the dates become free again.`,
+			),
+		).toBeVisible();
+		await act(() => i18n.changeLanguage('uk'));
+		expect(
+			screen.getByText(new RegExp(`Тримаємо ваше бронювання до ${formatDayAndTime(end)}`)),
+		).toBeVisible();
+	});
+
+	it.each(HELD_PLACES)('%s: an open Stripe page gives more time', async (place) => {
+		const expiresAt = inMinutes(33);
+		const payment = { ...PAGE, expiresAt: expiresAt.toISOString() };
+		await seeHouse(place, { status: 'PENDING', payment });
+		expect(
+			screen.getByText(new RegExp(`We hold your booking until ${formatDayAndTime(expiresAt)}`)),
+		).toBeVisible();
+	});
+
+	it.each([
+		['paid', { status: 'PENDING', payment: PAID }],
+		['canceled', { status: 'CANCELED' }],
+		['confirmed, unpaid', {}],
+		['practice', { status: 'PENDING', isPractice: true }],
+		['the time is over', { status: 'PENDING', ...OLD }],
+	])('says nothing: %s', async (_, fields: Fields) => {
+		for (const place of HELD_PLACES) {
+			if (fields.status === 'CANCELED' && place === 'own bookings') continue;
+			await seeHouse(place, fields);
+			expect(screen.queryByText(/We hold your booking/), place).not.toBeInTheDocument();
+			cleanup();
+		}
+	});
 });
 
 it.each([
@@ -230,6 +282,8 @@ it.each([
 	open(Payment);
 	expect(await screen.findByText(text)).toBeVisible();
 	expect(screen.queryByRole('button')).not.toBeInTheDocument();
+	expect(screen.getByRole('link')).toHaveAttribute('href', '/my-bookings');
+	expect(screen.getByRole('link')).toHaveTextContent('Back to my bookings');
 	expect(screen.queryByText(/verify the details|already been paid/)).not.toBeInTheDocument();
 });
 
@@ -237,6 +291,7 @@ it('the payment page of a paid stay says only that it is paid', async () => {
 	serve(stay({ payment: PAID }));
 	open(Payment);
 	expect(await screen.findByText(/has already been paid/)).toBeVisible();
+	expect(screen.queryByRole('link', { name: 'Back to my bookings' })).not.toBeInTheDocument();
 	expect(screen.queryByText(/cannot be paid|can no longer be paid/)).not.toBeInTheDocument();
 });
 
