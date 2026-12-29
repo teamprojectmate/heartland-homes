@@ -52,6 +52,7 @@ describe('What the public demo allows (e2e)', () => {
 				isPractice,
 				checkInDate: new Date('2099-06-01'),
 				checkOutDate: new Date('2099-06-05'),
+				totalPrice: 800,
 			},
 		});
 

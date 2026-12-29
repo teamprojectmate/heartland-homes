@@ -6,15 +6,15 @@ import {
 	Logger,
 } from '@nestjs/common';
 import type { Accommodation, Booking, Payment, Prisma, User } from '@prisma/client';
-import { refusePayment } from '../bookings/booking-rules';
+import { BOOKING_MESSAGES, isTimeToPayOver, refusePayment } from '../bookings/booking-rules';
 import { lockBooking } from '../bookings/lock-booking';
-import { kyivDay, nightsBetween } from '../common/calendar';
-import { CURRENCY, stayTotal } from '../common/money';
+import { kyivDay, MS_PER_MINUTE, nightsBetween } from '../common/calendar';
+import { CURRENCY } from '../common/money';
 import { PrismaService } from '../prisma/prisma.service';
-import { SettlementService } from './settlement.service';
+import { type PaymentWithPage, SettlementService } from './settlement.service';
 import { isStillRunning, StripeGateway, type StripePage } from './stripe-gateway.service';
+import { UnpaidBookingsService } from './unpaid-bookings.service';
 
-const MS_PER_MINUTE = 60_000;
 /** Stripe refuses less than 30 minutes, counted by its own clock when the request arrives. */
 const SHORTEST_PAGE_MS = 31 * MS_PER_MINUTE;
 const PAGE_MS = 35 * MS_PER_MINUTE;
@@ -25,8 +25,10 @@ type BookingToPay = Booking & {
 	payment: Payment | null;
 };
 type Attempt = { booking: BookingToPay; payment: Payment; expiresAt: Date };
-type Start = Attempt | { openedPage: string; paymentId: number };
+type Start = Attempt | { openedBefore: PaymentWithPage };
 
+const hasPage = (payment: Payment | null): payment is PaymentWithPage =>
+	Boolean(payment?.stripeSessionId);
 const textOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
@@ -41,25 +43,31 @@ export class CheckoutService {
 		private prisma: PrismaService,
 		private stripe: StripeGateway,
 		private settlement: SettlementService,
+		private unpaid: UnpaidBookingsService,
 	) {}
 
 	async start(bookingId: number, userId: number): Promise<Payment> {
+		const canceled = await this.unpaid.releaseForChange({ id: bookingId, userId });
+		if (canceled.includes(bookingId)) {
+			throw new ConflictException(BOOKING_MESSAGES.payTimeOver);
+		}
+
 		const first = await this.reserve(bookingId, userId);
-		if (!('openedPage' in first)) {
+		if (!('openedBefore' in first)) {
 			return this.openPage(first);
 		}
 
 		// Without an answer it stops here: a new page next to an open one could take the money twice
-		const page = await this.settlement.readPage(first.openedPage);
+		const page = await this.settlement.readPageOf(first.openedBefore);
 		if (page.state === 'paid') {
-			return this.refusePaid(first.paymentId, page);
+			return this.refusePaid(first.openedBefore.id, page);
 		}
 		if (page.state === 'open') {
 			return this.returnToPage(bookingId, userId, page);
 		}
 
 		const next = await this.reserve(bookingId, userId, page.id);
-		if ('openedPage' in next) {
+		if ('openedBefore' in next) {
 			throw this.tryAgain();
 		}
 		return this.openPage(next);
@@ -84,13 +92,17 @@ export class CheckoutService {
 		return this.prisma.$transaction(async (tx) => {
 			const booking = await this.lockForPayment(tx, bookingId, userId);
 			const before = booking.payment;
-			if (before?.stripeSessionId && before.stripeSessionId !== closedPage) {
-				return { openedPage: before.stripeSessionId, paymentId: before.id };
+			if (hasPage(before) && before.stripeSessionId !== closedPage) {
+				return { openedBefore: before };
 			}
 
-			const expiresAt = this.endTime(before);
+			const running = this.runningAttempt(before);
+			if (!running && isTimeToPayOver(booking, new Date())) {
+				throw new ConflictException(BOOKING_MESSAGES.payTimeOver);
+			}
+			const expiresAt = running ?? new Date(Date.now() + PAGE_MS);
 			const attempt = {
-				amount: await this.savedTotal(tx, booking),
+				amount: booking.totalPrice,
 				status: 'PENDING',
 				expiresAt,
 				stripeSessionId: null,
@@ -104,13 +116,9 @@ export class CheckoutService {
 	}
 
 	/** A second click repeats the end time of the first one, so Stripe gives both the same page. */
-	private endTime(before: Payment | null): Date {
-		const now = Date.now();
+	private runningAttempt(before: Payment | null): Date | undefined {
 		const saved = before?.stripeSessionId ? null : before?.expiresAt;
-		if (saved && saved.getTime() - now >= SHORTEST_PAGE_MS) {
-			return saved;
-		}
-		return new Date(now + PAGE_MS);
+		return saved && saved.getTime() - Date.now() >= SHORTEST_PAGE_MS ? saved : undefined;
 	}
 
 	private async lockForPayment(
@@ -246,19 +254,5 @@ export class CheckoutService {
 
 	private unavailable(): BadGatewayException {
 		return new BadGatewayException('Payment service temporarily unavailable');
-	}
-
-	/** Empty only in a booking that the previous version of the API made: it is filled here. */
-	private async savedTotal(
-		tx: Prisma.TransactionClient,
-		booking: BookingToPay,
-	): Promise<Prisma.Decimal> {
-		if (booking.totalPrice) {
-			return booking.totalPrice;
-		}
-		const { id, checkInDate, checkOutDate, accommodation } = booking;
-		const totalPrice = stayTotal(checkInDate, checkOutDate, accommodation.dailyRate);
-		await tx.booking.update({ where: { id }, data: { totalPrice } });
-		return totalPrice;
 	}
 }

@@ -35,7 +35,7 @@ export class PaymentsController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({
 		status: 409,
-		description: 'Conflict — already paid, the stay is over, or the listing is rejected',
+		description: 'Conflict — already paid, too late to pay, or the listing is rejected',
 	})
 	@ApiResponse({ status: 502, description: 'Stripe does not answer' })
 	@Post()

@@ -14,6 +14,7 @@ import { CheckoutService } from './checkout.service';
 import type { CreatePaymentDto } from './dto/create-payment.dto';
 import type { SearchPaymentDto } from './dto/search-payment.dto';
 import { SettlementService } from './settlement.service';
+import { UnpaidBookingsService } from './unpaid-bookings.service';
 
 const PAYMENT_INCLUDE = {
 	booking: { include: { accommodation: true } },
@@ -28,9 +29,11 @@ export class PaymentsService {
 		private demo: DemoService,
 		private checkout: CheckoutService,
 		private settlement: SettlementService,
+		private unpaid: UnpaidBookingsService,
 	) {}
 
 	async findAll(dto: SearchPaymentDto) {
+		await this.unpaid.releaseForManager();
 		const where: Prisma.PaymentWhereInput = {};
 
 		if (dto.userId) {
@@ -56,6 +59,7 @@ export class PaymentsService {
 	}
 
 	async findByUser(userId: number, dto: SearchPaymentDto) {
+		await this.unpaid.releaseForRead({ userId });
 		const where: Prisma.PaymentWhereInput = {
 			booking: { userId },
 			...(dto.status && { status: dto.status }),

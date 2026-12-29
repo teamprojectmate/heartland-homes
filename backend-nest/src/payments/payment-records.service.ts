@@ -49,6 +49,13 @@ export class PaymentRecordsService {
 		});
 	}
 
+	/** Stripe knows better when an open page closes, and the pages of the old API have no end time. */
+	savePageEnd({ id: pageId, expiresAt }: StripePage): Promise<void> {
+		return this.underLock(pageId, undefined, async (tx, { id }) => {
+			await tx.payment.update({ where: { id }, data: { expiresAt } });
+		});
+	}
+
 	saveRefund(pageId: string, state: RefundState): Promise<void> {
 		return this.underLock(pageId, undefined, async (tx, payment) => {
 			const { id, booking } = payment;

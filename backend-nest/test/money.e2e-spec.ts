@@ -64,6 +64,8 @@ describe('Money and days on a real database (e2e)', () => {
 						price_data: expect.objectContaining({ currency: 'uah', unit_amount: 59997 }),
 					},
 				],
+				// Otherwise Stripe could offer another currency, and the sum would not be ours
+				adaptive_pricing: { enabled: false },
 			}),
 			expect.anything(),
 		);
@@ -104,17 +106,6 @@ describe('Money and days on a real database (e2e)', () => {
 		}).expect(200);
 
 		expect(body.totalPrice).toBe(250.5);
-	});
-
-	it('fills the total of a booking that the previous version made', async () => {
-		const { id } = await book();
-		await prisma.booking.update({ where: { id }, data: { totalPrice: null } });
-
-		const payment = await send('post', '/payments', guest, { bookingId: id }).expect(201);
-
-		expect(payment.body.amount).toBe(599.97);
-		const { body } = await send('get', `/bookings/${id}`, guest).expect(200);
-		expect(body.totalPrice).toBe(599.97);
 	});
 
 	it('answers with days in the format that open pages already read', async () => {

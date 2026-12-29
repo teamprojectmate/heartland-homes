@@ -6,6 +6,7 @@ import { CheckoutService } from './checkout.service';
 import { SearchPaymentDto } from './dto/search-payment.dto';
 import { PaymentsService } from './payments.service';
 import { SettlementService } from './settlement.service';
+import { UnpaidBookingsService } from './unpaid-bookings.service';
 
 const mockPrismaService = {
 	payment: {
@@ -41,6 +42,7 @@ describe('PaymentsService', () => {
 				{ provide: DemoService, useValue: mockDemoService },
 				{ provide: CheckoutService, useValue: {} },
 				{ provide: SettlementService, useValue: {} },
+				{ provide: UnpaidBookingsService, useValue: { releaseForManager: jest.fn() } },
 			],
 		}).compile();
 

@@ -43,6 +43,7 @@ describe('Bookings on a real database (e2e)', () => {
 				userId: owner.id,
 				checkInDate: new Date(checkIn),
 				checkOutDate: new Date(checkOut),
+				totalPrice: 200,
 			},
 		});
 

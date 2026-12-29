@@ -226,6 +226,24 @@ describe('Cancel of a paid booking (e2e)', () => {
 		expect((await readPayment(id)).status).toBe('REFUNDED');
 	});
 
+	it('Stripe does not know the page any more: the money still waits for its refund', async () => {
+		const id = await saveBooking(
+			{ ...PAID, expiresAt: new Date('2026-01-01') },
+			{ status: 'CANCELED', createdAt: new Date('2026-01-01') },
+		);
+		const before = await readPayment(id);
+
+		await cancel(id).expect(200);
+		await check(id).expect(502);
+		await request(app.getHttpServer())
+			.get('/bookings/my')
+			.set('Authorization', authHeader(app, guest))
+			.expect(200);
+
+		expect(await readPayment(id)).toEqual(before);
+		expect(before).toMatchObject({ status: 'PAID', refundFailedAt: null });
+	});
+
 	it('a paid row without a page: canceled, nothing to ask Stripe about', async () => {
 		const id = await saveBooking({ status: 'PAID' });
 		await cancel(id).expect(200);

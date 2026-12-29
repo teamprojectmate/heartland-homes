@@ -64,6 +64,7 @@ const createBooking = (accommodationId: number, userId: number, from: Date, days
 			userId,
 			checkInDate: from,
 			checkOutDate: new Date(from.getTime() + days * MS_PER_DAY),
+			totalPrice: 200 * days,
 		},
 	});
 
@@ -341,6 +342,7 @@ describe('The practice rows (e2e)', () => {
 					userId: visitor.id,
 					checkInDate: new Date(today.getTime() + 7 * MS_PER_DAY),
 					checkOutDate: new Date(today.getTime() + 10 * MS_PER_DAY),
+					totalPrice: 600,
 				},
 			});
 		});

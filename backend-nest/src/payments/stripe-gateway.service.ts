@@ -9,6 +9,7 @@ const MS_PER_SECOND = 1000;
 const CONFLICT = 409;
 const MAX_REFUNDS = 100;
 const ALREADY_REFUNDED = 'charge_already_refunded';
+const UNKNOWN = 'resource_missing';
 
 export type StripePage = {
 	id: string;
@@ -34,6 +35,9 @@ export type PageOrder = {
 	name: string;
 	description: string;
 };
+
+/** For a request that somebody else waits for: shorter than usual, and without repeats. */
+export type RequestLimits = Pick<Stripe.RequestOptions, 'timeout' | 'maxNetworkRetries'>;
 
 /** The only file that talks to Stripe. Its errors go to the caller as they are. */
 @Injectable()
@@ -80,8 +84,8 @@ export class StripeGateway {
 		return toPage(session);
 	}
 
-	async readPage(id: string): Promise<StripePage> {
-		return toPage(await this.client.checkout.sessions.retrieve(id));
+	async readPage(id: string, limits: RequestLimits = {}): Promise<StripePage> {
+		return toPage(await this.client.checkout.sessions.retrieve(id, limits));
 	}
 
 	/** Stripe refuses to close a page that is already paid or closed: then says which of the two. */
@@ -136,6 +140,10 @@ export class StripeGateway {
 /** Another request with the same key still runs, so its page may appear any moment. */
 export const isStillRunning = (error: unknown): boolean =>
 	error instanceof Stripe.errors.StripeError && error.statusCode === CONFLICT;
+
+/** This account never had it, for example because the keys were changed. */
+export const isUnknown = (error: unknown): boolean =>
+	error instanceof Stripe.errors.StripeError && error.code === UNKNOWN;
 
 function toPage(session: Stripe.Checkout.Session): StripePage {
 	const { payment_status, status, payment_intent } = session;

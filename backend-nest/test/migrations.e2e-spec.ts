@@ -8,6 +8,7 @@ const OLD_DATABASE = 'heartland_old_rows_test';
 const EXACT_MONEY = '20261229120000_exact_money_and_days';
 const BOOKING_RULES = '20261229150000_booking_rules_in_database';
 const STRIPE_PAGES = '20261230100000_stripe_pages';
+const REQUIRED_TOTAL = '20261230150000_required_total_and_demo_history';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -247,5 +248,107 @@ describe('Stripe pages, on rows of the previous version', () => {
 		await expect(old.query(readMigration(STRIPE_PAGES))).rejects.toThrow(
 			'payments_stripeSessionId_key',
 		);
+	});
+});
+
+describe('Required total and the history of the demo, on rows of the previous version', () => {
+	const STAYS: [guest: number, listing: string, checkIn: string, checkOut: string][] = [
+		[2, 'Cozy Apartment on Khreshchatyk', '2026-04-10', '2026-04-15'],
+		[2, 'Royal Palace Hotel', '2026-05-01', '2026-05-05'],
+		[3, 'Rynok Square Apartment', '2026-04-20', '2026-04-25'],
+		[3, 'Seaside Villa in Arcadia', '2026-06-01', '2026-06-08'],
+		[2, 'Bukovel Mountain Lodge', '2026-12-20', '2026-12-27'],
+		[3, 'Podil Hostel', '2026-07-10', '2026-07-14'],
+		[2, 'Grand Hotel Lviv', '2026-08-01', '2026-08-10'],
+	];
+
+	beforeEach(async () => {
+		for (const name of [EXACT_MONEY, BOOKING_RULES, STRIPE_PAGES]) {
+			await old.query(readMigration(name));
+		}
+	});
+	const migrate = () => old.query(readMigration(REQUIRED_TOTAL));
+	const readRows = async () => {
+		const { rows } = await old.query(
+			`SELECT b.id, b.status, p.status AS payment
+				FROM bookings b LEFT JOIN payments p ON p."bookingId" = b.id ORDER BY b.id`,
+		);
+		return rows.map(({ id, status, payment }) => [id, status, payment]);
+	};
+	const saveSeed = async () => {
+		await old.query(`
+			INSERT INTO users (id, email, password, "firstName", "lastName", "updatedAt") VALUES
+				(2, 'john.doe@booking.com', 'x', 'John', 'Doe', now()),
+				(3, 'jane.smith@booking.com', 'x', 'Jane', 'Smith', now())`);
+		for (const [index, [userId, name, checkIn, checkOut]] of STAYS.entries()) {
+			const id = index + 11;
+			await old.query(
+				`INSERT INTO accommodations (id, name, type, city, "dailyRate", "userId", "demoKind", "updatedAt")
+					VALUES ($1, $2, 'HOTEL', 'Kyiv', 100, 1, 'SEED', now())`,
+				[id, name],
+			);
+			await saveBooking(id, 'PENDING', checkIn, checkOut, id);
+			await old.query('UPDATE bookings SET "userId" = $2 WHERE id = $1', [id, userId]);
+			await savePayment(id, 'PENDING', 60);
+		}
+	};
+
+	it('fills an empty total, keeps the others and does not allow empty ones any more', async () => {
+		await saveBooking(1, 'PENDING', '2027-01-01', '2027-01-04');
+		await savePayment(1, 'PENDING', 60);
+		await saveBooking(2, 'PENDING', '2027-02-01', '2027-02-04');
+		await savePayment(2, 'FAILED', 80);
+		await saveBooking(3, 'PENDING', '2027-03-01', '2027-03-04');
+		await saveBooking(4, 'PENDING', '2027-04-01', '2027-04-04');
+		await savePayment(4, 'PENDING', 60);
+		await old.query('UPDATE bookings SET "totalPrice" = 70 WHERE id = 4');
+
+		await migrate();
+
+		const { rows } = await old.query('SELECT "totalPrice" FROM bookings ORDER BY id');
+		expect(rows.map(({ totalPrice }) => totalPrice)).toEqual([
+			'60.00',
+			'599.97',
+			'599.97',
+			'70.00',
+		]);
+		await expect(saveBooking(5, 'PENDING', '2027-05-01', '2027-05-04')).rejects.toThrow(
+			'null value in column "totalPrice"',
+		);
+	});
+
+	it('the seven seeded stays are completed and paid, a visitor in the same place is not', async () => {
+		await saveSeed();
+		await saveBooking(30, 'PENDING', '2026-04-20', '2026-04-25', 11);
+		await savePayment(30, 'PENDING', 60);
+
+		await migrate();
+
+		expect(await readRows()).toEqual([
+			...STAYS.map((_, index) => [index + 11, 'COMPLETED', 'PAID']),
+			[30, 'PENDING', 'PENDING'],
+		]);
+	});
+
+	it.each([
+		['canceled booking', `UPDATE bookings SET status = 'CANCELED' WHERE id = 11`],
+		['confirmed booking', `UPDATE bookings SET status = 'CONFIRMED' WHERE id = 11`],
+		['canceled payment', `UPDATE payments SET status = 'CANCELED' WHERE "bookingId" = 11`],
+		['page', `UPDATE payments SET "stripeSessionId" = 'cs_1' WHERE "bookingId" = 11`],
+		['address', `UPDATE payments SET "sessionUrl" = 'https://x' WHERE "bookingId" = 11`],
+		['end time', `UPDATE payments SET "expiresAt" = now() WHERE "bookingId" = 11`],
+		['listing of a visitor', `UPDATE accommodations SET "demoKind" = NULL WHERE id = 11`],
+		['other days', `UPDATE bookings SET "checkOutDate" = '2026-04-16' WHERE id = 11`],
+		['another guest', 'UPDATE bookings SET "userId" = 3 WHERE id = 11'],
+	])('a seeded stay with a change is left alone: %s', async (_name, change) => {
+		await saveSeed();
+		await old.query(change);
+		const [before] = await readRows();
+
+		await migrate();
+
+		const [after, ...others] = await readRows();
+		expect(after).toEqual(before);
+		expect(others.map(([, status]) => status)).toEqual(Array(6).fill('COMPLETED'));
 	});
 });

@@ -7,6 +7,7 @@ import { PaymentsService } from './payments.service';
 import { SettlementService } from './settlement.service';
 import { StripeGateway } from './stripe-gateway.service';
 import { StripeWebhookService } from './stripe-webhook.service';
+import { UnpaidBookingsService } from './unpaid-bookings.service';
 
 @Module({
 	imports: [DemoModule],
@@ -17,8 +18,9 @@ import { StripeWebhookService } from './stripe-webhook.service';
 		SettlementService,
 		PaymentRecordsService,
 		StripeWebhookService,
+		UnpaidBookingsService,
 		StripeGateway,
 	],
-	exports: [SettlementService],
+	exports: [SettlementService, UnpaidBookingsService],
 })
 export class PaymentsModule {}

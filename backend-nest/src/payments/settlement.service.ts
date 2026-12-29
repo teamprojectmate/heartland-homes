@@ -1,8 +1,27 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import type { BookingStatus, Payment } from '@prisma/client';
+import { MS_PER_MINUTE } from '../common/calendar';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentRecordsService } from './payment-records.service';
-import { type RefundState, StripeGateway, type StripePage } from './stripe-gateway.service';
+import {
+	isUnknown,
+	type RefundState,
+	type RequestLimits,
+	StripeGateway,
+	type StripePage,
+} from './stripe-gateway.service';
+
+/** So long live the pages of the previous version of the API, which saved no end time. */
+const OLD_PAGE_MS = 24 * 60 * MS_PER_MINUTE;
+
+export type PaymentWithPage = Payment & { stripeSessionId: string };
+type PageOfPayment = StripePage | { id: string; state: 'closed' };
+
+/** Money that is already recorded has to come back, so its page is never forgotten. */
+const isPageOver = ({ expiresAt, updatedAt, stripePaymentIntentId }: Payment): boolean => {
+	const end = expiresAt?.getTime() ?? updatedAt.getTime() + OLD_PAGE_MS;
+	return !stripePaymentIntentId && end <= Date.now();
+};
 
 /**
  * Brings a payment to what its booking needs: paid money is recorded, and money of a canceled
@@ -18,8 +37,23 @@ export class SettlementService {
 		private records: PaymentRecordsService,
 	) {}
 
-	readPage(id: string): Promise<StripePage> {
-		return this.ask(`the page ${id}`, () => this.stripe.readPage(id));
+	/** The page of a payment that still waits for money. */
+	readPageOf(payment: PaymentWithPage, limits?: RequestLimits): Promise<PageOfPayment> {
+		const { id, stripeSessionId } = payment;
+		return this.ask(`the page ${stripeSessionId}`, async () => {
+			try {
+				return await this.stripe.readPage(stripeSessionId, limits);
+			} catch (error: unknown) {
+				// Without an end such a page would hold the dates and refuse «Pay» forever
+				if (!isUnknown(error) || !isPageOver(payment)) {
+					throw error;
+				}
+				this.logger.error(
+					`Payment #${id}: Stripe does not know the page ${stripeSessionId}, it counts as closed. Look for money on it in the previous account`,
+				);
+				return { id: stripeSessionId, state: 'closed' };
+			}
+		});
 	}
 
 	/** Says how the refund went, if the money had to go back. */
@@ -94,6 +128,10 @@ export class SettlementService {
 			}
 			this.logger.warn(`Booking #${bookingId} is canceled, its payment is not finished`);
 		}
+	}
+
+	private readPage(id: string): Promise<StripePage> {
+		return this.ask(`the page ${id}`, () => this.stripe.readPage(id));
 	}
 
 	private async refund(page: StripePage): Promise<RefundState> {

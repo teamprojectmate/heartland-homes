@@ -9,6 +9,7 @@ import { type Payment, Prisma } from '@prisma/client';
 import { addDays, kyivDay } from '../common/calendar';
 import { DemoService } from '../demo/demo.service';
 import { SettlementService } from '../payments/settlement.service';
+import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BOOKING_MESSAGES } from './booking-rules';
 import { BookingsService } from './bookings.service';
@@ -64,6 +65,8 @@ const mockDemoService = {
 	emailMask: async () => (person: unknown) => person,
 };
 
+const mockUnpaidService = { releaseForRead: jest.fn(), releaseForChange: jest.fn() };
+
 describe('BookingsService', () => {
 	let service: BookingsService;
 
@@ -81,6 +84,7 @@ describe('BookingsService', () => {
 				{ provide: DemoService, useValue: mockDemoService },
 				// Money is tested on the real database
 				{ provide: SettlementService, useValue: {} },
+				{ provide: UnpaidBookingsService, useValue: mockUnpaidService },
 			],
 		}).compile();
 
@@ -205,7 +209,8 @@ describe('BookingsService', () => {
 
 			expect(result).toEqual(mockBooking);
 			expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-			expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+			// The listing and the user are locked
+			expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
 			expect(mockPrismaService.booking.create).toHaveBeenCalledWith(
 				expect.objectContaining({
 					data: expect.objectContaining({

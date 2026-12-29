@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { DemoService } from '../demo/demo.service';
+import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from './users.service';
 
@@ -27,6 +28,8 @@ const mockDemoService = {
 	checkManagedUser: jest.fn(),
 };
 
+const mockUnpaidService = { releaseForRead: jest.fn(), releaseForChange: jest.fn() };
+
 describe('UsersService', () => {
 	let service: UsersService;
 
@@ -42,6 +45,7 @@ describe('UsersService', () => {
 				UsersService,
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: DemoService, useValue: mockDemoService },
+				{ provide: UnpaidBookingsService, useValue: mockUnpaidService },
 			],
 		}).compile();
 

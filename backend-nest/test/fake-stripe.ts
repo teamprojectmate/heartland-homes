@@ -41,13 +41,21 @@ export const refusedByStripe = (message: string, code?: string) =>
 		statusCode: 400,
 	});
 
+const unknownToStripe = (id: string) =>
+	new Stripe.errors.StripeInvalidRequestError({
+		type: 'invalid_request_error',
+		message: `No such checkout.session: ${id}`,
+		code: 'resource_missing',
+		statusCode: 404,
+	});
+
 /** Behaves like Stripe: a repeated key gives the same page, and only an open page can be closed. */
 export function resetStripe(): void {
 	const byKey = new Map<string, Session>();
 	stripePages.clear();
 	const read = (id: string): Session => {
 		const page = stripePages.get(id);
-		if (!page) throw new Error(`No such checkout.session: ${id}`);
+		if (!page) throw unknownToStripe(id);
 		return page;
 	};
 	createStripeSession

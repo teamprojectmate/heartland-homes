@@ -111,8 +111,7 @@ model Booking {
   checkInDate     DateTime      @db.Date
   checkOutDate    DateTime      @db.Date
   status          BookingStatus @default(PENDING)
-  /// Saved with the booking; empty only in rows that the previous version of the API made
-  totalPrice      Decimal?      @db.Decimal(12, 2)
+  totalPrice      Decimal       @db.Decimal(12, 2)
   isPractice      Boolean       @default(false)
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(3)

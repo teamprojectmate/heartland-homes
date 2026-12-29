@@ -61,7 +61,10 @@ export class BookingsController {
 	@ApiResponse({ status: 201, description: 'Booking created successfully' })
 	@ApiResponse({ status: 400, description: 'Bad request — invalid input' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
-	@ApiResponse({ status: 409, description: 'Conflict — dates overlap with existing booking' })
+	@ApiResponse({
+		status: 409,
+		description: 'Conflict — the dates are taken, or 3 bookings are not paid yet',
+	})
 	@Post()
 	create(@Body() dto: CreateBookingDto, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.create(dto, user.sub);

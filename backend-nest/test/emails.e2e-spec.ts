@@ -51,6 +51,7 @@ describe('Who sees the emails of other people (e2e)', () => {
 					isPractice: true,
 					checkInDate: new Date(`2099-${month}-01`),
 					checkOutDate: new Date(`2099-${month}-05`),
+					totalPrice: 800,
 				},
 			});
 		bookingId = (await createBooking(visitor.id, '06')).id;

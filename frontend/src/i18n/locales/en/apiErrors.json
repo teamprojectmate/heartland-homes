@@ -68,6 +68,8 @@
 		"This booking is already paid": "This booking is already paid",
 		"The payment for this booking was refunded": "The payment for this booking was refunded",
 		"Cannot pay for a stay that is over": "You cannot pay for a stay that is over",
+		"The time to pay for this booking is over": "The time to pay for this booking is over. Please book again.",
+		"You already have 3 unpaid bookings, pay for one or cancel it first": "You already have 3 unpaid bookings. Pay for one or cancel it first.",
 		"The payment page is not ready, please try again in a moment": "The payment page is not ready. Please try again in a moment.",
 		"The bank did not accept the refund of the last payment. This booking cannot be paid again": "The bank did not accept the refund of your last payment. This booking cannot be paid again; the money has to be returned another way.",
 		"Cannot pay for a canceled booking": "Cannot pay for a canceled booking",
