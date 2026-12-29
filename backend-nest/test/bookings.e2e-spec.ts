@@ -155,17 +155,6 @@ describe('Bookings on a real database (e2e)', () => {
 			expect((await readBooking())?.payment).toBeNull();
 		});
 
-		it('should not cancel the payment', async () => {
-			const payment = await prisma.payment.create({ data: { bookingId: booking.id, amount: 800 } });
-
-			await request(app.getHttpServer())
-				.get(`/payments/cancel?id=${payment.id}`)
-				.set('Authorization', stranger)
-				.expect(403);
-
-			expect((await readBooking())?.payment).toEqual(payment);
-		});
-
 		it('should not see the booking or the payment in the lists', async () => {
 			await prisma.payment.create({ data: { bookingId: booking.id, amount: 800 } });
 			const list = (path: string, authorization: string) =>

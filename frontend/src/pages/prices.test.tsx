@@ -218,16 +218,6 @@ describe('checkout', () => {
 		expect(await amount({ payment: { ...payment, status: 'CANCELED' } })).toBe(STAY.en);
 	});
 
-	it('shows the amount of the payment while the API does not send a total', async () => {
-		expect(await amount({ payment, totalPrice: undefined })).toBe(PAID.en);
-		cleanup();
-		const canceled = { ...payment, status: 'CANCELED' };
-		expect(await amount({ payment: canceled, totalPrice: undefined })).toBe(UNKNOWN);
-		cleanup();
-		await i18n.changeLanguage('uk');
-		expect(await amount({ payment, totalPrice: undefined })).toBe(PAID.uk);
-	});
-
 	it('shows a dash, not zero, when the price is unknown', async () => {
 		expect(await amount({ totalPrice: null })).toBe('—');
 	});

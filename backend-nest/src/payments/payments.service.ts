@@ -1,14 +1,6 @@
-import {
-	BadRequestException,
-	ForbiddenException,
-	Injectable,
-	Logger,
-	NotFoundException,
-} from '@nestjs/common';
-import type { Payment, Prisma, Role } from '@prisma/client';
-import { lockBooking } from '../bookings/lock-booking';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Payment, Prisma } from '@prisma/client';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
-import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckoutService } from './checkout.service';
 import type { CreatePaymentDto } from './dto/create-payment.dto';
@@ -22,11 +14,8 @@ const PAYMENT_INCLUDE = {
 
 @Injectable()
 export class PaymentsService {
-	private readonly logger = new Logger(PaymentsService.name);
-
 	constructor(
 		private prisma: PrismaService,
-		private demo: DemoService,
 		private checkout: CheckoutService,
 		private settlement: SettlementService,
 		private unpaid: UnpaidBookingsService,
@@ -81,39 +70,6 @@ export class PaymentsService {
 
 	create(dto: CreatePaymentDto, userId: number): Promise<Payment> {
 		return this.checkout.start(dto.bookingId, userId);
-	}
-
-	async cancel(paymentId: number, userId: number, userRole: Role) {
-		const payment = await this.prisma.payment.findUnique({
-			where: { id: paymentId },
-			include: { booking: { select: { userId: true } } },
-		});
-
-		if (!payment) {
-			throw new NotFoundException('Payment not found');
-		}
-
-		if (payment.booking.userId !== userId && userRole !== 'MANAGER') {
-			throw new ForbiddenException('You can only cancel your own payments');
-		}
-
-		await this.demo.checkPaymentCancel(payment.booking.userId, userId, userRole);
-
-		const canceled = await this.prisma.$transaction(async (tx) => {
-			await lockBooking(tx, payment.bookingId);
-			// Read again: Stripe may have reported the money a moment ago
-			const current = await tx.payment.findUnique({ where: { id: paymentId } });
-			if (!current) {
-				throw new NotFoundException('Payment not found');
-			}
-			if (current.status === 'PAID') {
-				throw new BadRequestException('Cannot cancel a paid payment');
-			}
-			return tx.payment.update({ where: { id: paymentId }, data: { status: 'CANCELED' } });
-		});
-
-		this.logger.log(`Payment #${paymentId} canceled`);
-		return canceled;
 	}
 
 	/** What Stripe says about the money now, for a guest who came back before its event did. */

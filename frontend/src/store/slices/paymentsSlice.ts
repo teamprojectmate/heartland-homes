@@ -1,6 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import {
-	cancelPayment as cancelPaymentService,
 	createPayment as createPaymentService,
 	fetchPaymentsByUser as fetchPaymentsByUserService,
 	getAllPaymentsService,
@@ -12,7 +11,6 @@ type PaymentsState = {
 	totalPages: number;
 	createStatus: string;
 	fetchStatus: string;
-	cancelStatus: string;
 	/** A failed load: stays on the page until the next try. */
 	loadError: string | null;
 	/** A failed action: shown over the page. */
@@ -24,12 +22,14 @@ const initialState: PaymentsState = {
 	totalPages: 1,
 	createStatus: 'idle',
 	fetchStatus: 'idle',
-	cancelStatus: 'idle',
 	loadError: null,
 	error: null,
 };
 
-//  Create payment
+/** Card data may be typed only on the page of Stripe. */
+const STRIPE_PAGE = 'https://checkout.stripe.com/';
+
+/** Opens the Stripe page of a booking and returns its address. */
 export const createPayment = createAsyncThunk(
 	'payments/createPayment',
 	async (
@@ -37,8 +37,11 @@ export const createPayment = createAsyncThunk(
 		{ rejectWithValue },
 	) => {
 		try {
-			const response = await createPaymentService(bookingId, paymentType);
-			return response;
+			const { sessionUrl } = await createPaymentService(bookingId, paymentType);
+			if (!sessionUrl?.startsWith(STRIPE_PAGE)) {
+				return rejectWithValue('Payment service temporarily unavailable');
+			}
+			return sessionUrl;
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to create payment', MAY_BE_DONE));
 		}
@@ -57,19 +60,6 @@ export const fetchPaymentsByUser = createAsyncThunk(
 			return response;
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to fetch payments'));
-		}
-	},
-);
-
-//  Cancel payment
-export const cancelPayment = createAsyncThunk(
-	'payments/cancelPayment',
-	async (paymentId: number, { rejectWithValue }) => {
-		try {
-			await cancelPaymentService(paymentId);
-			return paymentId;
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to cancel payment'));
 		}
 	},
 );
@@ -130,22 +120,6 @@ const paymentsSlice = createSlice({
 			.addCase(fetchPaymentsByUser.rejected, (state, action) => {
 				state.fetchStatus = 'failed';
 				state.loadError = action.payload as string;
-			})
-
-			//  cancelPayment
-			.addCase(cancelPayment.pending, (state) => {
-				state.cancelStatus = 'loading';
-				state.error = null;
-			})
-			.addCase(cancelPayment.fulfilled, (state, action) => {
-				state.cancelStatus = 'succeeded';
-				state.payments = state.payments.map((p) =>
-					p.id === action.payload ? { ...p, status: 'CANCELED' } : p,
-				);
-			})
-			.addCase(cancelPayment.rejected, (state, action) => {
-				state.cancelStatus = 'failed';
-				state.error = action.payload as string;
 			})
 
 			// fetchAllPayments (admin)

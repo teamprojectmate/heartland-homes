@@ -303,20 +303,6 @@ describe('What the public demo allows (e2e)', () => {
 			}
 		});
 
-		it("the demo manager cannot cancel a visitor's payment, the visitor can", async () => {
-			const path = `/payments/cancel?id=${visitorPayment.id}`;
-			await expectRefusal('demoManager', ['get', path], DEMO_MESSAGES.payment);
-
-			const { body } = await send('visitor', 'get', path).expect(200);
-			expect(body.status).toBe('CANCELED');
-		});
-
-		it('the demo manager cancels its own payment', async () => {
-			const own = await createBooking(practice.id, people.demoManager.id);
-			const payment = await prisma.payment.create({ data: { bookingId: own.id, amount: 800 } });
-			await send('demoManager', 'get', `/payments/cancel?id=${payment.id}`).expect(200);
-		});
-
 		it('an ordinary manager and the customer still manage an ordinary booking', async () => {
 			const path = `/bookings/${visitorBooking.id}`;
 			await send('manager', 'put', path, { status: 'CONFIRMED' }).expect(200);
@@ -343,7 +329,6 @@ describe('What the public demo allows (e2e)', () => {
 			statusChange(practice.id, 'PERMITTED'),
 			['put', `/bookings/${practiceBooking.id}`, { status: 'CANCELED' }],
 			['delete', `/bookings/${practiceBooking.id}`],
-			['get', `/payments/cancel?id=${visitorPayment.id}`],
 		];
 		for (const [method, path, body] of calls) {
 			const { status } = await send('stranger', method, path, body);

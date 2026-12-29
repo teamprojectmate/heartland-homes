@@ -7,9 +7,6 @@
 		"dates": "Dates",
 		"payNow": "Pay Now",
 		"successTitle": "Payment completed successfully!",
-		"successSubtitle": "Thank you for your payment. You will be redirected to \"My Payments\" page.",
-		"cancelTitle": "Payment issue",
-		"cancelSubtitle": "Payment was not completed. Please try again or choose another method.",
 		"backToBookings": "Back to my bookings",
 		"myPayments": "My Payments",
 		"noPayments": "No payments yet",
@@ -22,8 +19,20 @@
 		"paidBadge": "Paid",
 		"paidDescription": "This booking has already been paid. No further action required.",
 		"backToPayments": "Back to my payments",
-		"cancelledDescription": "Payment was not completed. You can try again.",
 		"bookingCanceled": "This booking is canceled and cannot be paid.",
-		"cannotPay": "This booking can no longer be paid."
+		"cannotPay": "This booking can no longer be paid.",
+		"successText": "Thank you. The bank has confirmed your payment.",
+		"checkingTitle": "Checking the payment",
+		"checkingText": "We are asking the bank. It usually takes a few seconds.",
+		"lateTitle": "The bank has not answered yet",
+		"lateText": "If you have paid, do not pay again. My Payments will show how it ended.",
+		"checkAgain": "Check again",
+		"notFinishedTitle": "Payment is not finished",
+		"notFinishedText": "This payment did not go through. If money was taken, we send it back to your card. The page of the booking shows what you can do now.",
+		"heldUntil": "We hold your booking until {{time}}. If it is not paid by then, the dates become free again.",
+		"payLater": "Your booking stays. You can pay for it later.",
+		"canceledTitle": "This booking is canceled",
+		"refundOnTheWay": "The booking was already canceled, so the money goes back to your card. The refund is not finished yet.",
+		"refundDone": "The booking was already canceled, so the money was returned to your card."
 	}
 }

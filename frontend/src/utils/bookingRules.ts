@@ -40,7 +40,6 @@ const kyivToday = (now: Date): string =>
 
 /**
  * An open Stripe page can still be paid after the first minutes, but a new one is not opened then.
- * Also after "back" on that page: it marks the payment as canceled and leaves the page open.
  */
 const payUntil = ({ createdAt, payment }: Pick<Booking, 'createdAt' | 'payment'>): Date => {
 	const end = addMinutes(new Date(createdAt), MINUTES_TO_PAY);

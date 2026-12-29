@@ -21,7 +21,6 @@ describe('Who sees the emails of other people (e2e)', () => {
 	let people: Record<Viewer, User>;
 	let listingId: number;
 	let bookingId: number;
-	let paymentId: number;
 
 	beforeAll(async () => {
 		app = await startTestApp();
@@ -56,7 +55,7 @@ describe('Who sees the emails of other people (e2e)', () => {
 			});
 		bookingId = (await createBooking(visitor.id, '06')).id;
 		await createBooking(demoManager.id, '07');
-		paymentId = (await prisma.payment.create({ data: { bookingId, amount: 800 } })).id;
+		await prisma.payment.create({ data: { bookingId, amount: 800 } });
 	});
 
 	const send = (who: Viewer, method: 'get' | 'put', path: string, body?: object) =>
@@ -121,7 +120,6 @@ describe('Who sees the emails of other people (e2e)', () => {
 			'/bookings/my': '/bookings/my',
 			'/health': '/health',
 			'/payments': '/payments',
-			'/payments/cancel': `/payments/cancel?id=${paymentId}`,
 			'/users': '/users',
 			'/users/me': '/users/me',
 		};
@@ -132,10 +130,10 @@ describe('Who sees the emails of other people (e2e)', () => {
 			['put', `/users/${people.visitor.id}/role`, { role: 'MANAGER' }],
 			['put', `/bookings/${bookingId}`, { status: 'CONFIRMED' }],
 		];
-		const refused = [`/users/${people.visitor.id}/role`, `/payments/cancel?id=${paymentId}`];
+		const refused = `/users/${people.visitor.id}/role`;
 		for (const [method, path, body] of calls) {
 			const { status, text } = await send('demoManager', method, path, body);
-			expect([path, status]).toEqual([path, refused.includes(path) ? 409 : 200]);
+			expect([path, status]).toEqual([path, path === refused ? 409 : 200]);
 			const emails = (text.match(/[^\s"]+@[^\s"]+/g) ?? []).filter((email) => !email.includes('*'));
 			expect([path, ...emails.filter((email) => email !== 'boss@demo.com')]).toEqual([path]);
 		}

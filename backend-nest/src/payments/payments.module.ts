@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { DemoModule } from '../demo/demo.module';
 import { CheckoutService } from './checkout.service';
 import { PaymentRecordsService } from './payment-records.service';
 import { PaymentsController } from './payments.controller';
@@ -10,7 +9,6 @@ import { StripeWebhookService } from './stripe-webhook.service';
 import { UnpaidBookingsService } from './unpaid-bookings.service';
 
 @Module({
-	imports: [DemoModule],
 	controllers: [PaymentsController],
 	providers: [
 		PaymentsService,

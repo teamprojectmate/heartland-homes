@@ -22,8 +22,8 @@ const Notification = ({
 	const { t } = useTranslation();
 	const [visible, setVisible] = useState(true);
 
-	// An error stays until it is read and closed
-	const closesByItself = type !== 'danger';
+	// An error, or what a person has to know about their money, stays until it is read and closed
+	const closesByItself = type !== 'danger' && type !== 'info';
 
 	useEffect(() => {
 		if (!closesByItself) return;

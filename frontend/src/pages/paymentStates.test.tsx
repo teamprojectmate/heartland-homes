@@ -230,6 +230,14 @@ it.each([
 	open(Payment);
 	expect(await screen.findByText(text)).toBeVisible();
 	expect(screen.queryByRole('button')).not.toBeInTheDocument();
+	expect(screen.queryByText(/verify the details|already been paid/)).not.toBeInTheDocument();
+});
+
+it('the payment page of a paid stay says only that it is paid', async () => {
+	serve(stay({ payment: PAID }));
+	open(Payment);
+	expect(await screen.findByText(/has already been paid/)).toBeVisible();
+	expect(screen.queryByText(/cannot be paid|can no longer be paid/)).not.toBeInTheDocument();
 });
 
 describe('a cancel', () => {

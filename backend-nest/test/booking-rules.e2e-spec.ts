@@ -295,14 +295,6 @@ describe('Two requests at once (e2e)', () => {
 		expect(stripeRefunds).toHaveLength(1);
 	});
 
-	it('Stripe reports the money, then the payment is canceled: it stays paid', async () => {
-		const id = await savePaidPage('PENDING');
-		const { payment } = await read(id);
-		const cancelPayment = () => send('customer', 'get', `/payments/cancel?id=${payment?.id}`);
-		expect(await inOrder(id, paidEvent, cancelPayment)).toEqual([201, 400]);
-		expect((await read(id)).payment?.status).toBe('PAID');
-	});
-
 	it.each<[string, boolean]>([
 		['Stripe reports the money, then «Retry»', true],
 		['«Retry», then Stripe reports the money', false],

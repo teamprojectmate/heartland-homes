@@ -38,10 +38,6 @@
     &.success {
       color: var(--tone-success-text);
     }
-
-    &.danger {
-      color: var(--tone-danger-text);
-    }
   }
 
   .payment-subtitle {
@@ -97,6 +93,10 @@
       transform: translateY(-2px);
 
       @include button-shadow-hover;
+    }
+
+    & + .btn-secondary {
+      margin-top: $spacer-sm;
     }
   }
 }
