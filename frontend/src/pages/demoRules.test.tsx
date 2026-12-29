@@ -223,6 +223,32 @@ it.each([
 });
 
 it.each([
+	['the table', false, <AdminBookings key="page" />],
+	['the cards', true, <AdminBookings key="page" />],
+	['the page of one booking', false, <AdminBookingDetails key="page" />],
+])(
+	'%s: a manager can delete a canceled booking only without a payment',
+	async (_, mobile, element) => {
+		vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
+		const canSee = async (payment?: { status: string }) => {
+			const canceled = { ...BOOKINGS[0], status: 'CANCELED', payment };
+			vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+				data: url === '/bookings/1' ? canceled : page([canceled]),
+			}));
+			const { container, unmount } = open('manager', element);
+			await screen.findByRole('combobox');
+			const isShown = controlsIn(container).remove;
+			unmount();
+			return isShown;
+		};
+
+		expect(await canSee()).toBe(true);
+		expect(await canSee({ status: 'CANCELED' })).toBe(false);
+		expect(await canSee({ status: 'PAID' })).toBe(false);
+	},
+);
+
+it.each([
 	['own bookings', <MyBookings key="page" />],
 	['one own booking', <BookingDetails key="page" />],
 ])('%s: a refused cancel shows the reason', async (_, element) => {

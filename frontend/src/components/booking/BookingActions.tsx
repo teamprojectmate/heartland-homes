@@ -37,7 +37,7 @@ const BookingActions = ({ booking, onCancel, onDelete }: BookingActionsProps) =>
 					{t('booking.cancelBooking')}
 				</button>
 			)}
-			{!isDemoManager && booking.status === 'CANCELED' && (
+			{!isDemoManager && !booking.payment && booking.status === 'CANCELED' && (
 				<button type="button" className="btn btn-secondary" onClick={onDelete}>
 					{t('booking.deleteBooking')} <Trash2 />
 				</button>

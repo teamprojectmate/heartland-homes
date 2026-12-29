@@ -169,7 +169,7 @@ const AdminBookings = () => {
 							>
 								<Info />
 							</Link>
-							{!isDemoManager && (
+							{!isDemoManager && !b.payment && (
 								<button
 									type="button"
 									className="btn-icon btn-danger"

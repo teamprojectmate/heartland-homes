@@ -148,7 +148,7 @@ const AdminBookingDetails = () => {
 								closedOptions={closedStatuses(booking)}
 							/>
 						)}
-						{!isDemoManager && (
+						{!isDemoManager && !booking.payment && (
 							<button type="button" className="btn-danger" onClick={handleDelete}>
 								{t('common.delete')}
 							</button>

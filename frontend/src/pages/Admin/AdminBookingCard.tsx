@@ -31,7 +31,7 @@ const AdminBookingActions = ({ booking, onDelete, onStatusChange }: AdminBooking
 					closedOptions={closedStatuses(booking)}
 				/>
 			)}
-			{!isDemoManager && (
+			{!isDemoManager && !booking.payment && (
 				<button
 					type="button"
 					className="btn-inline btn-danger"

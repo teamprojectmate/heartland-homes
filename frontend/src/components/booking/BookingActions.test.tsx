@@ -14,6 +14,8 @@ it.each<[BookingStatus, PaymentStatus | undefined, string[]]>([
 	['CONFIRMED', undefined, ['Cancel']],
 	['CONFIRMED', 'PAID', []],
 	['CANCELED', undefined, ['Delete']],
+	['CANCELED', 'CANCELED', []],
+	['CANCELED', 'PAID', []],
 ])('%s with the payment %s: the buttons are %j', (status, paymentStatus, buttons) => {
 	const payment = paymentStatus && { status: paymentStatus };
 	render(
