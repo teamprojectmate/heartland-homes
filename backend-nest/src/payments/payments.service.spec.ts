@@ -25,9 +25,10 @@ const mockPrismaService = {
 		delete: jest.fn(),
 	},
 	booking: {
-		findUnique: jest.fn(),
+		findUniqueOrThrow: jest.fn(),
 		update: jest.fn(),
 	},
+	$queryRaw: jest.fn(),
 	$transaction: jest.fn(),
 };
 
@@ -50,6 +51,11 @@ describe('PaymentsService', () => {
 
 	beforeEach(async () => {
 		jest.clearAllMocks();
+		// Interactive transaction: run the callback with the same mock client
+		mockPrismaService.$transaction.mockImplementation(
+			(callback: (tx: typeof mockPrismaService) => unknown) => callback(mockPrismaService),
+		);
+		mockPrismaService.$queryRaw.mockResolvedValue([{ id: 1 }]);
 
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
@@ -117,7 +123,7 @@ describe('PaymentsService', () => {
 
 	describe('create', () => {
 		it('should not create a payment for a canceled booking', async () => {
-			mockPrismaService.booking.findUnique.mockResolvedValue({
+			mockPrismaService.booking.findUniqueOrThrow.mockResolvedValue({
 				id: 1,
 				userId: 100,
 				status: 'CANCELED',
@@ -165,6 +171,7 @@ describe('PaymentsService', () => {
 				id: 5,
 				bookingId: 1,
 				status: 'PENDING',
+				booking: { id: 1, status: 'PENDING' },
 			});
 
 			await service.handleStripeWebhook(payload, 'sig');

@@ -8,6 +8,7 @@ import {
 	createAccommodation,
 	createStripeSession,
 	createUser,
+	dayIn,
 	startTestApp,
 } from './test-app';
 
@@ -64,7 +65,7 @@ describe('Bookings on a real database (e2e)', () => {
 			);
 
 			const responses = await Promise.all(
-				guests.map((guest) => requestBooking(guest, '2099-06-01', '2099-06-05')),
+				guests.map((guest) => requestBooking(guest, dayIn(34), dayIn(38))),
 			);
 
 			expect(responses.map(({ status }) => status).sort()).toEqual([201, 409, 409, 409, 409]);
@@ -74,31 +75,29 @@ describe('Bookings on a real database (e2e)', () => {
 		it('should move only one of several bookings to the same dates at once', async () => {
 			const bookings = await Promise.all(
 				Array.from({ length: PARALLEL_REQUESTS }, (_, i) =>
-					saveBooking(`2099-06-${10 + i}`, `2099-06-${11 + i}`),
+					saveBooking(dayIn(40 + i), dayIn(41 + i)),
 				),
 			);
 
 			const responses = await Promise.all(
-				bookings.map((booking) => moveBooking(booking, '2099-08-01', '2099-08-05')),
+				bookings.map((booking) => moveBooking(booking, dayIn(95), dayIn(99))),
 			);
 
 			expect(responses.map(({ status }) => status).sort()).toEqual([200, 409, 409, 409, 409]);
-			expect(await prisma.booking.count({ where: { checkInDate: new Date('2099-08-01') } })).toBe(
-				1,
-			);
+			expect(await prisma.booking.count({ where: { checkInDate: new Date(dayIn(95)) } })).toBe(1);
 		});
 
 		it('should allow stays that only share the day of arrival and departure', async () => {
-			await saveBooking('2099-06-01', '2099-06-05');
+			await saveBooking(dayIn(34), dayIn(38));
 
-			await requestBooking(owner, '2099-06-05', '2099-06-08').expect(201);
-			await requestBooking(owner, '2099-05-28', '2099-06-01').expect(201);
-			await requestBooking(owner, '2099-06-04', '2099-06-05').expect(409);
+			await requestBooking(owner, dayIn(38), dayIn(41)).expect(201);
+			await requestBooking(owner, dayIn(30), dayIn(34)).expect(201);
+			await requestBooking(owner, dayIn(37), dayIn(38)).expect(409);
 		});
 
 		it('should free the dates of a canceled booking', async () => {
-			const booking = await saveBooking('2099-06-01', '2099-06-05');
-			await requestBooking(owner, '2099-06-01', '2099-06-05').expect(409);
+			const booking = await saveBooking(dayIn(34), dayIn(38));
+			await requestBooking(owner, dayIn(34), dayIn(38)).expect(409);
 
 			await request(app.getHttpServer())
 				.put(`/bookings/${booking.id}`)
@@ -106,7 +105,7 @@ describe('Bookings on a real database (e2e)', () => {
 				.send({ status: 'CANCELED' })
 				.expect(200);
 
-			await requestBooking(owner, '2099-06-01', '2099-06-05').expect(201);
+			await requestBooking(owner, dayIn(34), dayIn(38)).expect(201);
 		});
 	});
 
@@ -116,7 +115,7 @@ describe('Bookings on a real database (e2e)', () => {
 
 		beforeEach(async () => {
 			stranger = authHeader(app, await createUser(app, 'stranger@test.com'));
-			booking = await saveBooking('2099-06-01', '2099-06-05');
+			booking = await saveBooking(dayIn(34), dayIn(38));
 		});
 
 		const readBooking = () =>
@@ -131,7 +130,7 @@ describe('Bookings on a real database (e2e)', () => {
 			await request(server)
 				.put(path)
 				.set('Authorization', stranger)
-				.send({ checkInDate: '2099-06-02' })
+				.send({ checkInDate: dayIn(35) })
 				.expect(403);
 			await request(server)
 				.put(path)

@@ -130,7 +130,10 @@ export class AccommodationsController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — not the owner' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
-	@ApiResponse({ status: 409, description: 'Accommodation has paid bookings' })
+	@ApiResponse({
+		status: 409,
+		description: 'Accommodation has bookings with payments, or not over',
+	})
 	@Delete(':id')
 	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()

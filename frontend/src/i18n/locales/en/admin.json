@@ -36,7 +36,6 @@
 		"awaitingConfirmation": "Awaiting confirmation",
 		"confirmed": "Confirmed",
 		"cancelled": "Cancelled",
-		"expired": "Expired",
 		"requiresVerification": "Requires verification",
 		"permitted": "Permitted",
 		"rejected": "Rejected",

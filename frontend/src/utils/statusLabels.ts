@@ -6,7 +6,6 @@ const bookingStatusKeys = {
 	CONFIRMED: { i18nKey: 'status.confirmed', className: 'badge-status-confirmed' },
 	CANCELED: { i18nKey: 'status.cancelled', className: 'badge-status-canceled' },
 	COMPLETED: { i18nKey: 'status.completed', className: 'badge-status-completed' },
-	EXPIRED: { i18nKey: 'status.expired', className: 'badge-status-expired' },
 };
 
 // Accommodation status config
@@ -40,14 +39,6 @@ const paymentSpecificKeys = {
 	...accommodationStatusKeys,
 };
 
-// Admin booking status config
-const adminBookingStatusKeys = {
-	PENDING: { i18nKey: 'status.pendingConfirmation', className: 'badge-status-pending' },
-	CONFIRMED: { i18nKey: 'status.confirmed', className: 'badge-status-confirmed' },
-	CANCELED: { i18nKey: 'status.cancelled', className: 'badge-status-canceled' },
-	COMPLETED: { i18nKey: 'status.completed', className: 'badge-status-completed' },
-};
-
 // Resolved label helpers that accept t function
 export const getBookingStatusLabels = (t: TFunction) =>
 	Object.fromEntries(
@@ -68,14 +59,6 @@ export const getAccommodationStatusLabels = (t: TFunction) =>
 export const getPaymentStatusLabels = (t: TFunction) =>
 	Object.fromEntries(
 		Object.entries(paymentStatusKeys).map(([key, val]) => [
-			key,
-			{ text: t(val.i18nKey), className: val.className },
-		]),
-	);
-
-export const getAdminBookingStatusLabels = (t: TFunction) =>
-	Object.fromEntries(
-		Object.entries(adminBookingStatusKeys).map(([key, val]) => [
 			key,
 			{ text: t(val.i18nKey), className: val.className },
 		]),

@@ -66,6 +66,10 @@ export class UsersController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — manager role required' })
 	@ApiResponse({ status: 404, description: 'User not found' })
+	@ApiResponse({
+		status: 409,
+		description: 'User has bookings with payments, or accommodations with bookings not over',
+	})
 	@Delete(':id')
 	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)

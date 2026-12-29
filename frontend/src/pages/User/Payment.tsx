@@ -9,7 +9,7 @@ import { useLoadById, useOpenId } from '../../hooks/useLoadById';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearPaymentsError, createPayment } from '../../store/slices/paymentsSlice';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
-import { calcNights, formatDate } from '../../utils/dateCalc';
+import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import '../../styles/components/payment/_payment-checkout.scss';
@@ -43,10 +43,9 @@ const Payment = () => {
 	}, [dispatch]);
 
 	const existingPayment = booking?.payment ?? null;
-	const nights = booking ? calcNights(booking.checkInDate, booking.checkOutDate) : 0;
-	const dailyRate = booking?.accommodation?.dailyRate;
-	// The amount the server charges wins; the client-side estimate is only a fallback for display
-	const amount = existingPayment?.amount ?? (dailyRate ? nights * dailyRate : null);
+	// A canceled payment is replaced by a new one, which may have another sum
+	const isReplaced = existingPayment?.status === 'CANCELED';
+	const amount = booking?.totalPrice ?? (isReplaced ? null : existingPayment?.amount);
 
 	const handlePay = async () => {
 		// Reuse the Stripe session only while the payment is still pending; a canceled/failed one is recreated
@@ -113,9 +112,8 @@ const Payment = () => {
 						) || '—'}
 					</p>
 					<p>
-						<strong>{t('payment.dates')}:</strong>{' '}
-						{booking?.checkInDate ? formatDate(booking.checkInDate) : ''} →{' '}
-						{booking?.checkOutDate ? formatDate(booking.checkOutDate) : ''}
+						<strong>{t('payment.dates')}:</strong> {formatDay(booking.checkInDate)} →{' '}
+						{formatDay(booking.checkOutDate)}
 					</p>
 					<p className="payment-amount">
 						<Banknote className="icon" /> {formatMoney(amount)}

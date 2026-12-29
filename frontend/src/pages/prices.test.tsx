@@ -37,7 +37,15 @@ const listing = {
 	status: 'PERMITTED',
 };
 const dates = { checkInDate: '2099-06-01', checkOutDate: '2099-06-05' };
-const booking = { id: 1, accommodationId: 1, accommodation: listing, ...dates, status: 'PENDING' };
+// Not 4 nights × 1 500: the price of the listing has changed after the booking
+const booking = {
+	id: 1,
+	accommodationId: 1,
+	accommodation: listing,
+	...dates,
+	status: 'PENDING',
+	totalPrice: 5199.96,
+};
 const payment = { id: 1, bookingId: 1, amount: 2750.5, status: 'PENDING', booking };
 const page = <T,>(content: T[]) => ({ content, page: 0, totalPages: 1, totalElements: 1 });
 
@@ -106,7 +114,8 @@ const textsIn = (page: HTMLElement) => {
 };
 
 const NIGHT = { en: '1 500 UAH', uk: '1 500 грн' };
-const STAY = { en: '6 000 UAH', uk: '6 000 грн' };
+const STAY = { en: '5 199.96 UAH', uk: '5 199,96 грн' };
+const UNKNOWN = '—';
 const PAID = { en: '2 750.50 UAH', uk: '2 750,50 грн' };
 
 it.each([
@@ -132,6 +141,61 @@ it.each([
 	await waitFor(() => expect(pricesOnPage()).toEqual(Array(times).fill(price.uk)));
 });
 
+it.each([
+	['own bookings', MyBookings, '.booking-card-price'],
+	['booking', BookingDetails, '.total-price .price'],
+	['bookings of the manager', AdminBookings, 'td[data-label="Price"]'],
+	['booking of the manager', AdminBookingDetails, '.booking-details-content p:nth-child(3)'],
+])('%s: without a saved total there is a dash, not a price of our own', async (_, Page, place) => {
+	const old = { ...booking, totalPrice: undefined };
+	vi.mocked(api.get).mockImplementation(async (url) => ({
+		data: url === '/bookings/1' ? old : page([old]),
+	}));
+	const opened = open(<Page />);
+	await waitFor(() => expect(opened.querySelector(place)).toHaveTextContent(UNKNOWN));
+	expect(textsIn(opened).join(' ')).not.toContain('UAH');
+});
+
+it.each([
+	['own bookings', MyBookings, '/bookings/my'],
+	['bookings of the manager', AdminBookings, '/bookings'],
+	['booking of the manager', AdminBookingDetails, '/bookings/1'],
+])('%s: one request is enough', async (_, Page, address) => {
+	const opened = open(<Page />);
+	await waitFor(() => expect(textsIn(opened)).toContain(STAY.en));
+	expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).toEqual([address]);
+});
+
+it.each([
+	['own bookings', MyBookings, false],
+	['booking', BookingDetails, false],
+	['own payments', PaymentsList, false],
+	['checkout', Payment, false],
+	['bookings of the manager', AdminBookings, false],
+	['bookings of the manager on a phone', AdminBookings, true],
+	['booking of the manager', AdminBookingDetails, false],
+])('%s: the days are the same west of London', async (_, Page, phone) => {
+	vi.stubEnv('TZ', 'America/New_York');
+	vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
+	const opened = open(<Page />, Page === Payment ? '/:bookingId' : '/:id');
+	await waitFor(() => expect(opened).toHaveTextContent('01 Jun 2099'));
+	expect(opened).toHaveTextContent('05 Jun 2099');
+	vi.unstubAllEnvs();
+});
+
+it.each([
+	['own bookings', MyBookings, 'Awaiting confirmation'],
+	['booking', BookingDetails, 'Pending'],
+	['booking of the manager', AdminBookingDetails, 'Pending'],
+])('%s: a paid booking is confirmed only by the API', async (_, Page, word) => {
+	const paid = { ...booking, payment: { ...payment, status: 'PAID' } };
+	vi.mocked(api.get).mockImplementation(async (url) => ({
+		data: url === '/bookings/1' ? paid : page([paid]),
+	}));
+	const opened = open(<Page />);
+	await waitFor(() => expect(opened.querySelector('.badge')).toHaveTextContent(word));
+});
+
 it('a booking card without a price shows a dash', () => {
 	const page = open(<BookingCard booking={{ ...booking, totalPrice: undefined } as never} />);
 	expect(page.querySelector('.booking-card-price')).toHaveTextContent(/^—$/);
@@ -148,16 +212,23 @@ describe('checkout', () => {
 			.trim();
 	};
 
-	it('shows the amount the server charges, else the price of the stay', async () => {
-		expect(await amount({ payment })).toBe(PAID.en);
-		cleanup();
+	it('shows the saved total, also after a canceled payment of another sum', async () => {
 		expect(await amount({})).toBe(STAY.en);
 		cleanup();
+		expect(await amount({ payment: { ...payment, status: 'CANCELED' } })).toBe(STAY.en);
+	});
+
+	it('shows the amount of the payment while the API does not send a total', async () => {
+		expect(await amount({ payment, totalPrice: undefined })).toBe(PAID.en);
+		cleanup();
+		const canceled = { ...payment, status: 'CANCELED' };
+		expect(await amount({ payment: canceled, totalPrice: undefined })).toBe(UNKNOWN);
+		cleanup();
 		await i18n.changeLanguage('uk');
-		expect(await amount({ payment })).toBe(PAID.uk);
+		expect(await amount({ payment, totalPrice: undefined })).toBe(PAID.uk);
 	});
 
 	it('shows a dash, not zero, when the price is unknown', async () => {
-		expect(await amount({ accommodation: null })).toBe('—');
+		expect(await amount({ totalPrice: null })).toBe('—');
 	});
 });

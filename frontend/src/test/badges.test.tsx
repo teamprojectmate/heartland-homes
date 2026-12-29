@@ -9,7 +9,7 @@ import AccommodationCard from '../pages/Accommodations/AccommodationCard';
 import AdminBookingCard from '../pages/Admin/AdminBookingCard';
 import AdminUserCard from '../pages/Admin/AdminUserCard';
 import authReducer from '../store/slices/authSlice';
-import type { Accommodation } from '../types';
+import type { Accommodation, Booking } from '../types';
 import { getStatusLabel } from '../utils/statusLabels';
 import { mapStatus, mapType, typeTranslations } from '../utils/translations';
 
@@ -74,7 +74,13 @@ describe('status', () => {
 		'%s keeps its word on a booking card',
 		(status) => {
 			const booking = { id: 1, status, checkInDate: '2099-06-01', checkOutDate: '2099-06-05' };
-			show(<AdminBookingCard booking={booking} onDelete={vi.fn()} onStatusChange={vi.fn()} />);
+			show(
+				<AdminBookingCard
+					booking={booking as Booking}
+					onDelete={vi.fn()}
+					onStatusChange={vi.fn()}
+				/>,
+			);
 			const { slug, label } = mapStatus(status, i18n.t);
 			expect(screen.getByText(label, { selector: '.badge' })).toHaveClass(
 				'badge-status',
@@ -91,7 +97,9 @@ describe('status', () => {
 		const payment = paid ? { status: paid } : undefined;
 		const dates = { checkInDate: '2099-06-01', checkOutDate: '2099-06-05', totalPrice: 100 };
 		const booking = { id: 1, status: 'CONFIRMED', ...dates, payment };
-		show(<AdminBookingCard booking={booking} onDelete={vi.fn()} onStatusChange={vi.fn()} />);
+		show(
+			<AdminBookingCard booking={booking as Booking} onDelete={vi.fn()} onStatusChange={vi.fn()} />,
+		);
 		const badge = screen.getByText(word, { selector: '.badge' });
 		expect(badge).toHaveClass('badge-status', `badge-status-${slug}`);
 	});

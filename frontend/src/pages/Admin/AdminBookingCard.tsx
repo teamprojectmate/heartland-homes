@@ -3,27 +3,18 @@ import { useTranslation } from 'react-i18next';
 import AccommodationImage from '../../components/AccommodationImage';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { useDemoRules } from '../../hooks/useDemoRules';
-import { formatDate } from '../../utils/dateCalc';
+import type { Booking } from '../../types';
+import { closedStatuses } from '../../utils/bookingRules';
+import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapStatus } from '../../utils/translations';
 
 import '../../styles/components/admin/_admin-bookings.scss';
 
 type AdminBookingCardProps = {
-	booking: Record<string, unknown> & {
-		accommodation?: { image?: string; name?: string };
-		user?: { firstName: string; lastName: string; email: string };
-		userId?: number;
-		checkInDate: string;
-		checkOutDate: string;
-		totalPrice?: number;
-		status: string;
-		isPractice?: boolean;
-		payment?: { status: string };
-		id: number;
-	};
+	booking: Booking;
 	onDelete: (id: number) => void;
-	onStatusChange: (booking: Record<string, unknown>, newStatus: string) => void;
+	onStatusChange: (booking: Booking, newStatus: string) => void;
 };
 
 const AdminBookingActions = ({ booking, onDelete, onStatusChange }: AdminBookingCardProps) => {
@@ -37,9 +28,10 @@ const AdminBookingActions = ({ booking, onDelete, onStatusChange }: AdminBooking
 					type="booking"
 					value={booking.status}
 					onChange={(newStatus) => onStatusChange(booking, newStatus)}
+					closedOptions={closedStatuses(booking)}
 				/>
 			)}
-			{!isDemoManager && (
+			{!isDemoManager && !booking.payment && (
 				<button
 					type="button"
 					className="btn-inline btn-danger"
@@ -63,11 +55,8 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 			<AccommodationImage
 				src={booking.accommodation?.image}
 				alt={
-					localized(
-						booking.accommodation?.name,
-						(booking.accommodation as Record<string, unknown>)?.nameUk as string | undefined,
-						lang,
-					) || t('accommodations.accommodation')
+					localized(booking.accommodation?.name, booking.accommodation?.nameUk, lang) ||
+					t('accommodations.accommodation')
 				}
 				className="booking-card-img"
 			/>
@@ -75,11 +64,8 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 			<div className="booking-card-content">
 				<div className="card-header">
 					<h3 className="admin-booking-title">
-						{localized(
-							booking.accommodation?.name,
-							(booking.accommodation as Record<string, unknown>)?.nameUk as string | undefined,
-							lang,
-						) || t('accommodations.noName')}
+						{localized(booking.accommodation?.name, booking.accommodation?.nameUk, lang) ||
+							t('accommodations.noName')}
 					</h3>
 				</div>
 
@@ -92,8 +78,8 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 					</p>
 
 					<p>
-						<strong>{t('booking.dates')}:</strong> {formatDate(booking.checkInDate)} →{' '}
-						{formatDate(booking.checkOutDate)}
+						<strong>{t('booking.dates')}:</strong> {formatDay(booking.checkInDate)} →{' '}
+						{formatDay(booking.checkOutDate)}
 					</p>
 
 					<p className="price">

@@ -102,18 +102,6 @@
 					}
 				}
 			}
-		},
-		{
-			"includes": [
-				"src/bookings/bookings.service.ts"
-			],
-			"linter": {
-				"rules": {
-					"complexity": {
-						"noExcessiveCognitiveComplexity": "off"
-					}
-				}
-			}
 		}
 	]
 }

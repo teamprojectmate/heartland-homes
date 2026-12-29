@@ -1,0 +1,61 @@
+import { useTranslation } from 'react-i18next';
+import type { Booking } from '../../types';
+import { formatDay } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
+import { localized, mapCity, mapStatus } from '../../utils/translations';
+import AccommodationImage from '../AccommodationImage';
+
+const BookingSummary = ({ booking }: { booking: Booking }) => {
+	const { t, i18n } = useTranslation();
+	const lang = i18n.language;
+	const status = mapStatus(booking.status, t);
+	const isPaid = booking.payment?.status === 'PAID';
+
+	return (
+		<div className="booking-info-card">
+			<AccommodationImage
+				src={booking.accommodation?.image}
+				alt={t('accommodations.accommodation')}
+				className="booking-image"
+			/>
+			<div className="booking-info-header">
+				<h3 className="card-title">
+					{localized(booking.accommodation?.name, booking.accommodation?.nameUk, lang) ||
+						t('accommodations.accommodation')}
+				</h3>
+				<p className="card-subtitle">
+					{mapCity(booking.accommodation?.city ?? '', t) || '—'},{' '}
+					{localized(booking.accommodation?.location, booking.accommodation?.locationUk, lang) ||
+						'—'}
+				</p>
+			</div>
+
+			<div className="booking-details-content">
+				<p>
+					<strong>{t('booking.checkInDate')}:</strong> {formatDay(booking.checkInDate)}
+				</p>
+				<p>
+					<strong>{t('booking.checkOutDate')}:</strong> {formatDay(booking.checkOutDate)}
+				</p>
+				<p>
+					<strong>{t('booking.status')}:</strong>{' '}
+					<span className={`badge badge-status badge-status-${status.slug}`}>{status.label}</span>
+				</p>
+				<p>
+					<strong>{t('booking.payment')}:</strong>{' '}
+					{isPaid ? (
+						<span className="badge badge-status badge-status-paid">{t('booking.paid')}</span>
+					) : (
+						<span className="badge badge-status badge-status-pending">{t('booking.unpaid')}</span>
+					)}
+				</p>
+				<p className="total-price">
+					<strong>{t('booking.totalPrice')}:</strong>{' '}
+					<span className="price">{formatMoney(booking.totalPrice)}</span>
+				</p>
+			</div>
+		</div>
+	);
+};
+
+export default BookingSummary;

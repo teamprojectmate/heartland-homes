@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { Booking } from '../../types';
-import { formatDate } from '../../utils/dateCalc';
+import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
@@ -60,10 +60,10 @@ const BookingCard = ({
 
 				<div className="booking-card-info">
 					<p>
-						<strong>{t('booking.checkInDate')}:</strong> {formatDate(booking.checkInDate)}
+						<strong>{t('booking.checkInDate')}:</strong> {formatDay(booking.checkInDate)}
 					</p>
 					<p>
-						<strong>{t('booking.checkOutDate')}:</strong> {formatDate(booking.checkOutDate)}
+						<strong>{t('booking.checkOutDate')}:</strong> {formatDay(booking.checkOutDate)}
 					</p>
 
 					<BookingStatusBlock booking={booking} />

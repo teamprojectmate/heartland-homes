@@ -82,12 +82,10 @@
 		},
 		{
 			"includes": [
-				"src/hooks/useEnrichedBookings.ts",
 				"src/pages/Accommodations/AccommodationDetails.tsx",
 				"src/pages/Accommodations/CreateAccommodation.tsx",
 				"src/pages/Accommodations/EditMyAccommodation.tsx",
 				"src/pages/Admin/AdminEditAccommodation.tsx",
-				"src/pages/BookingDetails.tsx",
 				"src/pages/User/Payment.tsx"
 			],
 			"linter": {
@@ -100,13 +98,11 @@
 		},
 		{
 			"includes": [
-				"src/components/booking/BookingForm.tsx",
 				"src/pages/Accommodations/CreateAccommodation.tsx",
 				"src/pages/Accommodations/EditMyAccommodation.tsx",
 				"src/pages/Admin/AdminAccommodations.tsx",
 				"src/pages/Admin/AdminBookings.tsx",
-				"src/pages/Admin/AdminEditAccommodation.tsx",
-				"src/pages/BookingDetails.tsx"
+				"src/pages/Admin/AdminEditAccommodation.tsx"
 			],
 			"linter": {
 				"rules": {

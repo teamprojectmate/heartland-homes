@@ -5,6 +5,8 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import type { AccommodationStatus, Prisma, Role } from '@prisma/client';
+import { notOver } from '../bookings/booking-rules';
+import { kyivDay } from '../common/calendar';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
 import { DemoService } from '../demo/demo.service';
@@ -163,7 +165,7 @@ export class AccommodationsService {
 			where: {
 				accommodationId,
 				status: { not: 'CANCELED' },
-				checkOutDate: { gte: new Date() },
+				checkOutDate: { gt: kyivDay(new Date()) },
 			},
 			select: { checkInDate: true, checkOutDate: true },
 			orderBy: { checkInDate: 'asc' },
@@ -179,17 +181,26 @@ export class AccommodationsService {
 
 		await this.demo.checkListingChange(accommodation, userId, userRole);
 
-		// Deleting cascades to bookings and payments — never wipe records of money already paid
-		const paidBookings = await this.prisma.booking.count({
-			where: { accommodationId: id, payment: { status: 'PAID' } },
+		await this.prisma.$transaction(async (tx) => {
+			// The lock that a new booking also takes: none can appear between the check and the delete
+			await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${id} FOR UPDATE`;
+			await this.checkNoBookings(tx, id);
+			await tx.accommodation.delete({ where: { id } });
 		});
-
-		if (paidBookings > 0) {
-			throw new ConflictException('Accommodation has paid bookings and cannot be deleted');
-		}
-
-		await this.prisma.accommodation.delete({ where: { id } });
 		return { message: 'Accommodation deleted' };
+	}
+
+	/** Deleting a listing also deletes its bookings, so all must be over or canceled, without payments. */
+	private async checkNoBookings(
+		tx: Prisma.TransactionClient,
+		accommodationId: number,
+	): Promise<void> {
+		if (await tx.booking.count({ where: { accommodationId, payment: { isNot: null } } })) {
+			throw new ConflictException('Accommodation has bookings with payments');
+		}
+		if (await tx.booking.count({ where: { accommodationId, ...notOver(kyivDay(new Date())) } })) {
+			throw new ConflictException('Accommodation has bookings that are not over');
+		}
 	}
 
 	private parseSort(sort?: string): Prisma.AccommodationOrderByWithRelationInput {

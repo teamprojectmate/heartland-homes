@@ -16,6 +16,8 @@ const mockPrismaService = {
 	booking: {
 		count: jest.fn(),
 	},
+	$queryRaw: jest.fn(),
+	$transaction: jest.fn(),
 };
 
 const mockAccommodation = {
@@ -51,6 +53,10 @@ describe('AccommodationsService', () => {
 
 	beforeEach(async () => {
 		jest.clearAllMocks();
+		// Interactive transaction: run the callback with the same mock client
+		mockPrismaService.$transaction.mockImplementation(
+			(callback: (tx: typeof mockPrismaService) => unknown) => callback(mockPrismaService),
+		);
 
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
@@ -169,11 +175,15 @@ describe('AccommodationsService', () => {
 			expect(mockPrismaService.accommodation.delete).not.toHaveBeenCalled();
 		});
 
-		it('should refuse to delete an accommodation with paid bookings', async () => {
+		it('should lock the accommodation before it counts the bookings', async () => {
 			mockPrismaService.accommodation.findUnique.mockResolvedValue(mockAccommodation);
 			mockPrismaService.booking.count.mockResolvedValue(2);
 
 			await expect(service.remove(1, 999, 'MANAGER')).rejects.toThrow(ConflictException);
+
+			const [lock] = mockPrismaService.$queryRaw.mock.invocationCallOrder;
+			const [count] = mockPrismaService.booking.count.mock.invocationCallOrder;
+			expect(lock).toBeLessThan(count ?? 0);
 			expect(mockPrismaService.accommodation.delete).not.toHaveBeenCalled();
 		});
 

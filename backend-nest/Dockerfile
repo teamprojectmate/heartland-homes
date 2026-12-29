@@ -21,6 +21,8 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts /app/tsconfig.json ./
+# The seed counts prices with the same code as the API
+COPY --from=builder /app/src/common ./src/common
 
 USER node
 

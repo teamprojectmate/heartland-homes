@@ -10,7 +10,10 @@ export const calcNights = (checkIn: string, checkOut: string): number => {
 	return Math.max(0, Math.ceil((end.getTime() - start.getTime()) / MS_PER_DAY));
 };
 
-export const formatDate = (date: string | Date | null | undefined): string => {
+const format = (
+	date: string | Date | null | undefined,
+	options?: Intl.DateTimeFormatOptions,
+): string => {
 	if (!date) return '—';
 	const d = typeof date === 'string' ? new Date(date) : date;
 	if (Number.isNaN(d.getTime())) return '—';
@@ -20,15 +23,13 @@ export const formatDate = (date: string | Date | null | undefined): string => {
 		day: '2-digit',
 		month: 'short',
 		year: 'numeric',
+		...options,
 	});
 };
 
-/** Compact date for tables: "10.07.2026" */
-export const formatDateCompact = (date: string | Date | null | undefined): string => {
-	if (!date) return '—';
-	const d = typeof date === 'string' ? new Date(date) : date;
-	if (Number.isNaN(d.getTime())) return '—';
-	const dd = String(d.getDate()).padStart(2, '0');
-	const mm = String(d.getMonth() + 1).padStart(2, '0');
-	return `${dd}.${mm}.${d.getFullYear()}`;
-};
+/** A moment, such as the time of a payment: the day it was for the visitor. */
+export const formatDate = (moment: string | Date | null | undefined): string => format(moment);
+
+/** A calendar day, such as a check-in. It comes as midnight UTC and is the same day in every time zone. */
+export const formatDay = (day: string | null | undefined): string =>
+	format(day, { timeZone: 'UTC' });

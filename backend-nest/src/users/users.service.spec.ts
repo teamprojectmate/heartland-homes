@@ -13,6 +13,8 @@ const mockPrismaService = {
 	booking: {
 		count: jest.fn(),
 	},
+	$queryRaw: jest.fn(),
+	$transaction: jest.fn(),
 };
 
 const MANAGER_ID = 1;
@@ -30,6 +32,10 @@ describe('UsersService', () => {
 
 	beforeEach(async () => {
 		jest.clearAllMocks();
+		// Interactive transaction: run the callback with the same mock client
+		mockPrismaService.$transaction.mockImplementation(
+			(callback: (tx: typeof mockPrismaService) => unknown) => callback(mockPrismaService),
+		);
 
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
@@ -67,29 +73,19 @@ describe('UsersService', () => {
 			await expect(service.remove(MANAGER_ID, MANAGER_ID)).rejects.toThrow(BadRequestException);
 		});
 
-		it('should refuse to delete a user with paid bookings', async () => {
+		it('should lock the accommodations before it counts their bookings', async () => {
 			mockPrismaService.user.findUnique.mockResolvedValue(CUSTOMER);
 			mockPrismaService.booking.count.mockResolvedValue(1);
 
 			await expect(service.remove(CUSTOMER.id, MANAGER_ID)).rejects.toThrow(ConflictException);
+
+			const [lock] = mockPrismaService.$queryRaw.mock.invocationCallOrder;
+			const [count] = mockPrismaService.booking.count.mock.invocationCallOrder;
+			expect(lock).toBeLessThan(count ?? 0);
 			expect(mockPrismaService.user.delete).not.toHaveBeenCalled();
 		});
 
-		it('should also count paid bookings of other customers on accommodations the user owns', async () => {
-			mockPrismaService.user.findUnique.mockResolvedValue(CUSTOMER);
-			mockPrismaService.booking.count.mockResolvedValue(0);
-
-			await service.remove(CUSTOMER.id, MANAGER_ID);
-
-			expect(mockPrismaService.booking.count).toHaveBeenCalledWith({
-				where: {
-					payment: { status: 'PAID' },
-					OR: [{ userId: CUSTOMER.id }, { accommodation: { userId: CUSTOMER.id } }],
-				},
-			});
-		});
-
-		it('should delete a user without paid bookings', async () => {
+		it('should delete a user without bookings', async () => {
 			mockPrismaService.user.findUnique.mockResolvedValue(CUSTOMER);
 			mockPrismaService.booking.count.mockResolvedValue(0);
 

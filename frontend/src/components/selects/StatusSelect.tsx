@@ -3,7 +3,7 @@ import '../../styles/components/_status-select.scss';
 
 import {
 	getAccommodationStatusLabels,
-	getAdminBookingStatusLabels,
+	getBookingStatusLabels,
 	getPaymentStatusLabels,
 } from '../../utils/statusLabels';
 
@@ -23,7 +23,7 @@ const StatusSelect = ({ value, onChange, type, closedOptions }: StatusSelectProp
 	const { t } = useTranslation();
 	let options: Record<string, { text: string; className: string }> = {};
 
-	if (type === 'booking') options = getAdminBookingStatusLabels(t);
+	if (type === 'booking') options = getBookingStatusLabels(t);
 	if (type === 'accommodation') options = getAccommodationStatusLabels(t);
 	if (type === 'payment') options = getPaymentStatusLabels(t);
 

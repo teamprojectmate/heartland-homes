@@ -52,7 +52,8 @@ export type Booking = {
 	checkInDate: string;
 	checkOutDate: string;
 	status: BookingStatus;
-	totalPrice?: number;
+	/** Nights × price on the day of booking, saved by the API */
+	totalPrice?: number | null;
 	/** A booking on which the demo manager tries the statuses */
 	isPractice?: boolean;
 	accommodation?: Accommodation;

@@ -26,6 +26,7 @@ export class PaymentsController {
 	@ApiResponse({ status: 201, description: 'Payment created successfully' })
 	@ApiResponse({ status: 400, description: 'Bad request — invalid input' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
+	@ApiResponse({ status: 409, description: 'Conflict — completed booking or rejected listing' })
 	@Post()
 	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()

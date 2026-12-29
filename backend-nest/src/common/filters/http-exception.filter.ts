@@ -7,6 +7,7 @@ import {
 	Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { databaseRefusal } from './database-refusal';
 
 function extractMessage(response: string | object): string | string[] {
 	if (typeof response === 'string') {
@@ -31,9 +32,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 		let status = HttpStatus.INTERNAL_SERVER_ERROR;
 		let message: string | string[] = 'Internal server error';
 
+		const refusal = databaseRefusal(exception);
+
 		if (exception instanceof HttpException) {
 			status = exception.getStatus();
 			message = extractMessage(exception.getResponse());
+		} else if (refusal) {
+			({ status, message } = refusal);
+			// The checks of the API let this through, so the log needs the rule that stopped it
+			this.logger.warn(`Refused by the database: ${String(exception)}`);
 		} else {
 			this.logger.error(
 				'Unhandled exception',

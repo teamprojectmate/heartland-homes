@@ -5,13 +5,23 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import type { Prisma, Role } from '@prisma/client';
+import type { Accommodation, BookingStatus, Prisma, Role } from '@prisma/client';
+import { kyivDay } from '../common/calendar';
 import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+	BOOKING_MESSAGES,
+	refuseDelete,
+	refuseNewDates,
+	refuseStatus,
+	refuseStay,
+} from './booking-rules';
 import type { CreateBookingDto } from './dto/create-booking.dto';
 import type { SearchBookingDto } from './dto/search-booking.dto';
 import type { UpdateBookingDto } from './dto/update-booking.dto';
+import { lockBooking } from './lock-booking';
 
 const BOOKING_INCLUDE = {
 	accommodation: true,
@@ -101,22 +111,10 @@ export class BookingsService {
 	}
 
 	async create(dto: CreateBookingDto, userId: number) {
-		this.validateDates(dto.checkInDate, dto.checkOutDate);
-
-		const accommodation = await this.prisma.accommodation.findUnique({
-			where: { id: dto.accommodationId },
-		});
-
-		if (!accommodation) {
-			throw new NotFoundException('Accommodation not found');
-		}
-
-		if (accommodation.status !== 'PERMITTED') {
-			throw new BadRequestException('Accommodation is not available for booking');
-		}
+		this.checkStay(dto.checkInDate, dto.checkOutDate);
 
 		return this.prisma.$transaction(async (tx) => {
-			await this.lockAccommodation(tx, dto.accommodationId);
+			const dailyRate = await this.lockAccommodation(tx, dto.accommodationId);
 			await this.checkOverlap(tx, dto.accommodationId, dto.checkInDate, dto.checkOutDate);
 
 			return tx.booking.create({
@@ -125,6 +123,7 @@ export class BookingsService {
 					userId,
 					checkInDate: dto.checkInDate,
 					checkOutDate: dto.checkOutDate,
+					totalPrice: stayTotal(dto.checkInDate, dto.checkOutDate, dailyRate),
 				},
 				include: BOOKING_INCLUDE,
 			});
@@ -145,75 +144,103 @@ export class BookingsService {
 			throw new BadRequestException('Accommodation of a booking cannot be changed');
 		}
 
-		const statusChanged = dto.status !== undefined && dto.status !== booking.status;
+		const newStatus = dto.status === booking.status ? undefined : dto.status;
+		const statusChanged = newStatus !== undefined;
 
 		// A customer may only cancel their booking; every other status change is the manager's
-		if (statusChanged && !isManager && dto.status !== 'CANCELED') {
+		if (statusChanged && !isManager && newStatus !== 'CANCELED') {
 			throw new ForbiddenException('Only a manager can change booking status');
 		}
 
-		if (statusChanged && !isManager && booking.payment?.status === 'PAID') {
-			throw new BadRequestException('A paid booking cannot be canceled online');
-		}
-
-		// Resolve final dates: use new values or fall back to existing
 		const checkIn = dto.checkInDate ?? booking.checkInDate;
 		const checkOut = dto.checkOutDate ?? booking.checkOutDate;
 		const datesChanged =
 			checkIn.getTime() !== booking.checkInDate.getTime() ||
 			checkOut.getTime() !== booking.checkOutDate.getTime();
-		const reactivated = statusChanged && booking.status === 'CANCELED';
 
-		const data: Prisma.BookingUncheckedUpdateInput = {};
-		if (dto.status !== undefined) {
-			data.status = dto.status;
+		if (datesChanged && statusChanged) {
+			throw new BadRequestException(BOOKING_MESSAGES.datesAndStatus);
 		}
 
-		if (!datesChanged && !reactivated) {
-			const updated = await this.prisma.booking.update({
-				where: { id },
-				data,
-				include: BOOKING_INCLUDE,
-			});
-			return this.maskEmail(updated, userId, userRole);
-		}
-
+		let updated = booking;
 		if (datesChanged) {
-			if (booking.payment?.status === 'PAID') {
-				throw new BadRequestException('Cannot modify a paid booking');
-			}
-			this.validateDates(checkIn, checkOut);
+			updated = await this.moveDates(booking, dto, isManager);
+		} else if (statusChanged) {
+			updated = await this.changeStatus(id, newStatus, isManager);
 		}
-
-		const updated = await this.prisma.$transaction(async (tx) => {
-			await this.lockAccommodation(tx, booking.accommodationId);
-			await this.checkOverlap(tx, booking.accommodationId, checkIn, checkOut, id);
-
-			return tx.booking.update({
-				where: { id },
-				data: { ...data, checkInDate: checkIn, checkOutDate: checkOut },
-				include: BOOKING_INCLUDE,
-			});
-		});
 		return this.maskEmail(updated, userId, userRole);
 	}
 
 	async remove(id: number, userId: number, userRole: Role) {
 		const booking = await this.findOne(id);
+		const isManager = userRole === 'MANAGER';
 
-		if (booking.userId !== userId && userRole !== 'MANAGER') {
+		if (booking.userId !== userId && !isManager) {
 			throw new ForbiddenException('You can only cancel your own bookings');
 		}
 
 		await this.demo.checkBookingDelete(userId, userRole);
 
-		// Deleting cascades to the payment — never wipe the record of money already paid
-		if (booking.payment?.status === 'PAID') {
-			throw new ConflictException('A paid booking cannot be deleted');
-		}
-
-		await this.prisma.booking.delete({ where: { id } });
+		await this.prisma.$transaction(async (tx) => {
+			const refusal = refuseDelete(await this.readLocked(tx, id), isManager);
+			if (refusal) {
+				throw new ConflictException(refusal);
+			}
+			await tx.booking.delete({ where: { id } });
+		});
 		return { message: 'Booking deleted' };
+	}
+
+	private moveDates(
+		{ id, accommodationId }: BookingWithUser,
+		dto: UpdateBookingDto,
+		isManager: boolean,
+	): Promise<BookingWithUser> {
+		return this.prisma.$transaction(async (tx) => {
+			const dailyRate = await this.lockAccommodation(tx, accommodationId);
+			const booking = await this.readLocked(tx, id);
+			const refusal = refuseNewDates(booking, isManager, kyivDay(new Date()));
+			if (refusal) {
+				throw new ConflictException(refusal);
+			}
+
+			// The day that did not come is the one saved now, not the one read before the lock
+			const checkInDate = dto.checkInDate ?? booking.checkInDate;
+			const checkOutDate = dto.checkOutDate ?? booking.checkOutDate;
+			this.checkStay(checkInDate, checkOutDate);
+			await this.checkOverlap(tx, accommodationId, checkInDate, checkOutDate, id);
+
+			const totalPrice = stayTotal(checkInDate, checkOutDate, dailyRate);
+			return tx.booking.update({
+				where: { id },
+				data: { checkInDate, checkOutDate, totalPrice },
+				include: BOOKING_INCLUDE,
+			});
+		});
+	}
+
+	private changeStatus(
+		id: number,
+		status: BookingStatus,
+		isManager: boolean,
+	): Promise<BookingWithUser> {
+		return this.prisma.$transaction(async (tx) => {
+			const booking = await this.readLocked(tx, id);
+			// The same change came twice at once: the second one has nothing to do
+			if (booking.status === status) {
+				return booking;
+			}
+			const refusal = refuseStatus(booking, status, isManager, kyivDay(new Date()));
+			if (refusal) {
+				throw new ConflictException(refusal);
+			}
+			return tx.booking.update({ where: { id }, data: { status }, include: BOOKING_INCLUDE });
+		});
+	}
+
+	private async readLocked(tx: Prisma.TransactionClient, id: number): Promise<BookingWithUser> {
+		await lockBooking(tx, id);
+		return tx.booking.findUniqueOrThrow({ where: { id }, include: BOOKING_INCLUDE });
 	}
 
 	private async maskEmail(booking: BookingWithUser, viewerId: number, viewerRole: Role) {
@@ -224,12 +251,22 @@ export class BookingsService {
 	/**
 	 * Row lock on the accommodation serialises concurrent bookings for the same place,
 	 * so two requests cannot both pass the overlap check and insert overlapping dates.
+	 * The status and the price are read under the same lock: nobody books a listing that has just
+	 * been rejected, and the saved total is the price at that moment. Returns the price.
 	 */
 	private async lockAccommodation(
 		tx: Prisma.TransactionClient,
 		accommodationId: number,
-	): Promise<void> {
-		await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${accommodationId} FOR UPDATE`;
+	): Promise<Prisma.Decimal> {
+		const [accommodation] = await tx.$queryRaw<Pick<Accommodation, 'status' | 'dailyRate'>[]>`
+			SELECT status, "dailyRate" FROM accommodations WHERE id = ${accommodationId} FOR UPDATE`;
+		if (!accommodation) {
+			throw new NotFoundException('Accommodation not found');
+		}
+		if (accommodation.status !== 'PERMITTED') {
+			throw new BadRequestException('Accommodation is not available for booking');
+		}
+		return accommodation.dailyRate;
 	}
 
 	private async checkOverlap(
@@ -257,16 +294,10 @@ export class BookingsService {
 		}
 	}
 
-	private validateDates(checkIn: Date, checkOut: Date): void {
-		if (checkOut <= checkIn) {
-			throw new BadRequestException('Check-out date must be after check-in date');
-		}
-
-		const now = new Date();
-		now.setHours(0, 0, 0, 0);
-
-		if (checkIn < now) {
-			throw new BadRequestException('Check-in date cannot be in the past');
+	private checkStay(checkIn: Date, checkOut: Date): void {
+		const refusal = refuseStay(checkIn, checkOut, kyivDay(new Date()));
+		if (refusal) {
+			throw new BadRequestException(refusal);
 		}
 	}
 }

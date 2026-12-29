@@ -206,6 +206,64 @@ it('the table of bookings paints a paid stay with the tone of its status', async
 	expect(badge).toHaveClass('badge-status', 'badge-status-paid');
 });
 
+it.each([
+	['the table', false, <AdminBookings key="page" />],
+	['the cards', true, <AdminBookings key="page" />],
+	['the page of one booking', false, <AdminBookingDetails key="page" />],
+])('%s: a status that the API refuses cannot be chosen', async (_, mobile, element) => {
+	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
+	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+		data: url === '/bookings/1' ? BOOKINGS[0] : page([BOOKINGS[0]]),
+	}));
+	open('manager', element);
+
+	const select = await screen.findByRole<HTMLSelectElement>('combobox');
+	const closed = [...select.options].filter(({ disabled }) => disabled);
+	expect(closed.map(({ value }) => value)).toEqual(['COMPLETED']);
+});
+
+it.each([
+	['the table', false, <AdminBookings key="page" />],
+	['the cards', true, <AdminBookings key="page" />],
+	['the page of one booking', false, <AdminBookingDetails key="page" />],
+])(
+	'%s: a manager can delete a canceled booking only without a payment',
+	async (_, mobile, element) => {
+		vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
+		const canSee = async (payment?: { status: string }) => {
+			const canceled = { ...BOOKINGS[0], status: 'CANCELED', payment };
+			vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+				data: url === '/bookings/1' ? canceled : page([canceled]),
+			}));
+			const { container, unmount } = open('manager', element);
+			await screen.findByRole('combobox');
+			const isShown = controlsIn(container).remove;
+			unmount();
+			return isShown;
+		};
+
+		expect(await canSee()).toBe(true);
+		expect(await canSee({ status: 'CANCELED' })).toBe(false);
+		expect(await canSee({ status: 'PAID' })).toBe(false);
+	},
+);
+
+it.each([
+	['own bookings', <MyBookings key="page" />],
+	['one own booking', <BookingDetails key="page" />],
+])('%s: a refused cancel shows the reason', async (_, element) => {
+	const reason = 'A booking can be changed or canceled only until the day before check-in';
+	vi.spyOn(window, 'confirm').mockReturnValue(true);
+	vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message: reason } } });
+	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+		data: url === '/bookings/1' ? BOOKINGS[0] : page([BOOKINGS[0]]),
+	}));
+	open('customer', element);
+
+	fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+	expect(await screen.findByText(reason)).toBeVisible();
+});
+
 it('a practice listing can be approved or rejected, not sent back to wait', async () => {
 	const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { status: 'PERMITTED' } });
 	open('demoManager', <AdminAccommodations />);

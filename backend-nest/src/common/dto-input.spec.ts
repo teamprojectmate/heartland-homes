@@ -4,6 +4,8 @@ import { validate } from 'class-validator';
 import { CreateAccommodationDto } from '../accommodations/dto/create-accommodation.dto';
 import { LoginDto } from '../auth/dto/login.dto';
 import { RegisterDto } from '../auth/dto/register.dto';
+import { CreateBookingDto } from '../bookings/dto/create-booking.dto';
+import { UpdateBookingDto } from '../bookings/dto/update-booking.dto';
 import { SearchPaymentDto } from '../payments/dto/search-payment.dto';
 
 /** Bad input must end as a 400 validation error, never as a TypeError (500) thrown in a @Transform. */
@@ -50,6 +52,37 @@ describe('DTO input handling', () => {
 		await expect(
 			errorFields(CreateAccommodationDto, { ...validAccommodation, dailyRate: 0 }),
 		).resolves.toContain('dailyRate');
+	});
+
+	it.each([
+		[199.99, []],
+		[100_000, []],
+		[199.999, ['dailyRate']],
+		[100_000.01, ['dailyRate']],
+		[1e300, ['dailyRate']],
+		[1e-7, ['dailyRate']],
+		[-1, ['dailyRate']],
+		[Number.NaN, ['dailyRate']],
+		['200', ['dailyRate']],
+		[null, ['dailyRate']],
+	])('checks the daily rate %p', async (dailyRate, fields) => {
+		await expect(
+			errorFields(CreateAccommodationDto, { ...validAccommodation, dailyRate }),
+		).resolves.toEqual(fields);
+	});
+
+	it.each([
+		['2027-03-27', []],
+		['2027-02-30', ['checkInDate', 'checkInDate']],
+		['2027-03-27T15:00:00Z', ['checkInDate', 'checkInDate']],
+		[1806019200000, ['checkInDate', 'checkInDate']],
+	])('checks the day %s in both booking forms', async (checkInDate, fields) => {
+		const stay = { accommodationId: 1, checkInDate, checkOutDate: '2027-04-10' };
+		const errors = [
+			...(await errorFields(CreateBookingDto, stay)),
+			...(await errorFields(UpdateBookingDto, stay)),
+		];
+		expect(errors).toEqual(fields);
 	});
 
 	it('rejects coordinates outside the valid range', async () => {

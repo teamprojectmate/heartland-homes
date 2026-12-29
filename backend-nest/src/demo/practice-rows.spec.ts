@@ -1,4 +1,4 @@
-import { findFreeStay, kyivDay } from './practice-rows';
+import { findFreeStay } from './practice-rows';
 
 const day = (date: string) => new Date(date);
 const stay = (accommodationId: number, from: string, to: string) => ({
@@ -7,17 +7,6 @@ const stay = (accommodationId: number, from: string, to: string) => ({
 	checkOutDate: day(to),
 });
 const TODAY = day('2027-01-10');
-
-describe('kyivDay', () => {
-	it.each([
-		['winter, a minute before midnight in Kyiv', '2027-01-10T21:59:00Z', '2027-01-10'],
-		['winter, midnight in Kyiv', '2027-01-10T22:00:00Z', '2027-01-11'],
-		['summer, a minute before midnight in Kyiv', '2027-07-10T20:59:00Z', '2027-07-10'],
-		['summer, midnight in Kyiv', '2027-07-10T21:00:00Z', '2027-07-11'],
-	])('%s', (_name, now, expected) => {
-		expect(kyivDay(day(now))).toEqual(day(expected));
-	});
-});
 
 describe('findFreeStay', () => {
 	it('takes the first day when nothing is booked', () => {

@@ -1,6 +1,6 @@
 import type { Booking, BookingStatus, Prisma } from '@prisma/client';
+import { addDays } from '../common/calendar';
 
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const PRACTICE_NIGHTS = 3;
 const SEARCH_DAYS = 60;
 
@@ -29,12 +29,6 @@ export const PRACTICE_BOOKINGS: readonly { status: BookingStatus; firstDay: numb
 	{ status: 'CANCELED', firstDay: 21 },
 	{ status: 'COMPLETED', firstDay: -14 },
 ];
-
-const addDays = (date: Date, days: number): Date => new Date(date.getTime() + days * MS_PER_DAY);
-
-/** The calendar day in Kyiv, kept like all dates of bookings: midnight UTC. */
-export const kyivDay = (now: Date): Date =>
-	new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(now));
 
 /** Goes to the next listing when somebody has booked this one for the whole period. */
 export function findFreeStay(

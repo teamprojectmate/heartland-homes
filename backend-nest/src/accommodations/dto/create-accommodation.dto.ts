@@ -7,12 +7,12 @@ import {
 	IsNotEmpty,
 	IsNumber,
 	IsOptional,
-	IsPositive,
 	IsString,
 	Matches,
 	Max,
 	Min,
 } from 'class-validator';
+import { IsPrice } from '../../common/is-price.decorator';
 import { trimString } from '../../common/transforms';
 
 const MAX_LATITUDE = 90;
@@ -73,8 +73,7 @@ export class CreateAccommodationDto {
 	@Min(1)
 	bedrooms?: number;
 
-	@IsNumber()
-	@IsPositive()
+	@IsPrice()
 	dailyRate!: number;
 
 	@IsArray()

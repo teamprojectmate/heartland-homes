@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { calcNights, formatDate } from './dateCalc';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { calcNights, formatDate, formatDay } from './dateCalc';
 
 describe('calcNights', () => {
 	it('calculates 1 night correctly', () => {
@@ -56,4 +56,30 @@ describe('formatDate', () => {
 	it('returns dash for invalid date string', () => {
 		expect(formatDate('not-a-date')).toBe('—');
 	});
+});
+
+describe.each([
+	['America/New_York', 240],
+	['Europe/Kyiv', -120],
+	['Asia/Tokyo', -540],
+])('days in %s', (timeZone, offset) => {
+	afterEach(() => vi.unstubAllEnvs());
+
+	it.each(['2027-03-28T00:00:00.000Z', '2027-03-28'])('%s is the same day', (day) => {
+		vi.stubEnv('TZ', timeZone);
+		expect(new Date(day).getTimezoneOffset()).toBe(offset);
+		expect(formatDay(day)).toBe('28 Mar 2027');
+	});
+});
+
+it('a moment is shown as the day of the visitor', () => {
+	vi.stubEnv('TZ', 'America/New_York');
+	expect(formatDate('2027-03-28T00:00:00.000Z')).toBe('27 Mar 2027');
+	vi.stubEnv('TZ', 'Asia/Tokyo');
+	expect(formatDate('2027-03-27T20:00:00.000Z')).toBe('28 Mar 2027');
+	vi.unstubAllEnvs();
+});
+
+it.each([null, undefined, '', 'not-a-day'])('formatDay shows a dash for %s', (day) => {
+	expect(formatDay(day)).toBe('—');
 });
