@@ -15,7 +15,6 @@
 		"noPayments": "No payments yet",
 		"noPaymentsDesc": "Your payment history will appear here after you complete a booking.",
 		"loadError": "Could not load this booking. It may not exist or belong to another account.",
-		"retry": "Retry",
 		"paymentId": "Payment #{{id}}",
 		"type": "Type",
 		"typePayment": "Payment",
@@ -24,6 +23,7 @@
 		"paidDescription": "This booking has already been paid. No further action required.",
 		"backToPayments": "Back to my payments",
 		"cancelledDescription": "Payment was not completed. You can try again.",
-		"bookingCanceled": "This booking is canceled and cannot be paid."
+		"bookingCanceled": "This booking is canceled and cannot be paid.",
+		"cannotPay": "This booking can no longer be paid."
 	}
 }

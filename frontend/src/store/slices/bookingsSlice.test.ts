@@ -153,15 +153,14 @@ describe('bookingsSlice', () => {
 	});
 
 	describe('cancelBooking', () => {
-		it('fulfilled should update status to CANCELED (not remove)', () => {
+		it('fulfilled keeps the booking and takes the whole answer', () => {
 			const store = createTestStore();
 			loadBookings(store);
 
-			store.dispatch({ type: 'bookings/cancelBooking/fulfilled', payload: 1 });
-			const state = store.getState().bookings;
+			const answer = { ...mockBooking, status: 'CANCELED', payment: { status: 'REFUNDED' } };
+			store.dispatch({ type: 'bookings/cancelBooking/fulfilled', payload: answer });
 
-			expect(state.bookings).toHaveLength(1);
-			expect(state.bookings[0].status).toBe('CANCELED');
+			expect(store.getState().bookings.bookings).toEqual([answer]);
 		});
 	});
 

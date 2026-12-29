@@ -99,13 +99,15 @@
 		"completed": "Completed",
 		"paid": "Paid",
 		"awaitingPayment": "Awaiting payment",
-		"failed": "Failed",
 		"requiresVerification": "Requires verification",
 		"permitted": "Permitted",
 		"rejected": "Rejected",
 		"refunded": "Refunded",
 		"paymentFailed": "Payment failed",
-		"unknown": "Unknown"
+		"unknown": "Unknown",
+		"unpaid": "Unpaid",
+		"waitingForRefund": "Waiting for refund",
+		"refundFailed": "Refund failed"
 	},
 	"filters": {
 		"priceFrom": "Price from",

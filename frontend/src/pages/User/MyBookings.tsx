@@ -10,6 +10,9 @@ import { CardSkeleton } from '../../components/skeletons';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { cancelBooking, fetchMyBookings, setPage } from '../../store/slices/bookingsSlice';
+import type { Booking } from '../../types';
+import { bookingActions } from '../../utils/bookingRules';
+import { confirmCancel } from '../../utils/cancelQuestion';
 
 import '../../styles/components/booking/_bookings.scss';
 import '../../styles/components/_cards.scss';
@@ -49,10 +52,17 @@ const MyBookings = () => {
 		dispatch(setPage(newPage));
 	};
 
-	const handleCancelBooking = async (bookingId: number) => {
-		const result = await dispatch(cancelBooking(bookingId));
+	const handleCancelBooking = async (booking: Booking) => {
+		if (!confirmCancel(booking, t)) return;
+		clearNotification();
+		const result = await dispatch(cancelBooking(booking.id));
 		if (cancelBooking.fulfilled.match(result)) {
-			setNotification({ message: t('booking.cancelSuccess'), type: 'success' });
+			const { canRepeatRefund } = bookingActions(result.payload, new Date());
+			setNotification(
+				canRepeatRefund
+					? { message: t('booking.refundWaiting'), type: 'info' }
+					: { message: t('booking.cancelSuccess'), type: 'success' },
+			);
 		} else {
 			setNotification({ message: result.payload ?? t('booking.cancelError'), type: 'danger' });
 		}
@@ -95,6 +105,7 @@ const MyBookings = () => {
 					message={notification.message}
 					type={notification.type}
 					onClose={clearNotification}
+					scrollIntoView
 				/>
 			)}
 

@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import type { PaymentState } from './bookingRules';
 
 // Booking status config (className only, text via i18n)
 const bookingStatusKeys = {
@@ -19,11 +20,14 @@ const accommodationStatusKeys = {
 };
 
 // Payment status config
-const paymentStatusKeys = {
+const paymentStatusKeys: Record<PaymentState, { i18nKey: string; className: string }> = {
+	UNPAID: { i18nKey: 'status.unpaid', className: 'badge-status-unknown' },
 	PENDING: { i18nKey: 'status.awaitingPayment', className: 'badge-status-pending' },
 	PAID: { i18nKey: 'status.paid', className: 'badge-status-paid' },
 	FAILED: { i18nKey: 'status.paymentFailed', className: 'badge-status-failed' },
-	CANCELED: { i18nKey: 'status.paymentFailed', className: 'badge-status-canceled' },
+	CANCELED: { i18nKey: 'status.cancelled', className: 'badge-status-canceled' },
+	WAITING_FOR_REFUND: { i18nKey: 'status.waitingForRefund', className: 'badge-status-pending' },
+	REFUND_FAILED: { i18nKey: 'status.refundFailed', className: 'badge-status-failed' },
 	REFUNDED: { i18nKey: 'status.refunded', className: 'badge-status-refunded' },
 };
 
@@ -51,14 +55,6 @@ export const getBookingStatusLabels = (t: TFunction) =>
 export const getAccommodationStatusLabels = (t: TFunction) =>
 	Object.fromEntries(
 		Object.entries(accommodationStatusKeys).map(([key, val]) => [
-			key,
-			{ text: t(val.i18nKey), className: val.className },
-		]),
-	);
-
-export const getPaymentStatusLabels = (t: TFunction) =>
-	Object.fromEntries(
-		Object.entries(paymentStatusKeys).map(([key, val]) => [
 			key,
 			{ text: t(val.i18nKey), className: val.className },
 		]),

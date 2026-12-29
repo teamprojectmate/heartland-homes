@@ -59,13 +59,17 @@ describe('an action answered after the visitor has moved on', () => {
 		vi.restoreAllMocks();
 	});
 
+	const days = {
+		createdAt: new Date().toISOString(),
+		checkInDate: '2099-05-01',
+		checkOutDate: '2099-05-04',
+	};
 	const openBooking = async (status: string) => {
 		vi.spyOn(api, 'get').mockImplementation(async (url) => ({
 			data: {
 				id: Number(url.split('/').pop()),
 				status,
-				checkInDate: '2027-05-01',
-				checkOutDate: '2027-05-04',
+				...days,
 				accommodation: { name: `Hotel ${url.split('/').pop()}`, city: 'Kyiv', dailyRate: 1 },
 			},
 		}));
@@ -113,7 +117,12 @@ describe('an action answered after the visitor has moved on', () => {
 		vi.spyOn(api, 'post').mockRejectedValue(new Error('no answer'));
 		await openBooking('PENDING');
 		vi.mocked(api.get).mockResolvedValue({
-			data: { id: 1, status: 'PENDING', payment: { status: 'PENDING', sessionUrl: CHECKOUT } },
+			data: {
+				id: 1,
+				status: 'PENDING',
+				...days,
+				payment: { status: 'PENDING', sessionUrl: CHECKOUT },
+			},
 		});
 		await userEvent.click(screen.getByRole('button', { name: /Pay/ }));
 		await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
@@ -152,10 +161,10 @@ describe('an action answered after the visitor has moved on', () => {
 		await openBooking('PENDING');
 		await goTo('first booking', /Hotel 1/);
 		await userEvent.click(screen.getByRole('button', { name: /Cancel/ }));
-		await screen.findByRole('button', { name: 'Try again' });
+		await screen.findByRole('alert');
 		await goTo('another booking', /Hotel 2/);
 
-		expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 
 	it('does not leave another booking for the list', async () => {

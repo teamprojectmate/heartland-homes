@@ -99,13 +99,15 @@
 		"completed": "Завершено",
 		"paid": "Оплачено",
 		"awaitingPayment": "Очікує оплату",
-		"failed": "Помилка",
 		"requiresVerification": "Очікує перевірки",
 		"permitted": "Дозволено",
 		"rejected": "Відхилено",
 		"refunded": "Повернено",
 		"paymentFailed": "Помилка оплати",
-		"unknown": "Невідомо"
+		"unknown": "Невідомо",
+		"unpaid": "Не оплачено",
+		"waitingForRefund": "Очікує повернення",
+		"refundFailed": "Повернення не вдалося"
 	},
 	"filters": {
 		"priceFrom": "Ціна від",

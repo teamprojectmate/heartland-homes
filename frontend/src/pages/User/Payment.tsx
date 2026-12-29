@@ -9,13 +9,14 @@ import { useLoadById, useOpenId } from '../../hooks/useLoadById';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearPaymentsError, createPayment } from '../../store/slices/paymentsSlice';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
+import { bookingActions, paymentState } from '../../utils/bookingRules';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import '../../styles/components/payment/_payment-checkout.scss';
 
 /** Leaves for the Stripe page; false when the address is not a safe one. */
-const openCheckout = (sessionUrl: string | undefined): boolean => {
+const openCheckout = (sessionUrl: string | null | undefined): boolean => {
 	if (!sessionUrl) return false;
 	try {
 		if (new URL(sessionUrl).protocol !== 'https:') return false;
@@ -80,8 +81,9 @@ const Payment = () => {
 			</div>
 		);
 
-	const isPaid = existingPayment?.status === 'PAID';
-	const isCanceled = booking.status === 'CANCELED';
+	const state = paymentState(existingPayment, booking.status);
+	const isPaid = state === 'PAID';
+	const { canPay } = bookingActions(booking, new Date());
 
 	return (
 		<div className="payment-page">
@@ -93,7 +95,7 @@ const Payment = () => {
 
 				{existingPayment && (
 					<div className="payment-status-row">
-						<StatusBadge status={existingPayment.status} context="payment" />
+						<StatusBadge status={state} context="payment" />
 					</div>
 				)}
 
@@ -125,8 +127,12 @@ const Payment = () => {
 						{t('payment.backToPayments')}
 					</Link>
 				)}
-				{isCanceled && !isPaid && <p className="text-center">{t('payment.bookingCanceled')}</p>}
-				{!isPaid && !isCanceled && (
+				{!isPaid && !canPay && (
+					<p className="text-center">
+						{booking.status === 'CANCELED' ? t('payment.bookingCanceled') : t('payment.cannotPay')}
+					</p>
+				)}
+				{canPay && (
 					<button
 						type="button"
 						className="payment-button"

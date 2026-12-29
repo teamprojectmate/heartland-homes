@@ -2,6 +2,7 @@ import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { Booking } from '../../types';
+import { bookingActions } from '../../utils/bookingRules';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
@@ -13,7 +14,7 @@ import '../../styles/components/booking/_booking-card.scss';
 
 type BookingCardProps = {
 	booking: Booking;
-	onCancel?: (id: number) => void;
+	onCancel?: (booking: Booking) => void;
 	onPay?: (id: number) => void;
 	onStatusChange?: (booking: Booking, status: string) => void;
 	onDelete?: (id: number) => void;
@@ -31,8 +32,7 @@ const BookingCard = ({
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 
-	const hasPayment = !!booking.payment;
-	const isPaid = booking.payment?.status === 'PAID';
+	const { canPay, canCancel } = bookingActions(booking, new Date());
 
 	return (
 		<div className="booking-card">
@@ -86,7 +86,7 @@ const BookingCard = ({
 							<Link to={`/my-bookings/${booking.id}`} className="btn btn-primary">
 								{t('common.details')}
 							</Link>
-							{booking.status === 'PENDING' && !hasPayment && (
+							{canPay && (
 								<button
 									type="button"
 									className="btn btn-warning"
@@ -95,12 +95,8 @@ const BookingCard = ({
 									{t('booking.pay')}
 								</button>
 							)}
-							{onCancel && !isPaid && booking.status !== 'CANCELED' && (
-								<button
-									type="button"
-									className="btn btn-danger"
-									onClick={() => onCancel(booking.id)}
-								>
+							{onCancel && canCancel && (
+								<button type="button" className="btn btn-danger" onClick={() => onCancel(booking)}>
 									{t('booking.cancelBooking')}
 								</button>
 							)}

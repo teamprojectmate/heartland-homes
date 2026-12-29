@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Booking } from '../types';
+import { paymentState } from '../utils/bookingRules';
 import StatusBadge from './status/StatusBadge';
 
 const BookingStatusBlock = ({ booking }: { booking: Booking }) => {
@@ -14,11 +15,7 @@ const BookingStatusBlock = ({ booking }: { booking: Booking }) => {
 
 			<p>
 				<strong>{t('booking.payment')}:</strong>{' '}
-				{booking.payment?.status ? (
-					<StatusBadge status={booking.payment.status} context="payment" />
-				) : (
-					<span className="badge badge-status badge-status-unknown">—</span>
-				)}
+				<StatusBadge status={paymentState(booking.payment, booking.status)} context="payment" />
 			</p>
 		</div>
 	);

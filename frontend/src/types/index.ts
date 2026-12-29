@@ -53,12 +53,13 @@ export type Booking = {
 	checkOutDate: string;
 	status: BookingStatus;
 	/** Nights × price on the day of booking, saved by the API */
-	totalPrice?: number | null;
+	totalPrice: number;
+	createdAt: string;
 	/** A booking on which the demo manager tries the statuses */
 	isPractice?: boolean;
 	accommodation?: Accommodation;
 	user?: User;
-	payment?: Payment;
+	payment?: Payment | null;
 };
 
 export type CreateBookingPayload = {
@@ -73,7 +74,11 @@ export type Payment = {
 	amount: number;
 	currency: string;
 	status: PaymentStatus;
-	sessionUrl?: string;
+	sessionUrl?: string | null;
+	/** When the Stripe page closes */
+	expiresAt?: string | null;
+	/** The bank did not accept the refund: it cannot be repeated */
+	refundFailedAt?: string | null;
 	createdAt?: string;
 	/** Embedded by the API (booking + its accommodation) */
 	booking?: Booking;
