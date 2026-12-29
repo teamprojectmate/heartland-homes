@@ -1,7 +1,6 @@
-import { TrashIcon } from '@heroicons/react/24/solid';
+import { Info, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaInfoCircle } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { getAllUsers } from '../../api/user/userService';
 import ErrorState from '../../components/ErrorState';
@@ -21,11 +20,11 @@ import {
 import { fetchAllPayments } from '../../store/slices/paymentsSlice';
 import type { Booking, Payment, User } from '../../types';
 import { formatDateCompact } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized } from '../../utils/translations';
 import AdminBookingCard from './AdminBookingCard';
 import AdminTable from './AdminTable';
 
-import '../../styles/components/badges/_badges.scss';
 import '../../styles/components/admin/_admin-bookings.scss';
 import '../../styles/components/admin/_admin-tables.scss';
 
@@ -148,7 +147,7 @@ const AdminBookings = () => {
 			label: t('admin.price'),
 			render: (b: Record<string, unknown>) => {
 				const row = b as unknown as EnrichedBookingRow;
-				return row.totalPrice ? `${row.totalPrice} ${t('common.currency')}` : '—';
+				return formatMoney(row.totalPrice);
 			},
 		},
 		{
@@ -174,7 +173,7 @@ const AdminBookings = () => {
 				if (!row.payment) return '—';
 				const isPaid = row.payment.status === 'PAID';
 				return (
-					<span className={`badge ${isPaid ? 'badge-status-paid' : 'badge-status-pending'}`}>
+					<span className={`badge badge-status badge-status-${isPaid ? 'paid' : 'pending'}`}>
 						{isPaid ? t('status.paid') : t('status.awaitingPayment')}
 					</span>
 				);
@@ -213,7 +212,7 @@ const AdminBookings = () => {
 								className="btn-icon btn-secondary"
 								title={t('common.details')}
 							>
-								<FaInfoCircle />
+								<Info />
 							</Link>
 							{!isDemoManager && (
 								<button
@@ -222,7 +221,7 @@ const AdminBookings = () => {
 									onClick={() => handleDelete(b.id as number)}
 									title={t('admin.deleteBooking')}
 								>
-									<TrashIcon className="w-4 h-4" />
+									<Trash2 />
 								</button>
 							)}
 						</div>

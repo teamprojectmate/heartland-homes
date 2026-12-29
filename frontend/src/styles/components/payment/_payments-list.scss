@@ -1,6 +1,5 @@
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
-@use 'sass:color';
 @use '../buttons' as *;
 
 .payments-page {
@@ -21,7 +20,7 @@
       height: 3px;
       margin: 0.5rem auto 0;
       content: '';
-      background: $primary-color;
+      background: var(--color-primary);
       border-radius: $radius-lg;
     }
   }
@@ -52,7 +51,7 @@
   max-width: 400px;
   padding: 1.5rem;
   margin: 0 auto;
-  color: var(--payment-card-color);
+  color: var(--text-primary);
   border-radius: $radius-lg;
   box-shadow: var(--shadow-card);
   transition:
@@ -64,25 +63,28 @@
     transform: translateY(-4px);
   }
 
-  //  теми за статусами
   &.paid {
-    background: var(--payment-paid-bg);
+    background: var(--tone-success-bg);
   }
 
   &.pending {
-    background: var(--payment-pending-bg);
+    background: var(--tone-warning-bg);
   }
 
   &.canceled {
-    background: var(--payment-canceled-bg);
+    background: var(--tone-danger-bg);
   }
 
   &.failed {
-    background: var(--payment-failed-bg);
+    background: var(--tone-danger-bg);
+  }
+
+  &.refunded {
+    background: var(--tone-info-bg);
   }
 
   &.expired {
-    background: var(--payment-expired-bg);
+    background: var(--tone-neutral-bg);
   }
 
   &-header {
@@ -104,10 +106,14 @@
         justify-content: center;
         width: 28px;
         height: 28px;
-        font-size: 1rem;
-        color: $white-color;
-        background: $primary-color;
+        color: var(--text-on-primary);
+        background: var(--color-primary);
         border-radius: 50%;
+
+        svg {
+          width: 1rem;
+          height: 1rem;
+        }
       }
     }
 
@@ -115,8 +121,8 @@
       padding: 0.3rem 0.75rem;
       font-size: $font-size-sm;
       font-weight: 600;
-      color: var(--payment-card-color);
-      background: var(--payment-badge-bg);
+      color: var(--text-primary);
+      background: var(--bg-surface);
       border-radius: 50px;
     }
   }
@@ -144,7 +150,8 @@
         align-items: center;
 
         .icon {
-          font-size: 1.3rem;
+          width: 1.5rem;
+          height: 1.5rem;
         }
       }
 

@@ -1,6 +1,6 @@
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import ErrorState from '../../components/ErrorState';
 import StatusBadge from '../../components/status/StatusBadge';
@@ -8,6 +8,7 @@ import { useCancellableLoad } from '../../hooks/useCancellableLoad';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loadMyAccommodations, removeAccommodation } from '../../store/slices/accommodationsSlice';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import '../../styles/components/admin/_admin-tables.scss';
 
@@ -39,7 +40,7 @@ const MyAccommodations = () => {
 
 			<div className="text-end mb-3">
 				<Link to="/accommodations/new" className="btn-primary">
-					<FaPlus /> {t('accommodations.addNew')}
+					<Plus /> {t('accommodations.addNew')}
 				</Link>
 			</div>
 
@@ -59,9 +60,7 @@ const MyAccommodations = () => {
 							<tr key={acc.id}>
 								<td>{localized(acc.name, acc.nameUk, lang)}</td>
 								<td>{mapCity(acc.city, t)}</td>
-								<td>
-									{acc.dailyRate} {t('common.currency')}
-								</td>
+								<td>{formatMoney(acc.dailyRate)}</td>
 								<td>
 									<StatusBadge status={acc.status ?? ''} context="accommodation" />
 								</td>
@@ -71,15 +70,17 @@ const MyAccommodations = () => {
 											<Link
 												to={`/my-accommodations/edit/${acc.id}`}
 												className="btn-icon btn-secondary"
+												title={t('common.edit')}
 											>
-												<FaEdit />
+												<Pencil />
 											</Link>
 											<button
 												type="button"
 												className="btn-icon btn-danger"
 												onClick={() => handleDelete(acc.id)}
+												title={t('common.delete')}
 											>
-												<FaTrash />
+												<Trash2 />
 											</button>
 										</>
 									)}

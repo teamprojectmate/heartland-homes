@@ -105,21 +105,9 @@
     .booking-price {
       margin-bottom: $spacer;
 
-      .price-row {
-        display: flex;
-        gap: $spacer-sm;
-        align-items: baseline;
-      }
-
       .price {
         font-size: 2rem;
         font-weight: 700;
-        color: var(--color-primary);
-      }
-
-      .currency {
-        font-size: $font-size-xl;
-        font-weight: 600;
         color: var(--color-primary);
       }
 

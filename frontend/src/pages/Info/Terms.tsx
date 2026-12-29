@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react';
+import { Check, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import '../../styles/components/_info-pages.scss';
 
@@ -15,9 +15,11 @@ const Terms = () => {
 			<div className="info-block">
 				<p>{t('info.termsText')}</p>
 				<ul className="styled-list terms">
-					<li>{t('info.terms1')}</li>
-					<li>{t('info.terms2')}</li>
-					<li>{t('info.terms3')}</li>
+					{['info.terms1', 'info.terms2', 'info.terms3'].map((key) => (
+						<li key={key}>
+							<Check /> {t(key)}
+						</li>
+					))}
 				</ul>
 			</div>
 		</section>

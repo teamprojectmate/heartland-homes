@@ -1,24 +1,5 @@
 @use '../../abstract/variables' as *;
 
-//  Статуси для селектів у таблиці
-.admin-table {
-  .status-select.pending {
-    border-color: $warning-color;
-  }
-
-  .status-select.confirmed {
-    border-color: $success-color;
-  }
-
-  .status-select.canceled {
-    border-color: $danger-color;
-  }
-
-  .status-select.expired {
-    border-color: $gray-400;
-  }
-}
-
 .admin-booking-card {
   display: flex;
   gap: 1rem;
@@ -78,6 +59,7 @@
     }
 
     .price {
+      flex-wrap: wrap;
       font-weight: 700;
       color: var(--color-primary);
     }

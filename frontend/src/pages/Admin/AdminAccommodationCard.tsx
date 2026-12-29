@@ -1,9 +1,11 @@
+import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaEdit, FaTrash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import AccommodationImage from '../../components/AccommodationImage';
+import IconBadge from '../../components/IconBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import type { Accommodation } from '../../types';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminListingStatus from './AdminListingStatus';
 
@@ -17,7 +19,7 @@ const AdminAccommodationCard = ({ acc, onStatusChange, onDelete }: AdminAccommod
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const { canChangeListing } = useDemoRules();
-	const { label, icon, color } = mapType(acc.type as string, t);
+	const { label, icon } = mapType(acc.type as string, t);
 
 	return (
 		<div className="admin-accommodation-card">
@@ -33,30 +35,28 @@ const AdminAccommodationCard = ({ acc, onStatusChange, onDelete }: AdminAccommod
 					<AdminListingStatus listing={acc} onChange={onStatusChange} />
 				</div>
 
-				<div className="badge badge-type" style={{ backgroundColor: color }}>
-					{icon} {label}
-				</div>
+				<IconBadge icon={icon}>{label}</IconBadge>
 
 				<div className="card-body">
 					<p>
 						<strong>{t('admin.city')}:</strong> {mapCity(acc.city, t)}
 					</p>
 					<p className="price">
-						<strong>{t('admin.price')}:</strong> {acc.dailyRate} {t('common.currency')}
+						<strong>{t('admin.price')}:</strong> {formatMoney(acc.dailyRate)}
 					</p>
 				</div>
 
 				{canChangeListing(acc) && (
 					<div className="admin-card-actions">
 						<Link to={`/admin/accommodations/edit/${acc.id}`} className="btn-inline btn-secondary">
-							<FaEdit /> {t('common.edit')}
+							<Pencil /> {t('common.edit')}
 						</Link>
 						<button
 							type="button"
 							className="btn-inline btn-danger"
 							onClick={() => onDelete(acc.id)}
 						>
-							<FaTrash /> {t('common.delete')}
+							<Trash2 /> {t('common.delete')}
 						</button>
 					</div>
 				)}

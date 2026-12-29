@@ -1,12 +1,15 @@
+import { CreditCard } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ErrorState from '../../components/ErrorState';
+import IconBadge from '../../components/IconBadge';
 import Pagination from '../../components/Pagination';
 import { TableSkeleton } from '../../components/skeletons';
 import StatusBadge from '../../components/status/StatusBadge';
 import AdminTable from '../../pages/Admin/AdminTable';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchAllPayments } from '../../store/slices/paymentsSlice';
+import { formatMoney } from '../../utils/formatMoney';
 
 import '../../styles/components/admin/_admin-tables.scss';
 
@@ -35,12 +38,12 @@ const AdminPayments = () => {
 		{
 			key: 'amount',
 			label: t('admin.amount'),
-			render: (p: Record<string, unknown>) => `${p.amount} ${t('common.currency')}`,
+			render: (p: Record<string, unknown>) => formatMoney(p.amount as number),
 		},
 		{
 			key: 'paymentType',
 			label: t('admin.type'),
-			render: () => `💳 ${t('payment.typePayment')}`,
+			render: () => <IconBadge icon={CreditCard}>{t('payment.typePayment')}</IconBadge>,
 		},
 		{
 			key: 'status',

@@ -1,3 +1,4 @@
+import { ClipboardList } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -129,7 +130,7 @@ const MyBookings = () => {
 				/>
 			) : (
 				<EmptyState
-					icon="📋"
+					icon={ClipboardList}
 					title={t('booking.noBookings')}
 					description={t('booking.noBookingsDesc')}
 					actionLabel={t('accommodations.browseAll')}

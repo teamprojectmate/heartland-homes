@@ -24,6 +24,13 @@ describe('icons and the link preview', () => {
 		expect(iconPaths).toContain(rule?.destination);
 	});
 
+	it('paints the bar of a phone browser in the main colour', () => {
+		const theme = readFileSync('src/styles/abstract/_theme.scss', 'utf8');
+		const mainColour = theme.match(/--color-primary: (#\w+)/)?.[1];
+		const bar = page.querySelector('meta[name="theme-color"]')?.getAttribute('content');
+		expect(bar).toBe(mainColour);
+	});
+
 	// Messengers ignore a relative address.
 	it('gives messengers a title, a text and a picture with the full address', () => {
 		expect(meta('og:title')).not.toBe('');

@@ -1,7 +1,6 @@
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
 
-// Бургер
 .burger {
   z-index: $z-header + 1;
   display: inline-flex;
@@ -38,7 +37,7 @@
     }
   }
 
-  @include media(lg) {
+  @include full-nav {
     display: none;
   }
 }

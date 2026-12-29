@@ -18,9 +18,7 @@ const PaymentSuccess = () => {
 	return (
 		<div className="payment-page">
 			<div className="payment-card payment-checkout">
-				<h2 className="payment-title" style={{ color: '#16a34a' }}>
-					{t('payment.successTitle')}
-				</h2>
+				<h2 className="payment-title success">{t('payment.successTitle')}</h2>
 				<p className="payment-subtitle">{t('payment.successSubtitle')}</p>
 			</div>
 		</div>

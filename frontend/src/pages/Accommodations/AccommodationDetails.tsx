@@ -1,3 +1,4 @@
+import { BedDouble, Ruler } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { getAccommodationById } from '../../api/accommodations/accommodationService';
@@ -5,17 +6,18 @@ import AccommodationImage from '../../components/AccommodationImage';
 import BaseMap from '../../components/BaseMap';
 import { BookingForm } from '../../components/booking';
 import ErrorState from '../../components/ErrorState';
+import IconBadge from '../../components/IconBadge';
 import { FormSkeleton } from '../../components/skeletons';
 import { useLoadById } from '../../hooks/useLoadById';
 import { useSignInState } from '../../hooks/useSignInState';
 import { useAppSelector } from '../../store/hooks';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapAmenity, mapCity, mapType } from '../../utils/translations';
 import AccommodationGallery from './AccommodationGallery';
 
 import '../../styles/components/accommodation/_accommodation-details.scss';
 import '../../styles/components/accommodation/_accommodation-gallery.scss';
-import '../../styles/components/badges/_badges.scss';
 
 const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 	const { t, i18n } = useTranslation();
@@ -44,7 +46,7 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 			</div>
 		);
 
-	const { label: typeLabel, icon: typeIcon, color: typeColor } = mapType(accommodation.type, t);
+	const { label: typeLabel, icon: typeIcon } = mapType(accommodation.type, t);
 
 	return (
 		<div className="accommodation-details-page">
@@ -80,20 +82,16 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 						<h4 className="details-section-title">{t('accommodations.information')}</h4>
 
 						<div className="characteristics-inline">
-							<span className="badge badge-type" style={{ backgroundColor: typeColor }}>
-								{typeIcon} {typeLabel}
-							</span>
+							<IconBadge icon={typeIcon}>{typeLabel}</IconBadge>
 							{accommodation.bedrooms != null && accommodation.bedrooms > 0 && (
-								<span className="badge badge-size">
-									🛏 {accommodation.bedrooms}{' '}
+								<IconBadge icon={BedDouble}>
+									{accommodation.bedrooms}{' '}
 									{accommodation.bedrooms > 1
 										? t('accommodations.bedrooms_other')
 										: t('accommodations.bedrooms_one')}
-								</span>
+								</IconBadge>
 							)}
-							{accommodation.size && (
-								<span className="badge badge-size">📐 {accommodation.size}</span>
-							)}
+							{accommodation.size && <IconBadge icon={Ruler}>{accommodation.size}</IconBadge>}
 						</div>
 
 						<div className="mt-3">
@@ -101,15 +99,11 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 							<div className="badge-group mt-2">
 								{accommodation?.amenities?.length > 0 ? (
 									accommodation.amenities.map((amenity: string) => {
-										const { label, icon, slug, color } = mapAmenity(amenity, t);
+										const { label, icon } = mapAmenity(amenity, t);
 										return (
-											<span
-												key={amenity}
-												className={`badge badge-amenity ${slug}`}
-												style={{ backgroundColor: color, color: '#fff' }}
-											>
-												{icon} {label}
-											</span>
+											<IconBadge key={amenity} icon={icon}>
+												{label}
+											</IconBadge>
 										);
 									})
 								) : (
@@ -125,10 +119,7 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 						<h5 className="booking-title">{t('accommodations.book')}</h5>
 
 						<div className="booking-price">
-							<div className="price-row">
-								<span className="price">{accommodation?.dailyRate || '—'}</span>
-								<span className="currency">{t('common.currency')}</span>
-							</div>
+							<div className="price">{formatMoney(accommodation?.dailyRate)}</div>
 							<div className="per-night">{t('common.perNight')}</div>
 						</div>
 

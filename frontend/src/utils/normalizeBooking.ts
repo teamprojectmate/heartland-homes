@@ -1,8 +1,4 @@
-/**
- * Нормалізація бронювання:
- * - якщо бекенд віддає booking.status → мапимо у статус
- * - якщо бронювання ще PENDING, але є оплата (PAID) → CONFIRMED
- */
+/** A paid booking that is still PENDING counts as CONFIRMED; one without a status is UNKNOWN. */
 export const normalizeBooking = (booking: Record<string, unknown> | null) => {
 	if (!booking) return null;
 

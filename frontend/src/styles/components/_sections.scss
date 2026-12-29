@@ -1,7 +1,6 @@
 @use '../abstract/variables' as *;
 @use '../abstract/mixins' as *;
 
-// Базовий клас для всіх секцій
 .section {
   padding: 4rem 0;
 
@@ -28,7 +27,6 @@
   }
 }
 
-// Доступні помешкання
 .accommodations-section {
   @extend .section;
 
@@ -65,11 +63,10 @@
   }
 }
 
-// Пропозиції
 .offers-section {
   @extend .section;
 
-  padding-top: 2rem; // зменшили верхній відступ
+  padding-top: 2rem;
 
   .offers-grid {
     display: grid;

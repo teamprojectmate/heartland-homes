@@ -154,8 +154,7 @@
   width: 52px;
   height: 52px;
   margin-bottom: 16px;
-  color: #ef4444;
-  opacity: 0.85;
+  color: var(--danger-solid);
 }
 
 .error-state-message {
@@ -164,24 +163,23 @@
   font-size: 1rem;
   line-height: 1.5;
   color: var(--text-secondary);
-  text-shadow: 0 1px 4px rgb(255 255 255 / 30%);
 }
 
 .error-state-retry {
   padding: 10px 24px;
   font-size: 0.95rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-on-danger);
   cursor: pointer;
-  background: #ef4444;
+  background: var(--danger-solid);
   border: none;
   border-radius: 10px;
-  box-shadow: 0 2px 8px rgb(239 68 68 / 25%);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s;
 
   &:hover {
-    background: #dc2626;
-    box-shadow: 0 4px 12px rgb(239 68 68 / 35%);
+    background: var(--danger-solid-hover);
+    box-shadow: var(--shadow-md);
     transform: translateY(-1px);
   }
 }

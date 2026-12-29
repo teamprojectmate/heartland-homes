@@ -1,29 +1,33 @@
 @use '../abstract/variables' as *;
-@use 'sass:map';
 
 .status-select {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.85rem;
+  width: auto;
+  min-width: 140px;
+  padding: 0.6rem 2rem 0.6rem 0.75rem;
+  font-size: $font-size-sm;
   font-weight: 600;
   text-align: center;
   appearance: none;
   cursor: pointer;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 1rem;
   border: 1px solid transparent;
-  border-radius: $radius-sm;
-  box-shadow: $box-shadow-sm;
+  border-radius: $radius-md;
+  box-shadow: var(--shadow-sm);
   transition: all 0.2s ease;
 
-  &:focus {
-    outline: none;
-    box-shadow: $box-shadow-focus;
+  @each $status, $tone in $status-tones {
+    &.#{$status} {
+      color: var(--tone-#{$tone}-text);
+      background-color: var(--tone-#{$tone}-bg);
+      border-color: var(--tone-#{$tone}-text);
+    }
   }
 
-  // автоматично генеруємо стилі
-  @each $status, $colors in $badge-status-colors {
-    &.#{$status} {
-      color: map.get($colors, color);
-      background-color: map.get($colors, bg);
-      border-color: map.get($colors, color);
-    }
+  @media (width <= 768px) {
+    width: 100%;
+    margin-top: 0.4rem;
   }
 }

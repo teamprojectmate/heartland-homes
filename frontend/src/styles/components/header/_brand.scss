@@ -5,16 +5,18 @@
   gap: 0.5rem;
   align-items: center;
   font-size: $font-size-lg;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--color-primary);
+  white-space: nowrap;
   text-decoration: none;
 
-  svg {
-    width: 22px;
-    height: 22px;
+  img {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
   }
 
   &:hover {
-    color: $primary-600;
+    color: var(--color-primary-hover);
   }
 }

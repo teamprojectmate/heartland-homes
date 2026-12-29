@@ -68,18 +68,8 @@ const BaseMap = <T extends MapItem>({
 
 	if (!items || items.length === 0) {
 		return (
-			<div
-				style={{
-					height: '400px',
-					width: '100%',
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center',
-					background: '#f3f4f6',
-					borderRadius: '8px',
-				}}
-			>
-				<p style={{ color: '#6b7280' }}>{t('common.noDataForMap')}</p>
+			<div className="map-empty">
+				<p>{t('common.noDataForMap')}</p>
 			</div>
 		);
 	}

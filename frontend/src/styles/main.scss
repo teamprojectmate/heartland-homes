@@ -52,6 +52,12 @@
   margin: 0;
 }
 
+// One visible frame for everyone who moves by keyboard
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 html,
 body,
 #root {

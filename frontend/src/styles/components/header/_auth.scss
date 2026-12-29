@@ -1,12 +1,18 @@
 @use '../../abstract/variables' as *;
 
-.auth-actions {
+.nav-actions {
+  display: flex;
   gap: $spacer-sm;
+  align-items: center;
 
-  .btn {
-    padding: 0.55rem 1.2rem;
-    font-size: $font-size-md;
+  .btn-primary {
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+    font-size: $font-size-sm;
     font-weight: 600;
-    border-radius: $radius;
+    letter-spacing: normal;
+    white-space: nowrap;
+    border-radius: $radius-md;
+    box-shadow: none;
   }
 }

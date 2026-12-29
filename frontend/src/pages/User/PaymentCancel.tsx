@@ -38,9 +38,7 @@ const PaymentCancel = () => {
 	return (
 		<div className="payment-page">
 			<div className="payment-card payment-checkout">
-				<h2 className="payment-title" style={{ color: '#dc2626' }}>
-					{t('payment.cancelTitle')}
-				</h2>
+				<h2 className="payment-title danger">{t('payment.cancelTitle')}</h2>
 				<p className="payment-subtitle">
 					{cancelled ? t('payment.cancelledDescription') : t('payment.cancelSubtitle')}
 				</p>

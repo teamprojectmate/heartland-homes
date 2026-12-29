@@ -21,7 +21,7 @@
   }
 
   button {
-    @extend .btn-outline; //  стиль з кнопок
+    @extend .btn-outline;
 
     min-width: 110px;
     font-weight: 600;
@@ -42,7 +42,6 @@
     }
   }
 
-  // адаптивність
   @include media(sm) {
     .pagination-info {
       font-size: $font-size-md;

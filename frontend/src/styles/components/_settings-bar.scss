@@ -12,6 +12,9 @@
   background: var(--bg-surface-hover);
   border: 1px solid var(--border-color);
   border-radius: 20px;
+
+  // Stays a page surface inside the dark manager menu
+  --focus-ring: var(--focus-on-page);
 }
 
 .toggle-btn {
@@ -37,6 +40,6 @@
   &.active {
     color: var(--text-primary);
     background: var(--bg-surface);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+    box-shadow: var(--shadow-sm);
   }
 }

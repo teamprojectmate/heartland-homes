@@ -9,16 +9,11 @@
   padding: 1rem 1.5rem;
   margin-top: 0.5rem;
   font-weight: 600;
+  border: 1px solid currentcolor;
   border-radius: $radius-lg;
-  box-shadow:
-    0 4px 16px rgb(0 0 0 / 12%),
-    0 1px 4px rgb(0 0 0 / 6%);
+  box-shadow: var(--shadow-md);
   transition: all 0.3s ease-in-out;
   animation: slide-in 0.3s ease-out forwards;
-
-  @supports (backdrop-filter: blur(8px)) {
-    backdrop-filter: blur(8px);
-  }
 
   &.closing {
     animation: slide-out 0.3s ease-in forwards;
@@ -40,53 +35,10 @@
   }
 }
 
-.notification-success {
-  color: #065f46;
-  background: rgb(209 250 229 / 95%);
-  border: 1px solid rgb(6 95 70 / 15%);
-}
-
-.notification-danger {
-  color: #991b1b;
-  background: rgb(254 226 226 / 95%);
-  border: 1px solid rgb(153 27 27 / 15%);
-}
-
-.notification-info {
-  color: #1e40af;
-  background: rgb(219 234 254 / 95%);
-  border: 1px solid rgb(30 64 175 / 15%);
-}
-
-.notification-warning {
-  color: #92400e;
-  background: rgb(254 243 199 / 95%);
-  border: 1px solid rgb(146 64 14 / 15%);
-}
-
-[data-theme='dark'] {
-  .notification-success {
-    color: #a7f3d0;
-    background: rgb(6 95 70 / 85%);
-    border-color: rgb(167 243 208 / 15%);
-  }
-
-  .notification-danger {
-    color: #fecaca;
-    background: rgb(153 27 27 / 85%);
-    border-color: rgb(254 202 202 / 15%);
-  }
-
-  .notification-info {
-    color: #bfdbfe;
-    background: rgb(30 64 175 / 85%);
-    border-color: rgb(191 219 254 / 15%);
-  }
-
-  .notification-warning {
-    color: #fde68a;
-    background: rgb(146 64 14 / 85%);
-    border-color: rgb(253 230 138 / 15%);
+@each $tone in (success, danger, info, warning) {
+  .notification-#{$tone} {
+    color: var(--tone-#{$tone}-text);
+    background: var(--tone-#{$tone}-bg);
   }
 }
 

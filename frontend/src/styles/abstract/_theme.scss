@@ -1,163 +1,141 @@
-// src/styles/abstract/_theme.scss
-// CSS Custom Properties for light/dark theming
+// Every colour of the site lives here. Other files use the tokens, so both themes stay in step.
 
 :root {
-  // Primary accent (text, borders, links)
-  --color-primary: #0f766e;
+  // Main colour: buttons, links, active items
+  --color-primary: #1e3a5f;
+  --color-primary-hover: #16304f;
+  --text-on-primary: #fff;
 
   // Backgrounds
-  --bg-primary: #f0f2f5;
-  --bg-photo-opacity: 0.25;
-  --bg-surface: rgb(255 255 255 / 85%);
-  --bg-surface-solid: #fff;
-  --bg-surface-hover: rgb(249 250 251 / 90%);
-  --bg-input: #fff;
+  --bg-primary: #f8f9fb;
+  --bg-surface: #fff;
+  --bg-surface-hover: #f1f4f8;
+  --bg-input: var(--bg-surface);
 
   // Text
-  --text-primary: #2f3b45;
-  --text-secondary: #6b7280;
-  --text-heading: #22313f;
-  --text-muted: #9ca3af;
-  --text-inverse: #fff;
+  --text-primary: #0f1b2d;
+  --text-secondary: #4a5568;
+  --text-muted: #5f6b7a;
+  --text-heading: var(--text-primary);
 
-  // Borders
-  --border-color: #e5e7eb;
-  --border-light: #f3f4f6;
-  --card-border: rgb(255 255 255 / 40%);
+  // Borders. A field needs a darker one: its edge is what shows where to type.
+  --border-color: #e1e6ee;
+  --border-light: var(--border-color);
+  --card-border: var(--border-color);
+  --field-border: #6b7a90;
+
+  // Keyboard focus. A block that keeps one look in both themes sets --focus-ring to its own value.
+  --focus-on-light: #1e3a5f;
+  --focus-on-dark: #8fb3e0;
+  --focus-on-page: var(--focus-on-light);
+  --focus-ring: var(--focus-on-page);
 
   // Shadows
-  --shadow-sm: 0 2px 8px rgb(16 24 40 / 6%);
-  --shadow-md: 0 8px 24px rgb(16 24 40 / 10%);
-  --shadow-card: 0 2px 12px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 4%);
+  --shadow-sm: 0 1px 3px rgb(15 27 45 / 8%);
+  --shadow-md: 0 6px 20px rgb(15 27 45 / 12%);
+  --shadow-card: 0 1px 3px rgb(15 27 45 / 6%), 0 4px 12px rgb(15 27 45 / 5%);
+
+  // The dimmed page behind a window or the menu
+  --overlay-bg: rgb(15 27 45 / 45%);
+
+  // The arrow of a select: a picture cannot read tokens, so its colour is written inside
+  --select-arrow: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 20 20' fill='none' stroke='%234a5568' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 8L10 12L14 8' stroke-width='2'/%3E%3C/svg%3E");
 
   // Skeleton
-  --skeleton-base: #f0f0f0;
-  --skeleton-shine: #e0e0e0;
+  --skeleton-base: #eef1f5;
+  --skeleton-shine: #e1e6ee;
 
-  // Header/Footer
-  --header-bg: rgb(255 255 255 / 85%);
-  --footer-bg: #1a1a2e;
+  // Tones: messages, statuses, payment cards
+  --tone-info-bg: #dbeafe;
+  --tone-info-text: #1e40af;
+  --tone-success-bg: #dcfce7;
+  --tone-success-text: #166534;
+  --tone-warning-bg: #fef3c7;
+  --tone-warning-text: #92400e;
+  --tone-danger-bg: #fee2e2;
+  --tone-danger-text: #991b1b;
+  --tone-neutral-bg: var(--bg-surface-hover);
+  --tone-neutral-text: var(--text-secondary);
+
+  // Delete buttons
+  --danger-solid: #b91c1c;
+  --danger-solid-hover: #991b1b;
+  --text-on-danger: #fff;
+
+  // Home banner and the panel next to the sign-in form
+  --banner-bg: #1e3a5f;
+  --banner-heading: #fff;
+  --banner-text: #dce6f2;
+
+  // Footer and the manager menu: dark in both themes, so the main colour cannot be used on them
+  --dark-panel-bg: #0f1b2d;
+  --dark-panel-hover: #1a2438;
+  --dark-panel-border: #2a3850;
+  --dark-panel-text: #e6ecf5;
+  --dark-panel-muted: #9aa8bc;
+  --dark-panel-accent: #a6c3e8;
+
+  // Header
+  --header-bg: var(--bg-surface);
 
   // Tables
-  --table-header-bg: #f3f4f6;
-  --table-row-alt: #f9fafb;
-  --table-row-hover: #f3f4f6;
-  --table-border: #e5e7eb;
+  --table-header-bg: var(--bg-surface-hover);
+  --table-row-alt: var(--bg-primary);
+  --table-row-hover: var(--bg-surface-hover);
+  --table-border: var(--border-color);
 
   // Drawer
-  --drawer-bg: #fff;
-  --drawer-border: #e5e7eb;
-  --drawer-close-bg: #f3f4f6;
-  --drawer-close-border: #d1d5db;
+  --drawer-bg: var(--bg-surface);
+  --drawer-border: var(--border-color);
+  --drawer-close-bg: var(--bg-surface-hover);
+  --drawer-close-border: var(--border-color);
 
   // Burger
-  --burger-bg: #fff;
-  --burger-line: #22313f;
+  --burger-bg: var(--bg-surface);
+  --burger-line: var(--text-primary);
 
   // Badges
-  --badge-default-bg: #f3f4f6;
-  --badge-default-color: #22313f;
-  --badge-default-border: #e5e7eb;
-  --badge-size-bg: #e5e7eb;
-  --badge-size-color: #22313f;
-  --badge-size-border: #d1d5db;
-
-  // Buttons (theme-dependent variants)
-  --btn-secondary-bg: #e9eef3;
-  --btn-secondary-fg: #6b7280;
-  --btn-secondary-bd: #d7dde3;
-  --btn-secondary-hover: #e4eaef;
-  --btn-outline-fg: #475569;
-  --btn-outline-bd: #e5e7eb;
-  --btn-outline-hover: #f6f8fa;
-  --btn-chip-bg: #f0f4f5;
-  --btn-chip-fg: #0f766e;
-  --btn-chip-bd: #dbe7e6;
-  --btn-chip-hover: #e8f0ef;
-
-  // Footer property
-  --footer-property-bg: rgb(255 255 255 / 90%);
-  --footer-property-color: #22313f;
-
-  // Payment cards
-  --payment-checkout-bg: linear-gradient(135deg, #e6fcf7, #ccfbf1);
-  --payment-paid-bg: linear-gradient(135deg, #d1fae5, #a7f3d0);
-  --payment-pending-bg: linear-gradient(135deg, #fef3c7, #fde68a);
-  --payment-canceled-bg: linear-gradient(135deg, #fee2e2, #fecaca);
-  --payment-failed-bg: linear-gradient(135deg, #fecaca, #fca5a5);
-  --payment-expired-bg: linear-gradient(135deg, #e5e7eb, #d1d5db);
-  --payment-card-color: #22313f;
-  --payment-badge-bg: rgb(255 255 255 / 70%);
+  --badge-default-bg: var(--bg-surface-hover);
+  --badge-default-color: var(--text-secondary);
+  --badge-default-border: var(--border-color);
 }
 
 [data-theme='dark'] {
-  --color-primary: #14b8a6;
-  --bg-primary: #0f172a;
-  --bg-photo-opacity: 0.05;
-  --bg-surface: rgb(30 41 59 / 85%);
-  --bg-surface-solid: #1e293b;
-  --bg-surface-hover: rgb(51 65 85 / 90%);
-  --bg-input: #334155;
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-heading: #f1f5f9;
-  --text-muted: #64748b;
-  --text-inverse: #0f172a;
-  --border-color: #334155;
-  --border-light: #1e293b;
-  --card-border: rgb(255 255 255 / 10%);
-  --shadow-sm: 0 2px 6px rgb(0 0 0 / 20%);
-  --shadow-md: 0 8px 24px rgb(0 0 0 / 30%);
-  --shadow-card: 0 2px 10px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 20%);
-  --skeleton-base: #1e293b;
-  --skeleton-shine: #334155;
-  --header-bg: rgb(30 41 59 / 85%);
-  --footer-bg: #0f172a;
-  --table-header-bg: #1e293b;
-  --table-row-alt: #1e293b;
-  --table-row-hover: #334155;
-  --table-border: #334155;
-  --drawer-bg: #1e293b;
-  --drawer-border: #334155;
-  --drawer-close-bg: #334155;
-  --drawer-close-border: #475569;
-  --burger-bg: #1e293b;
-  --burger-line: #e2e8f0;
-
-  // Badges
-  --badge-default-bg: #334155;
-  --badge-default-color: #e2e8f0;
-  --badge-default-border: #475569;
-  --badge-size-bg: #334155;
-  --badge-size-color: #e2e8f0;
-  --badge-size-border: #475569;
-
-  // Buttons
-  --btn-secondary-bg: #334155;
-  --btn-secondary-fg: #e2e8f0;
-  --btn-secondary-bd: #475569;
-  --btn-secondary-hover: #475569;
-  --btn-outline-fg: #94a3b8;
-  --btn-outline-bd: #475569;
-  --btn-outline-hover: #334155;
-  --btn-chip-bg: rgb(20 184 166 / 12%);
-  --btn-chip-fg: #14b8a6;
-  --btn-chip-bd: rgb(20 184 166 / 25%);
-  --btn-chip-hover: rgb(20 184 166 / 20%);
-
-  // Footer property
-  --footer-property-bg: rgb(30 41 59 / 90%);
-  --footer-property-color: #f1f5f9;
-
-  // Payment cards
-  --payment-checkout-bg: linear-gradient(135deg, #0d3330, #134e48);
-  --payment-paid-bg: linear-gradient(135deg, #064e3b, #065f46);
-  --payment-pending-bg: linear-gradient(135deg, #78350f, #92400e);
-  --payment-canceled-bg: linear-gradient(135deg, #7f1d1d, #991b1b);
-  --payment-failed-bg: linear-gradient(135deg, #991b1b, #b91c1c);
-  --payment-expired-bg: linear-gradient(135deg, #1e293b, #334155);
-  --payment-card-color: #e2e8f0;
-  --payment-badge-bg: rgb(255 255 255 / 15%);
+  --color-primary: #8fb3e0;
+  --color-primary-hover: #a6c3e8;
+  --text-on-primary: #0b1220;
+  --bg-primary: #0b1220;
+  --bg-surface: #131c2e;
+  --bg-surface-hover: #1a2438;
+  --text-primary: #e6ecf5;
+  --text-secondary: #9aa8bc;
+  --text-muted: #8796ab;
+  --border-color: #1e2a3d;
+  --field-border: #6b7a90;
+  --focus-on-page: var(--focus-on-dark);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 30%);
+  --shadow-md: 0 6px 20px rgb(0 0 0 / 40%);
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 20%);
+  --overlay-bg: rgb(0 0 0 / 65%);
+  --select-arrow: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 20 20' fill='none' stroke='%239aa8bc' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 8L10 12L14 8' stroke-width='2'/%3E%3C/svg%3E");
+  --skeleton-base: #1a2438;
+  --skeleton-shine: #24304a;
+  --tone-info-bg: #14284a;
+  --tone-info-text: #93c5fd;
+  --tone-success-bg: #0f2e1c;
+  --tone-success-text: #86efac;
+  --tone-warning-bg: #3a2a0a;
+  --tone-warning-text: #fcd34d;
+  --tone-danger-bg: #3b1518;
+  --tone-danger-text: #fca5a5;
+  --danger-solid: #fca5a5;
+  --danger-solid-hover: #fecaca;
+  --text-on-danger: #0b1220;
+  --banner-bg: #131c2e;
+  --banner-heading: #e6ecf5;
+  --banner-text: #9aa8bc;
+  --dark-panel-bg: #060b14;
+  --dark-panel-border: #1e2a3d;
 }
 
 // Smooth transition for theme switching

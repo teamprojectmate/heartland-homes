@@ -19,6 +19,7 @@ import {
 	toDateKey,
 } from '../../utils/bookingDates';
 import { calcNights } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { type BookingFormData, bookingSchema } from '../../validation/schemas';
 import Notification from '../Notification';
 
@@ -174,10 +175,7 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 
 			{totalPrice > 0 && (
 				<p className="total-price">
-					{t('booking.totalAmount')}:{' '}
-					<strong>
-						{totalPrice} {t('common.currency')}
-					</strong>
+					{t('booking.totalAmount')}: <strong>{formatMoney(totalPrice)}</strong>
 				</p>
 			)}
 

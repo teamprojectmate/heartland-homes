@@ -51,7 +51,6 @@
   border-top: 1px solid var(--border-color);
 }
 
-// Адаптивність для мобільних пристроїв
 @media (max-width: $breakpoint-md) {
   .filters-actions {
     flex-direction: column;

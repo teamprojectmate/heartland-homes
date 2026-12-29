@@ -1,9 +1,10 @@
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
 import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
+import IconBadge from '../../components/IconBadge';
 import Notification from '../../components/Notification';
 import Pagination from '../../components/Pagination';
 import { TableSkeleton } from '../../components/skeletons';
@@ -19,14 +20,13 @@ import {
 	updateAccommodationStatusAsync,
 } from '../../store/slices/accommodationsSlice';
 import type { Accommodation } from '../../types';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminTable from '../Admin/AdminTable';
 import AdminAccommodationCard from './AdminAccommodationCard';
 import AdminListingStatus from './AdminListingStatus';
 
 import '../../styles/components/admin/_admin.scss';
-import '../../styles/components/badges/_badges.scss';
-import '../../styles/components/_status-select.scss';
 import '../../styles/components/admin/_admin-tables.scss';
 import '../../styles/components/admin/_admin-accommodations.scss';
 
@@ -92,12 +92,8 @@ const AdminAccommodations = () => {
 				key: 'type',
 				label: t('admin.type'),
 				render: (acc: Record<string, unknown>) => {
-					const { label, icon, color } = mapType(acc.type as string, t);
-					return (
-						<span className="badge badge-type" style={{ backgroundColor: color }}>
-							{icon} {label}
-						</span>
-					);
+					const { label, icon } = mapType(acc.type as string, t);
+					return <IconBadge icon={icon}>{label}</IconBadge>;
 				},
 			},
 			{
@@ -105,9 +101,7 @@ const AdminAccommodations = () => {
 				label: t('admin.price'),
 				className: 'price',
 				render: (acc: Record<string, unknown>) => (
-					<span>
-						{String(acc.dailyRate)} {t('common.currency')}
-					</span>
+					<span>{formatMoney(acc.dailyRate as number)}</span>
 				),
 			},
 			{
@@ -146,7 +140,7 @@ const AdminAccommodations = () => {
 					className="btn-icon btn-secondary"
 					title={t('common.edit')}
 				>
-					<FaEdit />
+					<Pencil />
 				</Link>
 				<button
 					type="button"
@@ -154,7 +148,7 @@ const AdminAccommodations = () => {
 					onClick={() => handleDelete(acc.id as number)}
 					title={t('common.delete')}
 				>
-					<FaTrash />
+					<Trash2 />
 				</button>
 			</div>
 		);
@@ -176,7 +170,7 @@ const AdminAccommodations = () => {
 
 			<div className="text-end mb-3">
 				<Link to="/accommodations/new" className="btn-primary">
-					<FaPlus /> {t('accommodations.addAccommodation')}
+					<Plus /> {t('accommodations.addAccommodation')}
 				</Link>
 			</div>
 

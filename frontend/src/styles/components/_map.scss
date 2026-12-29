@@ -6,7 +6,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: $radius;
-  box-shadow: $box-shadow-md;
+  box-shadow: var(--shadow-md);
 
   .leaflet-container {
     width: 100%;
@@ -15,8 +15,48 @@
   }
 }
 
+// Shown instead of a map without points
+.map-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 400px;
+  color: var(--text-muted);
+  background: var(--bg-surface-hover);
+  border-radius: $radius;
+}
+
 // Leaflet panes (z-index 400) and controls (1000) live in their own stacking context,
 // so dropdowns and date pickers above the map are not covered by it
 .leaflet-container {
   z-index: 0;
+
+  // Map tiles are light in both themes
+  --focus-ring: var(--focus-on-light);
+
+  // The map layers would cover an ordinary outline
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      z-index: $z-header + 1;
+      pointer-events: none;
+      content: '';
+      border: 2px solid var(--focus-ring);
+      border-radius: inherit;
+    }
+  }
+
+  .leaflet-popup {
+    --focus-ring: var(--focus-on-page);
+  }
+
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    color: var(--text-primary);
+    background: var(--bg-surface);
+  }
 }

@@ -104,7 +104,7 @@ beforeEach(() => {
 describe('after sign-in', () => {
 	it.each([
 		['the button next to the price', '.btn'],
-		['the header', '.btn-chip'],
+		['the header', '.nav-desktop *'],
 		['the menu on a phone', '.drawer *'],
 	])('the visitor returns to the same listing with its query: %s', async (_, link) => {
 		const { container, addressNow } = open('/accommodations/7?from=mail');
@@ -119,7 +119,7 @@ describe('after sign-in', () => {
 
 	it.each([
 		['the link in the form', '.form-subtitle *'],
-		['the header', '.btn-chip'],
+		['the header', '.nav-desktop *'],
 	])('registration on the way does not lose the listing: %s', async (_, link) => {
 		const { container, addressNow } = open('/accommodations/7?from=mail');
 		await screen.findByRole('heading', { name: 'House' });

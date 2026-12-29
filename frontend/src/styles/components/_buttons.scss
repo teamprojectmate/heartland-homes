@@ -1,6 +1,5 @@
 @use '../abstract/variables' as *;
 @use '../abstract/mixins' as *;
-@use 'sass:color';
 @use 'sass:map';
 
 // core
@@ -26,6 +25,12 @@
     color 0.15s ease,
     border-color 0.15s ease,
     filter 0.15s ease;
+
+  svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+  }
 
   &:hover {
     filter: brightness(0.98);
@@ -74,7 +79,6 @@
   }
 }
 
-// variants via map (класи)
 @each $variant, $map in $button-variants {
   .btn-#{$variant} {
     @extend %btn;
@@ -82,7 +86,7 @@
     color: map.get($map, fg);
     background: map.get($map, bg);
     border: 1px solid map.get($map, bd);
-    box-shadow: $box-shadow-button;
+    box-shadow: var(--shadow-sm);
 
     &:hover {
       background: map.get($map, hover-bg);
@@ -124,11 +128,6 @@
   padding: 0;
   border-radius: $radius-sm;
   box-shadow: none;
-
-  svg {
-    width: 18px;
-    height: 18px;
-  }
 }
 
 // media
@@ -140,36 +139,6 @@
 
 @media (max-width: $breakpoint-xs) {
   .btn {
-    box-shadow: 0 4px 10px rgb(16 24 40 / 10%);
-  }
-}
-
-// Dark-mode overrides for button variants that use static SCSS colors
-.btn-secondary {
-  color: var(--btn-secondary-fg);
-  background: var(--btn-secondary-bg);
-  border-color: var(--btn-secondary-bd);
-
-  &:hover {
-    background: var(--btn-secondary-hover);
-  }
-}
-
-.btn-outline {
-  color: var(--btn-outline-fg);
-  border-color: var(--btn-outline-bd);
-
-  &:hover {
-    background: var(--btn-outline-hover);
-  }
-}
-
-.btn-chip {
-  color: var(--btn-chip-fg);
-  background: var(--btn-chip-bg);
-  border-color: var(--btn-chip-bd);
-
-  &:hover {
-    background: var(--btn-chip-hover);
+    box-shadow: var(--shadow-sm);
   }
 }

@@ -7,7 +7,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background-color: rgb(0 0 0 / 60%);
+	background: var(--overlay-bg);
 }
 
 .accommodation-modal-content {
@@ -16,13 +16,14 @@
 	max-height: 90vh;
 	padding: 1rem;
 	overflow-y: auto;
-	background: #fff;
+	background: var(--bg-surface);
 	border-radius: 12px;
 }
 
 .accommodation-modal-close {
 	float: right;
 	font-size: 1.5rem;
+	color: inherit;
 	cursor: pointer;
 	background: transparent;
 	border: none;

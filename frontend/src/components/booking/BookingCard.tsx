@@ -1,8 +1,9 @@
-import { TrashIcon } from '@heroicons/react/24/solid';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { Booking } from '../../types';
 import { formatDate } from '../../utils/dateCalc';
+import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
 import BookingStatusBlock from '../BookingStatusBlock';
@@ -75,13 +76,9 @@ const BookingCard = ({
 					)}
 				</div>
 
-				{booking.totalPrice && (
-					<p className="booking-card-price">
-						<strong>
-							{booking.totalPrice} {t('common.currency')}
-						</strong>
-					</p>
-				)}
+				<p className="booking-card-price">
+					<strong>{formatMoney(booking.totalPrice)}</strong>
+				</p>
 
 				<div className="booking-card-actions">
 					{!showAdminControls && (
@@ -122,7 +119,7 @@ const BookingCard = ({
 								onClick={() => onDelete?.(booking.id)}
 								title={t('admin.deleteBooking')}
 							>
-								<TrashIcon className="w-5 h-5 text-white" />
+								<Trash2 />
 							</button>
 						</>
 					)}

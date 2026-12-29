@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../styles/components/_offers.scss';
@@ -92,7 +93,7 @@ const Offers = () => {
 							aria-label={t('common.close')}
 							onClick={() => setSelectedOffer(null)}
 						>
-							✖
+							<X />
 						</button>
 						<img src={selectedOffer.image} alt={selectedOffer.title} className="modal-image" />
 						<h3 id="offer-title">{selectedOffer.title}</h3>

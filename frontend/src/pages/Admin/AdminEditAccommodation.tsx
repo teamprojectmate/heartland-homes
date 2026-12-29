@@ -9,6 +9,7 @@ import {
 } from '../../api/accommodations/accommodationService';
 import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
+import IconBadge from '../../components/IconBadge';
 import Notification from '../../components/Notification';
 import { getApiErrorMessage, parseAmenities } from '../../utils/accommodationPayload';
 import { getTypeTranslations, mapAmenity, mapType } from '../../utils/translations/index';
@@ -100,6 +101,7 @@ const AdminEditAccommodation = () => {
 	};
 
 	const typeValue = watch('type');
+	const type = mapType(typeValue, t);
 	const amenitiesValue = watch('amenities');
 	const imageValue = watch('image');
 
@@ -138,14 +140,7 @@ const AdminEditAccommodation = () => {
 
 					{typeValue && (
 						<div className="badge-group" style={{ marginTop: '0.5rem' }}>
-							{(() => {
-								const type = mapType(typeValue, t);
-								return (
-									<span className={`badge badge-type-${typeValue.toLowerCase()}`}>
-										{type.icon} {type.label}
-									</span>
-								);
-							})()}
+							<IconBadge icon={type.icon}>{type.label}</IconBadge>
 						</div>
 					)}
 				</div>
@@ -189,15 +184,11 @@ const AdminEditAccommodation = () => {
 							.map((a) => a.trim())
 							.filter(Boolean)
 							.map((a) => {
-								const { label, icon, slug, color } = mapAmenity(a, t);
+								const { label, icon, slug } = mapAmenity(a, t);
 								return (
-									<span
-										key={slug}
-										className={`badge badge-amenity ${slug}`}
-										style={{ backgroundColor: color, color: '#fff' }}
-									>
-										{icon} {label}
-									</span>
+									<IconBadge key={slug} icon={icon}>
+										{label}
+									</IconBadge>
 								);
 							})}
 					</div>

@@ -74,9 +74,6 @@
   align-items: center;
 
   .booking-price {
-    display: flex;
-    gap: 0.35rem;
-    align-items: baseline;
     margin-bottom: 1rem;
 
     .label {
@@ -88,12 +85,6 @@
     .price {
       font-size: $font-size-xl;
       font-weight: 700;
-      color: var(--color-primary);
-    }
-
-    .currency {
-      font-size: $font-size-md;
-      font-weight: 600;
       color: var(--color-primary);
     }
   }

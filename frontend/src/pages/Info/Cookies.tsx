@@ -1,4 +1,4 @@
-import { Cookie } from 'lucide-react';
+import { Check, Cookie } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import '../../styles/components/_info-pages.scss';
 
@@ -15,9 +15,11 @@ const Cookies = () => {
 			<div className="info-block">
 				<p>{t('info.cookiesText')}</p>
 				<ul className="styled-list cookies">
-					<li>{t('info.cookies1')}</li>
-					<li>{t('info.cookies2')}</li>
-					<li>{t('info.cookies3')}</li>
+					{['info.cookies1', 'info.cookies2', 'info.cookies3'].map((key) => (
+						<li key={key}>
+							<Check /> {t(key)}
+						</li>
+					))}
 				</ul>
 			</div>
 		</section>

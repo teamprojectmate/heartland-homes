@@ -89,8 +89,7 @@
 	"roles": {
 		"customer": "Клієнт",
 		"manager": "Менеджер",
-		"unknown": "Невідомо",
-		"user": "Клієнт"
+		"unknown": "Невідомо"
 	},
 	"status": {
 		"pending": "Очікує",
@@ -107,9 +106,7 @@
 		"rejected": "Відхилено",
 		"refunded": "Повернено",
 		"paymentFailed": "Помилка оплати",
-		"unknown": "Невідомо",
-		"paymentLabel": "Оплата",
-		"refundLabel": "Повернення"
+		"unknown": "Невідомо"
 	},
 	"filters": {
 		"priceFrom": "Ціна від",

@@ -1,6 +1,7 @@
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-type Option = { value: string; label: string; icon?: string };
+type Option = { value: string; label: string; icon?: LucideIcon };
 
 type OptionSelectProps = {
 	id: string;
@@ -45,9 +46,9 @@ const Chevron = ({ open, size }: { open: boolean; size: number }) => (
 	</svg>
 );
 
-const OptionLabel = ({ icon, label }: { icon?: string; label: string }) => (
+const OptionLabel = ({ icon: Icon, label }: { icon?: LucideIcon; label: string }) => (
 	<>
-		{icon && <span className="type-icon">{icon}</span>} {label}
+		{Icon && <Icon className="type-icon" />} {label}
 	</>
 );
 

@@ -1,6 +1,5 @@
 @use '../abstract/variables' as *;
 @use '../abstract/mixins' as *;
-@use 'sass:color';
 
 .auth-layout {
   display: grid;
@@ -21,7 +20,6 @@
   border: 1px solid var(--card-border);
   border-radius: $radius-md;
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(12px);
 
   .auth-title {
     margin-bottom: 1rem;
@@ -64,7 +62,8 @@
       position: absolute;
       top: 50%;
       left: 12px;
-      font-size: 1rem;
+      width: 1rem;
+      height: 1rem;
       color: var(--text-muted);
       transform: translateY(-50%);
     }
@@ -74,13 +73,11 @@
       height: 48px;
       padding-left: 38px;
       font-size: 1rem;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--field-border);
       border-radius: $radius-sm;
 
       &:focus {
-        outline: none;
         border-color: var(--color-primary);
-        box-shadow: $box-shadow-focus;
       }
     }
   }
@@ -89,15 +86,15 @@
     height: 48px;
     font-size: 1rem;
     font-weight: 600;
-    color: $white-color;
+    color: var(--text-on-primary);
     cursor: pointer;
-    background: $primary-color;
+    background: var(--color-primary);
     border: none;
     border-radius: $radius-sm;
     transition: background 0.2s ease;
 
     &:hover {
-      background: color.scale($primary-color, $lightness: -10%);
+      background: var(--color-primary-hover);
     }
   }
 
@@ -119,8 +116,8 @@
       border: 1px solid var(--color-primary);
 
       &:hover:not(:disabled) {
-        color: $white-color;
-        background: $primary-color;
+        color: var(--text-on-primary);
+        background: var(--color-primary);
       }
 
       &:disabled {
@@ -131,38 +128,33 @@
   }
 }
 
-// Сайдбар
 .auth-side {
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding: 2rem;
-  color: $white-color;
+  color: var(--banner-text);
   text-align: center;
+  background: var(--banner-bg);
   border-radius: $radius-md;
 
   .auth-icon {
+    align-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
     margin-bottom: 1rem;
-    font-size: 2.5rem;
   }
 
   .auth-title {
     margin-bottom: 1rem;
     font-size: 1.5rem;
     font-weight: 700;
+    color: var(--banner-heading);
   }
 
   .auth-subtitle {
     font-size: 1rem;
     line-height: 1.5;
-  }
-
-  &.login {
-    background: #05635a;
-  }
-
-  &.register {
-    background: linear-gradient(135deg, #0f766e, #14b8a6);
   }
 }
 
@@ -170,8 +162,6 @@ footer {
   padding: 3rem 0 1rem;
   margin-top: auto;
   font-size: 0.95rem;
-  color: $white-color;
-  background: #05635a;
 
   p {
     margin: 0;

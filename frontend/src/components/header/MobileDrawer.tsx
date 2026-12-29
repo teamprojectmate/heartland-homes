@@ -1,13 +1,5 @@
+import { Building2, ClipboardList, House, LogIn, LogOut, UserPlus, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-	FaClipboardList,
-	FaCreditCard,
-	FaHome,
-	FaSignInAlt,
-	FaSignOutAlt,
-	FaUser,
-	FaUserPlus,
-} from 'react-icons/fa';
 import { NavLink } from 'react-router-dom';
 import { useSignInState } from '../../hooks/useSignInState';
 import SettingsBar from '../SettingsBar';
@@ -38,7 +30,7 @@ const MobileDrawer = ({
 	return (
 		<div
 			id="mobile-drawer"
-			className={`drawer ${open ? 'open' : ''} ${adminMode ? 'admin-mode' : ''}`}
+			className={`drawer ${open ? 'open' : ''} ${adminMode ? 'admin-mode' : ''} ${isManager ? 'nav-long' : ''}`}
 			role="dialog"
 			aria-modal="true"
 			aria-label={t('nav.mobileMenu')}
@@ -57,22 +49,22 @@ const MobileDrawer = ({
 						<ul className="drawer-nav">
 							<li>
 								<NavLink onClick={onClose} to="/admin">
-									<FaHome className="nav-icon" /> {t('nav.home')}
+									<House className="nav-icon" /> {t('nav.home')}
 								</NavLink>
 							</li>
 							<li>
 								<NavLink onClick={onClose} to="/admin/accommodations">
-									<FaClipboardList className="nav-icon" /> {t('nav.accommodations')}
+									<Building2 className="nav-icon" /> {t('nav.accommodations')}
 								</NavLink>
 							</li>
 							<li>
 								<NavLink onClick={onClose} to="/admin/bookings">
-									<FaCreditCard className="nav-icon" /> {t('admin.bookings')}
+									<ClipboardList className="nav-icon" /> {t('admin.bookings')}
 								</NavLink>
 							</li>
 							<li>
 								<NavLink onClick={onClose} to="/admin/users">
-									<FaUser className="nav-icon" /> {t('admin.users')}
+									<Users className="nav-icon" /> {t('admin.users')}
 								</NavLink>
 							</li>
 						</ul>
@@ -98,14 +90,14 @@ const MobileDrawer = ({
 							<div className="drawer-actions">
 								<SettingsBar />
 								<button type="button" className="btn-primary" onClick={onLogout}>
-									<FaSignOutAlt className="nav-icon" /> {t('nav.logout')}
+									<LogOut className="nav-icon" /> {t('nav.logout')}
 								</button>
 							</div>
 						) : (
 							<div className="drawer-actions">
 								<SettingsBar />
 								<NavLink onClick={onClose} to="/login" state={signInState} className="btn-primary">
-									<FaSignInAlt className="nav-icon" /> {t('nav.login')}
+									<LogIn className="nav-icon" /> {t('nav.login')}
 								</NavLink>
 								<NavLink
 									onClick={onClose}
@@ -113,7 +105,7 @@ const MobileDrawer = ({
 									state={signInState}
 									className="btn-secondary"
 								>
-									<FaUserPlus className="nav-icon" /> {t('nav.register')}
+									<UserPlus className="nav-icon" /> {t('nav.register')}
 								</NavLink>
 							</div>
 						)}

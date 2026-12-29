@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Lock, Mail, User, UserPlus } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import { FaEnvelope, FaLock, FaUser } from 'react-icons/fa';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Notification from '../../components/Notification';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -48,7 +48,7 @@ const Register = () => {
 
 				<form onSubmit={handleSubmit(onSubmit)}>
 					<div className="form-group with-icon">
-						<FaUser className="input-icon" />
+						<User className="input-icon" />
 						<input
 							type="text"
 							id="firstName"
@@ -63,7 +63,7 @@ const Register = () => {
 					</div>
 
 					<div className="form-group with-icon">
-						<FaUser className="input-icon" />
+						<User className="input-icon" />
 						<input
 							type="text"
 							id="lastName"
@@ -78,7 +78,7 @@ const Register = () => {
 					</div>
 
 					<div className="form-group with-icon">
-						<FaEnvelope className="input-icon" />
+						<Mail className="input-icon" />
 						<input
 							type="email"
 							id="email"
@@ -91,7 +91,7 @@ const Register = () => {
 					</div>
 
 					<div className="form-group with-icon">
-						<FaLock className="input-icon" />
+						<Lock className="input-icon" />
 						<input
 							type="password"
 							id="password"
@@ -106,7 +106,7 @@ const Register = () => {
 					</div>
 
 					<div className="form-group with-icon">
-						<FaLock className="input-icon" />
+						<Lock className="input-icon" />
 						<input
 							type="password"
 							id="confirmPassword"
@@ -138,7 +138,7 @@ const Register = () => {
 			</div>
 
 			<div className="auth-side register">
-				<span className="auth-icon">✨</span>
+				<UserPlus className="auth-icon" />
 				<h2 className="auth-title">{t('auth.welcomeTitle')}!</h2>
 				<p className="auth-subtitle">
 					<Trans i18nKey="auth.welcomeRegisterSubtitle" components={{ strong: <strong /> }} />

@@ -1,12 +1,12 @@
-import { TrashIcon } from '@heroicons/react/24/solid';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AccommodationImage from '../../components/AccommodationImage';
 import StatusSelect from '../../components/selects/StatusSelect';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { formatDate } from '../../utils/dateCalc';
-import { localized } from '../../utils/translations';
+import { formatMoney } from '../../utils/formatMoney';
+import { localized, mapStatus } from '../../utils/translations';
 
-import '../../styles/components/badges/_badges.scss';
 import '../../styles/components/admin/_admin-bookings.scss';
 
 type AdminBookingCardProps = {
@@ -45,7 +45,7 @@ const AdminBookingActions = ({ booking, onDelete, onStatusChange }: AdminBooking
 					className="btn-inline btn-danger"
 					onClick={() => onDelete(booking.id)}
 				>
-					<TrashIcon className="w-4 h-4" />
+					<Trash2 />
 					{t('common.delete')}
 				</button>
 			)}
@@ -56,6 +56,7 @@ const AdminBookingActions = ({ booking, onDelete, onStatusChange }: AdminBooking
 const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCardProps) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
+	const status = mapStatus(booking.status, t);
 
 	return (
 		<div className="admin-booking-card">
@@ -96,26 +97,20 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 					</p>
 
 					<p className="price">
-						<strong>{t('booking.totalPrice')}:</strong>{' '}
-						{booking.totalPrice ? `${booking.totalPrice} ${t('common.currency')}` : '—'}
+						<strong>{t('booking.totalPrice')}:</strong> {formatMoney(booking.totalPrice)}
 					</p>
 
 					<p>
 						<strong>{t('booking.status')}:</strong>{' '}
-						<span className={`badge badge-status badge-status-${booking.status.toLowerCase()}`}>
-							{booking.status === 'PENDING' && t('status.pending')}
-							{booking.status === 'CONFIRMED' && t('status.confirmed')}
-							{booking.status === 'CANCELED' && t('status.cancelled')}
-							{booking.status === 'COMPLETED' && t('status.completed')}
-						</span>
+						<span className={`badge badge-status badge-status-${status.slug}`}>{status.label}</span>
 					</p>
 
 					<p>
 						<strong>{t('booking.payment')}:</strong>{' '}
 						{booking.payment ? (
 							<span
-								className={`badge ${
-									booking.payment.status === 'PAID' ? 'badge-status-paid' : 'badge-status-pending'
+								className={`badge badge-status badge-status-${
+									booking.payment.status === 'PAID' ? 'paid' : 'pending'
 								}`}
 							>
 								{booking.payment.status === 'PAID' ? t('status.paid') : t('status.awaitingPayment')}

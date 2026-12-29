@@ -1,4 +1,3 @@
-@use 'sass:color';
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
 
@@ -17,7 +16,7 @@
     pointer-events: auto;
   }
 
-  @include media(lg) {
+  @include full-nav {
     display: none;
   }
 }
@@ -26,9 +25,14 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: rgb(15 15 20 / 45%);
+  background: var(--overlay-bg);
   opacity: 0;
   transition: opacity 0.3s ease;
+
+  // It fills the screen, so a frame outside its edge is not visible
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 .drawer.open .drawer-backdrop {
@@ -48,7 +52,7 @@
   background: var(--drawer-bg);
   border-left: 1px solid var(--drawer-border);
   border-radius: $radius-lg 0 0 $radius-lg;
-  box-shadow: $box-shadow-lg;
+  box-shadow: var(--shadow-md);
   transform: translateX(100%);
   transition: transform 0.35s ease;
 
@@ -64,7 +68,6 @@
   transform: translateX(0);
 }
 
-// Навігація
 .drawer-nav {
   display: flex;
   flex-direction: column;
@@ -78,7 +81,6 @@
   }
 }
 
-// Кнопки
 .drawer-actions {
   display: flex;
   flex-direction: column;
@@ -109,7 +111,6 @@
   }
 }
 
-// Кнопка закриття
 .drawer-close {
   position: relative;
   display: flex;
@@ -143,34 +144,36 @@
   }
 
   &:hover {
-    background: $primary-color;
+    background: var(--color-primary);
 
     &::before,
     &::after {
-      background: #fff;
+      background: var(--text-on-primary);
     }
   }
 }
 
 // Drawer admin-mode
 .drawer.admin-mode .drawer-content {
-  color: $white-color;
-  background: $gray-800;
+  color: var(--dark-panel-text);
+  background: var(--dark-panel-bg);
+
+  --focus-ring: var(--focus-on-dark);
 
   h2 {
-    color: $white-color;
+    color: var(--dark-panel-text);
   }
 
   .drawer-nav li a {
     display: flex;
     gap: 10px;
     align-items: center;
-    color: $white-color;
+    color: var(--dark-panel-text);
 
     &:hover,
     &.active {
-      color: $primary-color;
-      background: $gray-700;
+      color: var(--dark-panel-accent);
+      background: var(--dark-panel-hover);
     }
 
     .nav-icon {
@@ -180,15 +183,15 @@
   }
 
   .drawer-actions {
-    border-top: 1px solid $gray-700;
+    border-top: 1px solid var(--dark-panel-border);
 
     .btn-primary {
-      color: $white-color;
-      background: $primary-color;
-      border: none;
+      color: var(--dark-panel-bg);
+      background: var(--dark-panel-accent);
+      border-color: var(--dark-panel-accent);
 
       &:hover {
-        background: $primary-600;
+        background: var(--dark-panel-text);
       }
     }
   }

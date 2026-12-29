@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
+import { Check, CookingPot, Hotel, MapPin, Snowflake, Wifi } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
-import { localized, mapAmenity, mapCity, mapStatus, mapType } from './index';
+import { amenityTranslations, localized, mapAmenity, mapCity, mapStatus, mapType } from './index';
 
 const mockT = ((key: string) => key) as TFunction;
 
@@ -48,7 +49,7 @@ describe('mapType', () => {
 	it('should return i18n key for HOTEL', () => {
 		const result = mapType('HOTEL', mockT);
 		expect(result.label).toBe('accommodationType.hotel');
-		expect(result.icon).toBe('🏨');
+		expect(result.icon).toBe(Hotel);
 	});
 
 	it('should return i18n key for APARTMENT', () => {
@@ -58,30 +59,30 @@ describe('mapType', () => {
 
 	it('should handle unknown type', () => {
 		const result = mapType('UNKNOWN', mockT);
-		expect(result.icon).toBe('❓');
+		expect(result.icon).toBe(MapPin);
 	});
 
 	it('should handle empty type', () => {
 		const result = mapType('', mockT);
-		expect(result.icon).toBe('❓');
+		expect(result.icon).toBe(MapPin);
 	});
 });
 
 describe('mapAmenity', () => {
 	it('should match WiFi', () => {
 		const result = mapAmenity('WiFi', mockT);
-		expect(result.icon).toBe('📶');
+		expect(result.icon).toBe(Wifi);
 		expect(result.slug).toBe('wifi');
 	});
 
 	it('should match Kitchen', () => {
 		const result = mapAmenity('Kitchen', mockT);
-		expect(result.icon).toBe('🍳');
+		expect(result.icon).toBe(CookingPot);
 	});
 
 	it('should match Air Conditioning', () => {
 		const result = mapAmenity('Air Conditioning', mockT);
-		expect(result.icon).toBe('❄️');
+		expect(result.icon).toBe(Snowflake);
 	});
 
 	it('should match case-insensitively', () => {
@@ -89,9 +90,16 @@ describe('mapAmenity', () => {
 		expect(result.slug).toBe('wifi');
 	});
 
+	it.each(Object.entries(amenityTranslations))('knows %s by each of its names', (_, amenity) => {
+		expect(amenity.icon).toBeTruthy();
+		for (const name of amenity.aliases) {
+			expect(mapAmenity(name, mockT).icon, name).not.toBe(Check);
+		}
+	});
+
 	it('should return fallback for unknown amenity', () => {
 		const result = mapAmenity('Unknown Thing', mockT);
-		expect(result.icon).toBe('❔');
+		expect(result.icon).toBe(Check);
 		expect(result.slug).toBe('other');
 	});
 });
