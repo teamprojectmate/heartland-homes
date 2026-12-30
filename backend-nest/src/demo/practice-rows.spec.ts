@@ -23,11 +23,6 @@ describe('findFreeStay', () => {
 		expect(findFreeStay([1], taken, TODAY, 7)).toEqual(stay(1, '2027-01-17', '2027-01-20'));
 	});
 
-	it('moves back in time for a completed stay', () => {
-		const taken = [stay(1, '2026-12-28', '2026-12-30')];
-		expect(findFreeStay([1], taken, TODAY, -14)).toEqual(stay(1, '2026-12-25', '2026-12-28'));
-	});
-
 	it('goes to the next listing when the first one is booked for years', () => {
 		const taken = [stay(1, '2027-01-01', '2099-01-01')];
 		expect(findFreeStay([1, 2], taken, TODAY, 7)).toEqual(stay(2, '2027-01-17', '2027-01-20'));

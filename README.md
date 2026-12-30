@@ -16,7 +16,7 @@ Short-term accommodation booking platform (Airbnb-like). Search, book, and pay f
 | Customer | john.doe@booking.com | password123 |
 | Admin | admin@booking.com | password123 |
 
-The sign-in page also has the buttons “Try as guest” and “Try as manager”: they open these accounts with one click. The demo manager can approve practice listings and change practice bookings, which come back with the first one-click sign-in of each day; everything else in the demo is protected.
+The sign-in page also has the buttons “Try as guest” and “Try as manager”: they open these accounts with one click. The demo manager can approve practice listings and change practice bookings, which come back with the first one-click sign-in of each day. The same sign-in deletes the listings that visitors added in the demo accounts, unless they are approved or have bookings. Everything else in the demo is protected.
 
 Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 

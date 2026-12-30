@@ -40,7 +40,10 @@ export class DemoRestoreService {
 			return;
 		}
 
+		// A sign-in must not wait long for somebody's change of a row: the next one tries again
+		await tx.$executeRaw`SET LOCAL lock_timeout = '3s'`;
 		await this.restoreListing(tx, guestId);
+		await this.deleteListingsOfVisitors(tx);
 		await this.restoreBookings(tx, guestId, now, today);
 		await tx.demoRestore.update({ where: { id: 1 }, data: { restoredOn: today } });
 	}
@@ -58,6 +61,18 @@ export class DemoRestoreService {
 		}
 	}
 
+	/** Everybody uses the same accounts, so what one visitor adds is shown to all the next ones. */
+	private async deleteListingsOfVisitors(tx: Prisma.TransactionClient): Promise<void> {
+		// The lock that a new booking also takes: a delete would take the booking with it
+		const added = await tx.$queryRaw<{ id: number }[]>`
+			SELECT a.id FROM accommodations a JOIN users u ON u.id = a."userId"
+			WHERE u."isDemo" AND a."demoKind" IS NULL AND a.status <> 'PERMITTED'
+			ORDER BY a.id FOR UPDATE OF a`;
+		await tx.accommodation.deleteMany({
+			where: { id: { in: added.map(({ id }) => id) }, bookings: { none: {} } },
+		});
+	}
+
 	private async restoreBookings(
 		tx: Prisma.TransactionClient,
 		guestId: number,
@@ -71,6 +86,16 @@ export class DemoRestoreService {
 		// Waits for a payment that is being created, so that the next query sees it
 		await tx.$queryRaw`SELECT id FROM bookings WHERE "isPractice" ORDER BY id FOR UPDATE`;
 
+		// The demo manager can confirm or complete a stay that is not paid. As an ordinary booking it
+		// would hold its dates forever, so it waits for the payment like any other
+		await tx.booking.updateMany({
+			where: {
+				isPractice: true,
+				status: { in: ['CONFIRMED', 'COMPLETED'] },
+				payment: { status: { notIn: ['PAID', 'REFUNDED'] } },
+			},
+			data: { status: 'PENDING' },
+		});
 		// A visitor may be on the Stripe page of it: it stays as an ordinary booking
 		await tx.booking.updateMany({
 			where: { isPractice: true, payment: { isNot: null } },

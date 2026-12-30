@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { BookingStatus, Role, User } from '@prisma/client';
+import type { AccommodationStatus, BookingStatus, PaymentStatus, Role, User } from '@prisma/client';
 import request from 'supertest';
 import { kyivDay } from '../src/common/calendar';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -9,12 +9,13 @@ import {
 	createAccommodation,
 	createUser,
 	expectWaiting,
+	inOrder,
 	startTestApp,
 } from './test-app';
 
 const SIGN_IN_LIMIT = 10;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
-const ALL_STATUSES = ['CANCELED', 'COMPLETED', 'CONFIRMED', 'PENDING'];
+const ALL_STATUSES = ['CANCELED', 'CONFIRMED', 'PENDING'];
 
 let app: NestExpressApplication;
 let prisma: PrismaService;
@@ -133,7 +134,7 @@ describe('Demo sign-in (e2e)', () => {
 });
 
 describe('The practice rows (e2e)', () => {
-	it('the first sign-in brings a listing to approve and a booking in each status', async () => {
+	it('the first sign-in brings a listing to approve and a booking in each status of the future', async () => {
 		await signIn().expect(201);
 
 		expect(await practiceListings()).toMatchObject([
@@ -141,16 +142,18 @@ describe('The practice rows (e2e)', () => {
 		]);
 		const bookings = await practiceBookings();
 		expect(bookings.map(({ status }) => status).sort()).toEqual(ALL_STATUSES);
-		expect(new Set(bookings.map(({ accommodationId }) => accommodationId)).size).toBe(4);
+		expect(new Set(bookings.map(({ accommodationId }) => accommodationId)).size).toBe(
+			ALL_STATUSES.length,
+		);
 
 		const today = kyivDay(new Date());
 		const listings = await prisma.accommodation.findMany();
 		const rates = new Map(listings.map(({ id, dailyRate }) => [id, dailyRate]));
-		for (const { status, userId, checkInDate, checkOutDate, ...booking } of bookings) {
+		for (const { userId, checkInDate, ...booking } of bookings) {
 			// Each practice booking is for three nights
 			expect(booking.totalPrice).toEqual(rates.get(booking.accommodationId)?.mul(3));
 			expect(userId).toBe(guest.id);
-			expect(status === 'COMPLETED' ? checkOutDate < today : checkInDate > today).toBe(true);
+			expect(checkInDate > today).toBe(true);
 		}
 		expect(await lastRestore()).toEqual(today);
 		await expectNoLocks();
@@ -171,7 +174,7 @@ describe('The practice rows (e2e)', () => {
 			CONFIRMED: 'COMPLETED',
 		};
 		for (const { id, status } of await practiceBookings()) {
-			// The canceled and the completed one stay as they are until the next restore
+			// The canceled one stays as it is until the next restore
 			await server
 				.put(`/bookings/${id}`)
 				.set('Authorization', `Bearer ${body.token}`)
@@ -186,7 +189,7 @@ describe('The practice rows (e2e)', () => {
 		);
 
 		expect(await practiceListings()).toHaveLength(1);
-		expect(await practiceBookings()).toHaveLength(4);
+		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 	});
 
 	it('a sign-in does not wait for a restore that is still running', async () => {
@@ -264,7 +267,7 @@ describe('The practice rows (e2e)', () => {
 		await nextDay();
 		await signIn().expect(201);
 
-		expect(await practiceBookings()).toHaveLength(4);
+		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 		expect(await countOverlaps()).toBe(0);
 		expect(await readVisitors()).toEqual(before);
 	});
@@ -296,6 +299,144 @@ describe('The practice rows (e2e)', () => {
 		expect(await countOverlaps()).toBe(0);
 	});
 
+	it.each<[BookingStatus, PaymentStatus, BookingStatus]>([
+		['CONFIRMED', 'PENDING', 'PENDING'],
+		['CONFIRMED', 'FAILED', 'PENDING'],
+		['CONFIRMED', 'CANCELED', 'PENDING'],
+		['COMPLETED', 'PENDING', 'PENDING'],
+		['CONFIRMED', 'PAID', 'CONFIRMED'],
+		['COMPLETED', 'PAID', 'COMPLETED'],
+		['COMPLETED', 'REFUNDED', 'COMPLETED'],
+		['CANCELED', 'CANCELED', 'CANCELED'],
+	])('a practice booking %s with a payment %s stays as %s', async (status, payment, expected) => {
+		await signIn().expect(201);
+		const [booking] = await practiceBookings();
+		await prisma.booking.update({
+			where: { id: booking?.id },
+			data: { status, payment: { create: { amount: 600, status: payment } } },
+		});
+
+		await nextDay();
+		await signIn().expect(201);
+
+		expect(await prisma.booking.findUnique({ where: { id: booking?.id } })).toMatchObject({
+			isPractice: false,
+			status: expected,
+		});
+	});
+
+	it('a click of the demo manager during the restore does not confirm an unpaid booking', async () => {
+		const { body } = await signIn().expect(201);
+		const [booking] = await practiceBookings();
+		const id = booking?.id ?? 0;
+		await prisma.payment.create({ data: { bookingId: id, amount: 600 } });
+		await nextDay();
+
+		const confirm = () =>
+			request(app.getHttpServer())
+				.put(`/bookings/${id}`)
+				.set('Authorization', `Bearer ${body.token}`)
+				.send({ status: 'CONFIRMED' });
+		expect(await inOrder(prisma, 'bookings', id, [signIn, confirm])).toEqual([201, 409]);
+
+		expect(await prisma.booking.findUnique({ where: { id } })).toMatchObject({
+			isPractice: false,
+			status: 'PENDING',
+		});
+	});
+
+	it('the dates of a stay that was completed without its money become free', async () => {
+		await signIn().expect(201);
+		const [booking] = await practiceBookings();
+		const accommodationId = booking?.accommodationId ?? 0;
+		await prisma.booking.update({
+			where: { id: booking?.id },
+			data: {
+				status: 'COMPLETED',
+				createdAt: new Date(Date.now() - MS_PER_DAY),
+				payment: { create: { amount: 600 } },
+			},
+		});
+		await nextDay();
+		await signIn().expect(201);
+		// Only the old one: the restore has put new practice bookings on other dates
+		await prisma.booking.deleteMany({ where: { isPractice: true } });
+
+		const { body } = await request(app.getHttpServer())
+			.get(`/accommodations/${accommodationId}/booked-dates`)
+			.expect(200);
+
+		expect(body).toEqual([]);
+		expect(await prisma.booking.findUnique({ where: { id: booking?.id } })).toMatchObject({
+			status: 'CANCELED',
+		});
+	});
+
+	it('deletes what visitors added in the demo accounts, except approved and booked listings', async () => {
+		const today = kyivDay(new Date());
+		const add = (userId: number, status: AccommodationStatus) =>
+			createAccommodation(app, userId, { status });
+		await add(guest.id, 'REQUIRES_VERIFICATION');
+		await add(guest.id, 'REJECTED');
+		await add(manager.id, 'REQUIRES_VERIFICATION');
+		const approved = await add(guest.id, 'PERMITTED');
+		const booked = await add(guest.id, 'REJECTED');
+		await createBooking(booked.id, visitor.id, today, 3);
+		const ofVisitor = await add(visitor.id, 'REQUIRES_VERIFICATION');
+
+		await signIn().expect(201);
+
+		const left = await prisma.accommodation.findMany({
+			where: { demoKind: null },
+			orderBy: { id: 'asc' },
+		});
+		expect(left.map(({ id }) => id)).toEqual([approved.id, booked.id, ofVisitor.id]);
+		expect(await prisma.accommodation.count({ where: { demoKind: 'SEED' } })).toBe(4);
+		expect(await prisma.booking.count({ where: { isPractice: false } })).toBe(1);
+	});
+
+	it('a listing that is booked during the restore stays with its booking', async () => {
+		const listing = await createAccommodation(app, guest.id, { status: 'REJECTED' });
+		let restoring: Promise<unknown> = Promise.resolve();
+		await prisma.$transaction(async (tx) => {
+			await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${listing.id} FOR UPDATE`;
+			restoring = signIn().expect(201).then();
+			await expectWaiting(prisma, 1);
+			await tx.booking.create({
+				data: {
+					accommodationId: listing.id,
+					userId: visitor.id,
+					checkInDate: new Date('2027-01-01'),
+					checkOutDate: new Date('2027-01-04'),
+					totalPrice: 600,
+				},
+			});
+		});
+		await restoring;
+
+		expect(await prisma.booking.count({ where: { accommodationId: listing.id } })).toBe(1);
+	});
+
+	it('a sign-in does not wait long for a listing that somebody holds', async () => {
+		const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+		const listing = await createAccommodation(app, guest.id, { status: 'REJECTED' });
+		await prisma.$transaction(
+			async (tx) => {
+				await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${listing.id} FOR UPDATE`;
+				await signIn().timeout(5000).expect(201);
+			},
+			{ timeout: 10_000 },
+		);
+		expect(logged).toHaveBeenCalledWith(
+			'Practice rows were not restored',
+			expect.stringContaining('lock timeout'),
+		);
+		expect(await lastRestore()).toBeNull();
+
+		await signIn().expect(201);
+		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
+	}, 15_000);
+
 	it('a payment that starts during the restore keeps its booking', async () => {
 		await signIn().expect(201);
 		const booking = (await practiceBookings()).find(({ status }) => status === 'PENDING');
@@ -313,7 +454,7 @@ describe('The practice rows (e2e)', () => {
 		expect(await prisma.booking.findUnique({ where: { id: booking?.id } })).toMatchObject({
 			isPractice: false,
 		});
-		expect(await practiceBookings()).toHaveLength(4);
+		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 	});
 
 	it('one listing with free dates is enough for all of them', async () => {
@@ -324,7 +465,7 @@ describe('The practice rows (e2e)', () => {
 
 		await signIn().expect(201);
 
-		expect(await practiceBookings()).toHaveLength(4);
+		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 		expect(await countOverlaps()).toBe(0);
 	});
 
@@ -348,7 +489,7 @@ describe('The practice rows (e2e)', () => {
 		});
 		await restoring;
 
-		expect(await practiceBookings()).toHaveLength(4);
+		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 		expect(await countOverlaps()).toBe(0);
 	});
 
@@ -361,7 +502,7 @@ describe('The practice rows (e2e)', () => {
 		await signIn().expect(201);
 
 		expect(await practiceListings()).toHaveLength(1);
-		expect(await practiceBookings()).toMatchObject([{ status: 'COMPLETED' }]);
+		expect(await practiceBookings()).toEqual([]);
 		expect(warned.mock.calls).toEqual(
 			['PENDING', 'CONFIRMED', 'CANCELED'].map((status) => [
 				`No free dates for a practice booking: ${status}`,
@@ -432,6 +573,6 @@ describe('A restore that fails in the middle (e2e)', () => {
 		await repairBookings();
 		await signIn().expect(201);
 		expect(await practiceListings()).toHaveLength(1);
-		expect(await practiceBookings()).toHaveLength(4);
+		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 	});
 });

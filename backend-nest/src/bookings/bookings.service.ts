@@ -195,7 +195,7 @@ export class BookingsService {
 		if (datesChanged) {
 			updated = await this.moveDates(booking, dto, isManager);
 		} else if (statusChanged) {
-			updated = await this.changeStatus(id, newStatus, isManager);
+			updated = await this.changeStatus(booking, newStatus, isManager);
 		}
 		// Also when it was canceled before: the same request again finishes what Stripe did not do
 		if (dto.status === 'CANCELED') {
@@ -254,12 +254,16 @@ export class BookingsService {
 	}
 
 	private changeStatus(
-		id: number,
+		{ id, isPractice }: BookingWithUser,
 		status: BookingStatus,
 		isManager: boolean,
 	): Promise<BookingWithUser> {
 		return this.prisma.$transaction(async (tx) => {
 			const booking = await this.readLocked(tx, id);
+			// The daily restore of the demo has just made it an ordinary one, with other rights
+			if (booking.isPractice !== isPractice) {
+				throw new ConflictException(BOOKING_MESSAGES.status);
+			}
 			// The same change came twice at once: the second one has nothing to do
 			if (booking.status === status) {
 				return booking;
