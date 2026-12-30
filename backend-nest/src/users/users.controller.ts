@@ -1,8 +1,6 @@
-import { Body, Controller, Delete, Get, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { PaginationDto } from '../common/dto/pagination.dto';
@@ -14,7 +12,6 @@ import { UsersService } from './users.service';
 @ApiTags('users')
 @ApiBearerAuth()
 @Controller('users')
-@UseGuards(JwtAuthGuard)
 export class UsersController {
 	constructor(private usersService: UsersService) {}
 
@@ -40,7 +37,6 @@ export class UsersController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — manager role required' })
 	@Get()
-	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)
 	findAll(@Query() dto: PaginationDto, @CurrentUser() user: JwtPayload) {
 		return this.usersService.findAll(dto, user.sub, user.role);
@@ -53,7 +49,6 @@ export class UsersController {
 	@ApiResponse({ status: 403, description: 'Forbidden — manager role required' })
 	@ApiResponse({ status: 404, description: 'User not found' })
 	@Put(':id/role')
-	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)
 	updateRole(
 		@Param('id', IdPipe) id: number,
@@ -73,7 +68,6 @@ export class UsersController {
 		description: 'User has bookings with payments, or accommodations with bookings not over',
 	})
 	@Delete(':id')
-	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)
 	remove(@Param('id', IdPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.usersService.remove(id, user.sub);

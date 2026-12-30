@@ -91,7 +91,7 @@ Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 After green checks on `main`, CI asks Render to deploy the NestJS API. Vercel deploys the frontend.
 
-> **Team project** (2 developers): Frontend + NestJS backend — [Oksana Pokhvalenko](https://github.com/Opokhvalenko), Spring Boot backend — [Yaroslav Pryshchepa](https://github.com/yaroslav-pryshchepa). The project started with Spring Boot on Azure, later NestJS was added as an alternative backend with Prisma, Swagger, refresh tokens and Stripe webhooks.
+> **Team project** (2 developers): Frontend + NestJS backend — [Oksana Pokhvalenko](https://github.com/Opokhvalenko), Spring Boot backend — [Yaroslav Pryshchepa](https://github.com/yaroslav-pryshchepa). The project started with Spring Boot on Azure, later NestJS was added as an alternative backend with Prisma, Swagger, sessions in a cookie and Stripe webhooks.
 
 ## Features
 
@@ -133,7 +133,7 @@ heartland-homes/
 │   └── ...
 ├── backend-nest/          # NestJS 11 + Prisma + PostgreSQL
 │   ├── src/
-│   │   ├── auth/              # JWT + Refresh tokens
+│   │   ├── auth/              # Sign-in, sessions, guards
 │   │   ├── users/             # User CRUD + roles
 │   │   ├── accommodations/    # CRUD + search + status
 │   │   ├── bookings/          # CRUD + overlap check
@@ -251,7 +251,7 @@ Run each command from the root of the repository. The API tests use their own da
 - **Every request fails:** the NestJS API has to run on port 3000, the site passes `/api` to it
 - **CORS (Spring Boot):** check `CORS_ALLOWED_ORIGINS`
 - **Stripe:** verify API keys and webhook secret
-- **JWT expired:** token lifetime is 1h by default, refresh token available (NestJS)
+- **JWT expired:** token lifetime is 1h by default; `POST /auth/refresh` gives a new one while the session cookie is alive, 7 days (NestJS)
 - **DB:** check PostgreSQL connection string
 - **Render cold start:** first request may take up to 5 minutes on free tier — please wait
 

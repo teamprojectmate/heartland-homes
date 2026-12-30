@@ -1,6 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from '../common/decorators/access.decorator';
 
 interface HealthResponse {
 	status: 'ok';
@@ -9,6 +10,7 @@ interface HealthResponse {
 
 @ApiTags('Health')
 @Controller('health')
+@Public()
 export class HealthController {
 	constructor(private readonly configService: ConfigService) {}
 

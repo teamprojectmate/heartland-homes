@@ -1,3 +1,6 @@
+-- Prisma runs every statement on its own, so the transaction has to be written here
+BEGIN;
+
 -- All bookings of demo accounts that are confirmed or completed while their payment is not finished,
 -- mostly practice ones that the daily restore turned into ordinary ones. They hold their dates forever.
 -- As waiting ones they are canceled by a later visit, once the time to pay is over and Stripe agrees.
@@ -14,3 +17,5 @@ WHERE u."id" = b."userId" AND p."bookingId" = b."id"
 	AND u."isDemo" AND NOT b."isPractice"
 	AND b."status" IN ('CONFIRMED', 'COMPLETED')
 	AND p."status" NOT IN ('PAID', 'REFUNDED');
+
+COMMIT;

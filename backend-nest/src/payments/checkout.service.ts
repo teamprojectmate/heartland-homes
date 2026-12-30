@@ -2,6 +2,7 @@ import {
 	BadGatewayException,
 	BadRequestException,
 	ConflictException,
+	ForbiddenException,
 	Injectable,
 	Logger,
 } from '@nestjs/common';
@@ -133,7 +134,7 @@ export class CheckoutService {
 		});
 
 		if (booking.userId !== userId) {
-			throw new BadRequestException('You can only pay for your own bookings');
+			throw new ForbiddenException('You can only pay for your own bookings');
 		}
 		if (booking.status === 'CANCELED') {
 			throw new BadRequestException('Cannot pay for a canceled booking');

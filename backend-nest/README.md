@@ -8,7 +8,7 @@ REST API for the Heartland Homes vacation rental platform. Built with NestJS, Ty
 |----------|-----------|
 | Framework | NestJS 11, TypeScript (strict mode) |
 | Database | PostgreSQL + Prisma ORM |
-| Auth | JWT (access + refresh tokens) |
+| Auth | JWT access token + session in an `HttpOnly` cookie |
 | Payments | Stripe Checkout |
 | Validation | class-validator + class-transformer |
 | Docs | Swagger (auto-generated) |
@@ -54,7 +54,7 @@ Swagger: http://localhost:3000/api/docs
 
 ```
 src/
-├── auth/           JWT strategy, login, register, guards
+├── auth/           Login, register, sessions, guards
 ├── users/          User CRUD, roles management
 ├── accommodations/ CRUD, search, filters, pagination
 ├── bookings/       CRUD, price calculation

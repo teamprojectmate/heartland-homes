@@ -15,6 +15,7 @@ import {
 
 const SIGN_IN_LIMIT = 10;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
+const PROFILE = ['createdAt', 'email', 'firstName', 'id', 'isDemo', 'lastName', 'role'];
 const ALL_STATUSES = ['CANCELED', 'CONFIRMED', 'PENDING'];
 
 let app: NestExpressApplication;
@@ -95,8 +96,12 @@ describe('Demo sign-in (e2e)', () => {
 		['CUSTOMER', () => guest],
 		['MANAGER', () => manager],
 	])('%s: opens the demo account with working tokens', async (role, account) => {
-		const { body } = await signIn(role).expect(201);
+		const { body, headers } = await signIn(role).expect(200);
+		const cookie = headers['set-cookie']?.[0] ?? '';
+		expect(Object.keys(body).sort()).toEqual(['token', 'user']);
 		expect(body.user).toMatchObject({ id: account().id, role });
+		// The whole row of the account holds its password
+		expect(Object.keys(body.user).sort()).toEqual(PROFILE);
 
 		const me = await request(app.getHttpServer())
 			.get('/users/me')
@@ -105,8 +110,21 @@ describe('Demo sign-in (e2e)', () => {
 		expect(me.body).toMatchObject({ id: account().id, isDemo: true });
 		await request(app.getHttpServer())
 			.post('/auth/refresh')
-			.send({ refreshToken: body.refreshToken })
-			.expect(201);
+			.set('Cookie', cookie)
+			.send({})
+			.expect(200);
+	});
+
+	it('ends the session that this browser had', async () => {
+		const first = await signIn('CUSTOMER').expect(200);
+		await signIn('MANAGER')
+			.set('Cookie', first.headers['set-cookie']?.[0] ?? '')
+			.expect(200);
+
+		await request(app.getHttpServer())
+			.get('/users/me')
+			.set('Authorization', `Bearer ${first.body.token}`)
+			.expect(401);
 	});
 
 	it.each([['ADMIN'], [undefined], [['MANAGER']], [{ not: 'CUSTOMER' }]])(
@@ -127,7 +145,7 @@ describe('Demo sign-in (e2e)', () => {
 
 	it('has the same limit as the ordinary sign-in', async () => {
 		for (let index = 0; index < SIGN_IN_LIMIT; index++) {
-			await signIn().expect(201);
+			await signIn().expect(200);
 		}
 		await signIn().expect(429);
 	});
@@ -135,7 +153,7 @@ describe('Demo sign-in (e2e)', () => {
 
 describe('The practice rows (e2e)', () => {
 	it('the first sign-in brings a listing to approve and a booking in each status of the future', async () => {
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		expect(await practiceListings()).toMatchObject([
 			{ status: 'REQUIRES_VERIFICATION', userId: guest.id },
@@ -160,7 +178,7 @@ describe('The practice rows (e2e)', () => {
 	});
 
 	it('the demo manager can use them', async () => {
-		const { body } = await signIn().expect(201);
+		const { body } = await signIn().expect(200);
 		const [listing] = await practiceListings();
 		const server = request(app.getHttpServer());
 
@@ -185,7 +203,7 @@ describe('The practice rows (e2e)', () => {
 
 	it('several sign-ins at once restore once', async () => {
 		await Promise.all(
-			['CUSTOMER', 'MANAGER', 'CUSTOMER', 'MANAGER'].map((r) => signIn(r).expect(201)),
+			['CUSTOMER', 'MANAGER', 'CUSTOMER', 'MANAGER'].map((r) => signIn(r).expect(200)),
 		);
 
 		expect(await practiceListings()).toHaveLength(1);
@@ -208,7 +226,7 @@ describe('The practice rows (e2e)', () => {
 		});
 		await locked;
 		try {
-			await signIn().timeout(3000).expect(201);
+			await signIn().timeout(3000).expect(200);
 			expect(await practiceBookings()).toEqual([]);
 		} finally {
 			finish();
@@ -217,7 +235,7 @@ describe('The practice rows (e2e)', () => {
 	});
 
 	it('the second sign-in of the day changes nothing, the next day restores', async () => {
-		await signIn().expect(201);
+		await signIn().expect(200);
 		await prisma.accommodation.updateMany({
 			where: { demoKind: 'PRACTICE' },
 			data: { status: 'PERMITTED' },
@@ -234,11 +252,11 @@ describe('The practice rows (e2e)', () => {
 		await prisma.booking.delete({ where: { id: deleted?.id } });
 		const before = [await practiceListings(), await practiceBookings()];
 
-		await signIn().expect(201);
+		await signIn().expect(200);
 		expect([await practiceListings(), await practiceBookings()]).toEqual(before);
 
 		await nextDay();
-		await signIn().expect(201);
+		await signIn().expect(200);
 		expect(await practiceListings()).toMatchObject([
 			{ id: before[0]?.[0]?.id, status: 'REQUIRES_VERIFICATION' },
 		]);
@@ -263,9 +281,9 @@ describe('The practice rows (e2e)', () => {
 			]);
 		const before = await readVisitors();
 
-		await signIn().expect(201);
+		await signIn().expect(200);
 		await nextDay();
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 		expect(await countOverlaps()).toBe(0);
@@ -273,7 +291,7 @@ describe('The practice rows (e2e)', () => {
 	});
 
 	it('a practice booking with a payment becomes an ordinary one, a new one takes its place', async () => {
-		await signIn().expect(201);
+		await signIn().expect(200);
 		const paid = (await practiceBookings()).find(({ status }) => status === 'PENDING');
 		const payment = await prisma.payment.create({
 			data: {
@@ -285,7 +303,7 @@ describe('The practice rows (e2e)', () => {
 		});
 
 		await nextDay();
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		expect(await prisma.booking.findUnique({ where: { id: paid?.id } })).toMatchObject({
 			isPractice: false,
@@ -309,7 +327,7 @@ describe('The practice rows (e2e)', () => {
 		['COMPLETED', 'REFUNDED', 'COMPLETED'],
 		['CANCELED', 'CANCELED', 'CANCELED'],
 	])('a practice booking %s with a payment %s stays as %s', async (status, payment, expected) => {
-		await signIn().expect(201);
+		await signIn().expect(200);
 		const [booking] = await practiceBookings();
 		await prisma.booking.update({
 			where: { id: booking?.id },
@@ -317,7 +335,7 @@ describe('The practice rows (e2e)', () => {
 		});
 
 		await nextDay();
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		expect(await prisma.booking.findUnique({ where: { id: booking?.id } })).toMatchObject({
 			isPractice: false,
@@ -333,9 +351,9 @@ describe('The practice rows (e2e)', () => {
 			data: { status: 'CONFIRMED', payment: { create: { amount: 600 } } },
 		});
 
-		await signIn().expect(201);
+		await signIn().expect(200);
 		await nextDay();
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		expect(await prisma.booking.findUnique({ where: { id } })).toMatchObject({
 			isPractice: false,
@@ -344,7 +362,7 @@ describe('The practice rows (e2e)', () => {
 	});
 
 	it('a click of the demo manager during the restore does not confirm an unpaid booking', async () => {
-		const { body } = await signIn().expect(201);
+		const { body } = await signIn().expect(200);
 		const [booking] = await practiceBookings();
 		const id = booking?.id ?? 0;
 		await prisma.payment.create({ data: { bookingId: id, amount: 600 } });
@@ -355,7 +373,7 @@ describe('The practice rows (e2e)', () => {
 				.put(`/bookings/${id}`)
 				.set('Authorization', `Bearer ${body.token}`)
 				.send({ status: 'CONFIRMED' });
-		expect(await inOrder(prisma, 'bookings', id, [signIn, confirm])).toEqual([201, 409]);
+		expect(await inOrder(prisma, 'bookings', id, [signIn, confirm])).toEqual([200, 409]);
 
 		expect(await prisma.booking.findUnique({ where: { id } })).toMatchObject({
 			isPractice: false,
@@ -364,7 +382,7 @@ describe('The practice rows (e2e)', () => {
 	});
 
 	it('the dates of a stay that was completed without its money become free', async () => {
-		await signIn().expect(201);
+		await signIn().expect(200);
 		const [booking] = await practiceBookings();
 		const accommodationId = booking?.accommodationId ?? 0;
 		await prisma.booking.update({
@@ -376,7 +394,7 @@ describe('The practice rows (e2e)', () => {
 			},
 		});
 		await nextDay();
-		await signIn().expect(201);
+		await signIn().expect(200);
 		// Only the old one: the restore has put new practice bookings on other dates
 		await prisma.booking.deleteMany({ where: { isPractice: true } });
 
@@ -402,7 +420,7 @@ describe('The practice rows (e2e)', () => {
 		await createBooking(booked.id, visitor.id, today, 3);
 		const ofVisitor = await add(visitor.id, 'REQUIRES_VERIFICATION');
 
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		const left = await prisma.accommodation.findMany({
 			where: { demoKind: null },
@@ -418,7 +436,7 @@ describe('The practice rows (e2e)', () => {
 		let restoring: Promise<unknown> = Promise.resolve();
 		await prisma.$transaction(async (tx) => {
 			await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${listing.id} FOR UPDATE`;
-			restoring = signIn().expect(201).then();
+			restoring = signIn().expect(200).then();
 			await expectWaiting(prisma, 1);
 			await tx.booking.create({
 				data: {
@@ -441,7 +459,7 @@ describe('The practice rows (e2e)', () => {
 		await prisma.$transaction(
 			async (tx) => {
 				await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${listing.id} FOR UPDATE`;
-				await signIn().timeout(5000).expect(201);
+				await signIn().timeout(5000).expect(200);
 			},
 			{ timeout: 10_000 },
 		);
@@ -451,19 +469,19 @@ describe('The practice rows (e2e)', () => {
 		);
 		expect(await lastRestore()).toBeNull();
 
-		await signIn().expect(201);
+		await signIn().expect(200);
 		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 	}, 15_000);
 
 	it('a payment that starts during the restore keeps its booking', async () => {
-		await signIn().expect(201);
+		await signIn().expect(200);
 		const booking = (await practiceBookings()).find(({ status }) => status === 'PENDING');
 		await nextDay();
 
 		let restoring: Promise<unknown> = Promise.resolve();
 		await prisma.$transaction(async (tx) => {
 			await tx.payment.create({ data: { bookingId: booking?.id ?? 0, amount: 600 } });
-			restoring = signIn().expect(201).then();
+			restoring = signIn().expect(200).then();
 			await expectWaiting(prisma, 1);
 		});
 		await restoring;
@@ -481,7 +499,7 @@ describe('The practice rows (e2e)', () => {
 		await prisma.accommodation.deleteMany({ where: { id: { in: others } } });
 		await createBooking(free ?? 0, visitor.id, today, 20);
 
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 		expect(await countOverlaps()).toBe(0);
@@ -493,7 +511,7 @@ describe('The practice rows (e2e)', () => {
 		let restoring: Promise<unknown> = Promise.resolve();
 		await prisma.$transaction(async (tx) => {
 			await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${id} FOR UPDATE`;
-			restoring = signIn().expect(201).then();
+			restoring = signIn().expect(200).then();
 			await expectWaiting(prisma, 1);
 			await tx.booking.create({
 				data: {
@@ -517,7 +535,7 @@ describe('The practice rows (e2e)', () => {
 			await createBooking(id, visitor.id, kyivDay(new Date()), 1000);
 		}
 
-		await signIn().expect(201);
+		await signIn().expect(200);
 
 		expect(await practiceListings()).toHaveLength(1);
 		expect(await practiceBookings()).toEqual([]);
@@ -548,7 +566,7 @@ describe('The practice rows (e2e)', () => {
 				],
 			});
 			try {
-				await signIn().expect(201);
+				await signIn().expect(200);
 			} finally {
 				jest.useRealTimers();
 			}
@@ -578,7 +596,7 @@ describe('A restore that fails in the middle (e2e)', () => {
 		const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
 		await breakBookings();
 
-		const { body } = await signIn().expect(201);
+		const { body } = await signIn().expect(200);
 		expect(body.token).toEqual(expect.any(String));
 		expect(logged).toHaveBeenCalledWith(
 			'Practice rows were not restored',
@@ -589,7 +607,7 @@ describe('A restore that fails in the middle (e2e)', () => {
 		await expectNoLocks();
 
 		await repairBookings();
-		await signIn().expect(201);
+		await signIn().expect(200);
 		expect(await practiceListings()).toHaveLength(1);
 		expect(await practiceBookings()).toHaveLength(ALL_STATUSES.length);
 	});

@@ -1,20 +1,7 @@
-import {
-	Body,
-	Controller,
-	Delete,
-	Get,
-	Param,
-	Patch,
-	Post,
-	Put,
-	Query,
-	UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { GuestAllowed } from '../common/decorators/access.decorator';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { PaginationDto } from '../common/dto/pagination.dto';
@@ -33,7 +20,7 @@ export class AccommodationsController {
 	@ApiOperation({ summary: 'Search accommodations by filters' })
 	@ApiResponse({ status: 200, description: 'Search results returned' })
 	@Get('search')
-	@UseGuards(OptionalJwtAuthGuard)
+	@GuestAllowed()
 	@ApiBearerAuth()
 	search(@Query() dto: SearchAccommodationDto, @CurrentUser() viewer?: JwtPayload) {
 		return this.accommodationsService.search(dto, viewer);
@@ -43,7 +30,6 @@ export class AccommodationsController {
 	@ApiResponse({ status: 200, description: 'List of user accommodations' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@Get('me')
-	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()
 	findMyAccommodations(@CurrentUser() user: JwtPayload) {
 		return this.accommodationsService.findMyAccommodations(user.sub);
@@ -53,7 +39,7 @@ export class AccommodationsController {
 	@ApiResponse({ status: 200, description: 'List of booked date ranges' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
 	@Get(':id/booked-dates')
-	@UseGuards(OptionalJwtAuthGuard)
+	@GuestAllowed()
 	@ApiBearerAuth()
 	getBookedDates(@Param('id', IdPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
 		return this.accommodationsService.getBookedDates(id, viewer);
@@ -63,7 +49,7 @@ export class AccommodationsController {
 	@ApiResponse({ status: 200, description: 'Accommodation found' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
 	@Get(':id')
-	@UseGuards(OptionalJwtAuthGuard)
+	@GuestAllowed()
 	@ApiBearerAuth()
 	findOne(@Param('id', IdPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
 		return this.accommodationsService.findOne(id, viewer);
@@ -72,7 +58,7 @@ export class AccommodationsController {
 	@ApiOperation({ summary: 'Get all accommodations with pagination' })
 	@ApiResponse({ status: 200, description: 'Paginated list of accommodations' })
 	@Get()
-	@UseGuards(OptionalJwtAuthGuard)
+	@GuestAllowed()
 	@ApiBearerAuth()
 	findAll(@Query() dto: PaginationDto, @CurrentUser() viewer?: JwtPayload) {
 		const searchDto = Object.assign(new SearchAccommodationDto(), dto);
@@ -84,7 +70,6 @@ export class AccommodationsController {
 	@ApiResponse({ status: 400, description: 'Bad request — invalid input' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@Post()
-	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()
 	create(@Body() dto: CreateAccommodationDto, @CurrentUser() user: JwtPayload) {
 		return this.accommodationsService.create(dto, user.sub);
@@ -97,7 +82,6 @@ export class AccommodationsController {
 	@ApiResponse({ status: 403, description: 'Forbidden — not the owner' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
 	@Put(':id')
-	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()
 	update(
 		@Param('id', IdPipe) id: number,
@@ -114,7 +98,6 @@ export class AccommodationsController {
 	@ApiResponse({ status: 403, description: 'Forbidden — manager role required' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
 	@Patch(':id/status')
-	@UseGuards(JwtAuthGuard, RolesGuard)
 	@Roles(Role.MANAGER)
 	@ApiBearerAuth()
 	updateStatus(
@@ -135,7 +118,6 @@ export class AccommodationsController {
 		description: 'Accommodation has bookings with payments, or not over',
 	})
 	@Delete(':id')
-	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()
 	remove(@Param('id', IdPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.accommodationsService.remove(id, user.sub, user.role);

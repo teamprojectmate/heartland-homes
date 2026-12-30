@@ -12,16 +12,7 @@ import { DemoService } from '../demo/demo.service';
 import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UpdateUserDto } from './dto/update-user.dto';
-
-const USER_SELECT = {
-	id: true,
-	email: true,
-	firstName: true,
-	lastName: true,
-	role: true,
-	isDemo: true,
-	createdAt: true,
-} as const;
+import { USER_SELECT } from './user-profile';
 
 @Injectable()
 export class UsersService {

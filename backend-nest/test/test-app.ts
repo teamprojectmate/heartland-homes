@@ -1,9 +1,12 @@
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage, type ThrottlerStorageService } from '@nestjs/throttler';
 import type { Prisma, Role, User } from '@prisma/client';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { ACCESS_TOKEN_TYPE } from '../src/auth/auth.constants';
+import { SessionsService } from '../src/auth/sessions.service';
 import { addDays, kyivDay } from '../src/common/calendar';
 import { APP_OPTIONS, configureApp } from '../src/configure-app';
 import { StripeGateway } from '../src/payments/stripe-gateway.service';
@@ -33,20 +36,37 @@ export async function clearDatabase(app: NestExpressApplication): Promise<void> 
 	await prisma.demoRestore.updateMany({ data: { restoredOn: null } });
 }
 
-export function createUser(
+/** Forgets the requests that the limits have counted, and the timers that would count them back. */
+export function clearLimits(app: NestExpressApplication): void {
+	const counters = app.get<ThrottlerStorageService>(ThrottlerStorage);
+	counters.onApplicationShutdown();
+	counters.storage.clear();
+}
+
+const sessionIds = new Map<number, number>();
+
+/** The person is signed in at once: `authHeader` gives the token. */
+export async function createUser(
 	app: NestExpressApplication,
 	email: string,
 	role: Role = 'CUSTOMER',
 ): Promise<User> {
-	return app.get(PrismaService).user.create({
+	const user = await app.get(PrismaService).user.create({
 		data: { email, role, password: 'not-a-real-hash', firstName: 'Test', lastName: 'User' },
 	});
+	const { id } = await app.get(SessionsService).open(user.id);
+	sessionIds.set(user.id, id);
+	return user;
 }
 
 /** Signs the token without the sign-in request, because the number of those is limited. */
-export function authHeader(app: NestExpressApplication, user: User): string {
-	const token = app.get(JwtService).sign({ sub: user.id, email: user.email, role: user.role });
-	return `Bearer ${token}`;
+export function authHeader(
+	app: NestExpressApplication,
+	user: User,
+	options?: JwtSignOptions,
+): string {
+	const payload = { sub: user.id, sid: sessionIds.get(user.id), tokenType: ACCESS_TOKEN_TYPE };
+	return `Bearer ${app.get(JwtService).sign(payload, options)}`;
 }
 
 export function createAccommodation(

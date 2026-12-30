@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import type { Accommodation, AccommodationStatus, Booking, Role, User } from '@prisma/client';
 import type { UpdateBookingDto } from '../bookings/dto/update-booking.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { USER_SELECT, type UserProfile } from '../users/user-profile';
 import { DEMO_MESSAGES } from './demo.constants';
 
 const PRACTICE_LISTING_STATUSES: readonly AccommodationStatus[] = ['PERMITTED', 'REJECTED'];
@@ -18,10 +19,11 @@ export class DemoService {
 	constructor(private prisma: PrismaService) {}
 
 	/** The account behind a demo button: the oldest one, so that everybody gets the same. */
-	async findAccount(role: Role): Promise<User> {
+	async findAccount(role: Role): Promise<UserProfile> {
 		const account = await this.prisma.user.findFirst({
 			where: { isDemo: true, role },
 			orderBy: { id: 'asc' },
+			select: USER_SELECT,
 		});
 		if (!account) {
 			throw new NotFoundException('Demo account not found');

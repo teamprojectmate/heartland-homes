@@ -58,6 +58,7 @@ model User {
   firstName    String
   lastName     String
   role         Role     @default(CUSTOMER)
+  /// Not used any more. The version before the table of sessions still reads it during a deploy
   refreshToken String?
   isDemo       Boolean  @default(false)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
@@ -65,8 +66,24 @@ model User {
 
   accommodations Accommodation[]
   bookings       Booking[]
+  sessions       Session[]
 
   @@map("users")
+}
+
+/// One sign-in in one browser. The key itself is only in the cookie of that browser
+model Session {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
 }
 
 model Accommodation {

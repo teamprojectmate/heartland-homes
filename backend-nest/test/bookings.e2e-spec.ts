@@ -148,7 +148,7 @@ describe('Bookings on a real database (e2e)', () => {
 				.post('/payments')
 				.set('Authorization', stranger)
 				.send({ bookingId: booking.id })
-				.expect(400);
+				.expect(403);
 
 			expect(response.body.message).toBe('You can only pay for your own bookings');
 			expect(createStripeSession).not.toHaveBeenCalled();

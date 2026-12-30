@@ -365,13 +365,13 @@ describe('Dates that unpaid demo bookings hold, on rows of the previous version'
 		[7, 'CONFIRMED', null, 'CONFIRMED'],
 		[8, 'CANCELED', 'CANCELED', 'CANCELED'],
 	];
-	const waitForLock = async () => {
+	const waitForLock = async (waiting = 1) => {
 		for (let attempt = 0; attempt < 100; attempt++) {
 			const { rowCount } = await server.query(
 				`SELECT 1 FROM pg_stat_activity WHERE datname = $1 AND wait_event_type = 'Lock'`,
 				[OLD_DATABASE],
 			);
-			if (rowCount) {
+			if (rowCount && rowCount >= waiting) {
 				return;
 			}
 			await new Promise((resolve) => setTimeout(resolve, 20));
@@ -379,7 +379,10 @@ describe('Dates that unpaid demo bookings hold, on rows of the previous version'
 		throw new Error('The migration does not wait');
 	};
 	const migrated = async () => {
-		await old.query(readMigration(FREE_DEMO_DATES));
+		// Prisma sends every statement on its own too
+		for (const statement of readMigration(FREE_DEMO_DATES).split(/;$/m)) {
+			await old.query(statement);
+		}
 		const { rows } = await old.query('SELECT status FROM bookings ORDER BY id');
 		return rows.map(({ status }) => status);
 	};
@@ -415,6 +418,36 @@ describe('Dates that unpaid demo bookings hold, on rows of the previous version'
 			expect((await migrating)[0]).toBe('CONFIRMED');
 		} finally {
 			await paying.end();
+		}
+	});
+
+	it('a payment that stands in line behind the migration keeps its booking confirmed', async () => {
+		await old.query('UPDATE users SET "isDemo" = true');
+		const holding = new Client({ connectionString: addressOf(OLD_DATABASE) });
+		const paying = new Client({ connectionString: addressOf(OLD_DATABASE) });
+		await Promise.all([holding.connect(), paying.connect()]);
+		try {
+			const lock = 'SELECT id FROM bookings WHERE id = 1 FOR UPDATE';
+			await holding.query('BEGIN');
+			await holding.query(lock);
+			const migrating = migrated();
+			await waitForLock();
+			await paying.query('BEGIN');
+			const inLine = paying.query(lock);
+			await waitForLock(2);
+			await holding.query('COMMIT');
+			await inLine;
+			// Time for a migration without a transaction to read the payment too early
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			await paying.query(`UPDATE payments SET status = 'PAID' WHERE "bookingId" = 1`);
+			await paying.query(`UPDATE bookings SET status = 'CONFIRMED' WHERE id = 1`);
+			await paying.query('COMMIT');
+			await migrating;
+
+			const { rows } = await old.query('SELECT status FROM bookings WHERE id = 1');
+			expect(rows).toEqual([{ status: 'CONFIRMED' }]);
+		} finally {
+			await Promise.all([holding.end(), paying.end()]);
 		}
 	});
 

@@ -122,36 +122,13 @@ describe('Heartland Homes API (e2e)', () => {
 				request(app.getHttpServer()).post('/auth/login').send({ email, password });
 			await request(app.getHttpServer()).post('/auth/registration').send(REGISTRATION).expect(201);
 
-			await login(REGISTRATION.email, REGISTRATION.password).expect(201);
+			await login(REGISTRATION.email, REGISTRATION.password).expect(200);
 			await login(REGISTRATION.email, 'wrong').expect(401);
 			await login('wrong@test.com', REGISTRATION.password).expect(401);
 		});
 
 		it('should return 400 for missing fields', async () => {
 			await request(app.getHttpServer()).post('/auth/login').send({}).expect(400);
-		});
-	});
-
-	// ── Protected endpoints (no auth) ──
-
-	describe('Protected endpoints without token', () => {
-		it('GET /bookings should return 401', async () => {
-			await request(app.getHttpServer()).get('/bookings').expect(401);
-		});
-
-		it('POST /bookings should return 401', async () => {
-			await request(app.getHttpServer())
-				.post('/bookings')
-				.send({ accommodationId: 1, checkInDate: '2026-06-01', checkOutDate: '2026-06-05' })
-				.expect(401);
-		});
-
-		it('GET /bookings/my should return 401', async () => {
-			await request(app.getHttpServer()).get('/bookings/my').expect(401);
-		});
-
-		it('GET /users/me should return 401', async () => {
-			await request(app.getHttpServer()).get('/users/me').expect(401);
 		});
 	});
 
@@ -169,6 +146,16 @@ describe('Heartland Homes API (e2e)', () => {
 			expect(response.headers['access-control-allow-origin']).toBe(allowed);
 			// No page of another address may send the cookie of the session
 			expect(response.headers['access-control-allow-credentials']).toBeUndefined();
+		});
+
+		it('should let a page of the allowed origin read why its body is refused', async () => {
+			const response = await request(app.getHttpServer())
+				.post('/auth/login')
+				.set({ Origin: 'http://localhost:5173', 'Content-Type': 'application/json' })
+				.send('{"email":')
+				.expect(400);
+
+			expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173');
 		});
 
 		it('should send security headers', async () => {

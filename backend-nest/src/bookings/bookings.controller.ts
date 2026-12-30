@@ -1,8 +1,6 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { IdPipe } from '../common/pipes/id.pipe';
@@ -14,7 +12,6 @@ import { UpdateBookingDto } from './dto/update-booking.dto';
 @ApiTags('bookings')
 @ApiBearerAuth()
 @Controller('bookings')
-@UseGuards(JwtAuthGuard)
 export class BookingsController {
 	constructor(private bookingsService: BookingsService) {}
 
@@ -41,7 +38,6 @@ export class BookingsController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — manager role required' })
 	@Get()
-	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)
 	findAll(@Query() dto: SearchBookingDto, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.findAll(dto, user.sub, user.role);
