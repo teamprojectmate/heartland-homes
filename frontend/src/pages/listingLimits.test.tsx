@@ -15,8 +15,11 @@ vi.mock('../components/BaseMap', () => ({ default: () => null }));
 vi.mock('../components/MapPicker', () => ({
 	default: ({ onSelect }: { onSelect: (point: object) => void }) => (
 		<>
+			<button type="button" onClick={() => onSelect({ latitude: '95', longitude: '30' })}>
+				Bad Latitude
+			</button>
 			<button type="button" onClick={() => onSelect({ latitude: '50', longitude: '640' })}>
-				Bad point
+				Bad Longitude
 			</button>
 			<button type="button" onClick={() => onSelect({ latitude: '50', longitude: '30' })}>
 				Good point
@@ -143,17 +146,18 @@ it.each<[string, ReactElement, string, string]>([
 	},
 );
 
-it.each<[string, ReactElement]>([
-	['a new listing', CREATE],
-	['own listing', EDIT],
-])('%s: a bad point on the map says so until a good one is chosen', async (_, page) => {
+it.each<[string, string, ReactElement]>([
+	['a new listing', 'Latitude', CREATE],
+	['a new listing', 'Longitude', CREATE],
+	['own listing', 'Latitude', EDIT],
+	['own listing', 'Longitude', EDIT],
+])('%s: a bad %s on the map says so until a good one is chosen', async (_, field, page) => {
 	open(page);
-	fireEvent.click(await screen.findByRole('button', { name: 'Bad point' }));
-	expect(await screen.findByText(/Longitude must be a number/)).toBeInTheDocument();
+	const message = new RegExp(`${field} must be a number`);
+	fireEvent.click(await screen.findByRole('button', { name: `Bad ${field}` }));
+	expect(await screen.findByText(message)).toBeInTheDocument();
 
 	fireEvent.click(screen.getByRole('button', { name: 'Good point' }));
 
-	await waitFor(() =>
-		expect(screen.queryByText(/Longitude must be a number/)).not.toBeInTheDocument(),
-	);
+	await waitFor(() => expect(screen.queryByText(message)).not.toBeInTheDocument());
 });

@@ -14,12 +14,12 @@ type Person = { id: number; firstName: string };
 let people: Person[];
 let asOldApi: boolean;
 
+const peopleOf = (length: number): Person[] =>
+	Array.from({ length }, (_, index) => ({ id: index + 2, firstName: `Person ${index + 1}` }));
+
 beforeEach(() => {
 	asOldApi = false;
-	people = Array.from({ length: 11 }, (_, index) => ({
-		id: index + 2,
-		firstName: `Person ${index + 1}`,
-	}));
+	people = peopleOf(11);
 	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(false);
 	vi.spyOn(window, 'confirm').mockReturnValue(true);
 	// jsdom has no layout
@@ -125,6 +125,8 @@ it.each([
 	['cards', true],
 ])('keeps the people and the heading while the next page is loading: %s', async (_, isPhone) => {
 	vi.mocked(isMobile.useIsMobile).mockReturnValue(isPhone);
+	// Three pages: on the second one only the loading can disable «Next»
+	people = peopleOf(21);
 	open();
 	const next = await screen.findByRole('button', { name: 'Next' });
 	let answer = (_page: unknown) => {};
@@ -142,11 +144,10 @@ it.each([
 	expect(screen.getByText(/^Person 1( |$)/)).toBeInTheDocument();
 	for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
 
-	answer({ data: { content: people.slice(PAGE_SIZE), totalPages: 2 } });
+	answer({ data: { content: people.slice(PAGE_SIZE, 2 * PAGE_SIZE), totalPages: 3 } });
 
 	expect(await screen.findByText(/^Person 11/)).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
-	expect(screen.getByRole('button', { name: /Delete/ })).toBeEnabled();
+	for (const button of screen.getAllByRole('button')) expect(button).toBeEnabled();
 });
 
 it('opens the last page that is left when the people of the next one are gone', async () => {

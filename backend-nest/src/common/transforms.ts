@@ -4,10 +4,15 @@ import type { TransformFnParams } from 'class-transformer';
 export const trimString = ({ value }: TransformFnParams): unknown =>
 	typeof value === 'string' ? value.trim() : value;
 
-/** `trimString` for every item of a list. */
+/**
+ * `trimString` for every item of a list. Half of an emoji becomes \ufffd: Prisma does this itself
+ * for a single text, but inside a list it fails with a 500.
+ */
 export const trimStrings = ({ value }: TransformFnParams): unknown =>
 	Array.isArray(value)
-		? value.map((item: unknown) => (typeof item === 'string' ? item.trim() : item))
+		? value.map((item: unknown) =>
+				typeof item === 'string' ? item.trim().replace(/\p{Surrogate}/gu, '\ufffd') : item,
+			)
 		: value;
 
 /**

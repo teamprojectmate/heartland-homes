@@ -293,6 +293,21 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 		);
 	});
 
+	it.each(['post', 'put'] as const)(
+		'%s: half of an emoji in amenities is replaced',
+		async (method) => {
+			const { id } = await createAccommodation(app, manager.id);
+			const path = method === 'post' ? '/accommodations' : `/accommodations/${id}`;
+			const { body } = await send(method, path, {
+				...LISTING,
+				amenities: ['\ud83d', 'Wi\ude00Fi', '😀'],
+			}).expect(method === 'post' ? 201 : 200);
+
+			const saved = await prisma.accommodation.findUnique({ where: { id: body.id } });
+			expect(saved?.amenities).toEqual(['\ufffd', 'Wi\ufffdFi', '😀']);
+		},
+	);
+
 	it('paymentType of the old page is accepted and means nothing', async () => {
 		const { body } = await send('post', '/payments', { bookingId: 1, paymentType: 'FINE' });
 		expect(body).toMatchObject({ statusCode: 404, message: 'Booking not found' });
@@ -302,6 +317,7 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 describe('The list of users (e2e)', () => {
 	let app: NestExpressApplication;
 	let manager: User;
+	let guest: User;
 	let ids: number[];
 
 	beforeAll(async () => {
@@ -310,7 +326,7 @@ describe('The list of users (e2e)', () => {
 		const prisma = app.get(PrismaService);
 		manager = await createUser(app, 'manager@test.com', 'MANAGER');
 		for (let index = 0; index < 11; index++) {
-			await createUser(app, `guest${index}@test.com`);
+			guest = await createUser(app, `guest${index}@test.com`);
 		}
 		// Registered at one moment: only the id keeps their order
 		await prisma.user.updateMany({ data: { createdAt: new Date('2026-01-01') } });
@@ -333,6 +349,12 @@ describe('The list of users (e2e)', () => {
 			.expect(200);
 		return { ...body, content: body.content.map(({ id }: User) => id) };
 	};
+
+	it('is only for managers', async () => {
+		const server = app.getHttpServer();
+		await request(server).get('/users').expect(401);
+		await request(server).get('/users').set('Authorization', authHeader(app, guest)).expect(403);
+	});
 
 	it('comes in pages, the newest first', async () => {
 		const page = { size: 5, totalElements: 12, totalPages: 3 };
