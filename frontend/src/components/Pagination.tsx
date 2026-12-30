@@ -4,9 +4,11 @@ type PaginationProps = {
 	page: number;
 	totalPages: number;
 	onPageChange: (page: number) => void;
+	/** The next page is on its way: the buttons wait for it. */
+	isLoading?: boolean;
 };
 
-const Pagination = ({ page, totalPages, onPageChange }: PaginationProps) => {
+const Pagination = ({ page, totalPages, onPageChange, isLoading = false }: PaginationProps) => {
 	const { t } = useTranslation();
 
 	if (totalPages <= 1) return null;
@@ -17,7 +19,7 @@ const Pagination = ({ page, totalPages, onPageChange }: PaginationProps) => {
 				type="button"
 				className="btn btn-outline"
 				onClick={() => onPageChange(page - 1)}
-				disabled={page === 0}
+				disabled={isLoading || page === 0}
 			>
 				{t('common.previous')}
 			</button>
@@ -30,7 +32,7 @@ const Pagination = ({ page, totalPages, onPageChange }: PaginationProps) => {
 				type="button"
 				className="btn btn-outline"
 				onClick={() => onPageChange(page + 1)}
-				disabled={page >= totalPages - 1}
+				disabled={isLoading || page >= totalPages - 1}
 			>
 				{t('common.next')}
 			</button>

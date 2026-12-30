@@ -25,9 +25,11 @@ interface ClickHandlerProps {
 const ClickHandler = ({ onSelect }: ClickHandlerProps): null => {
 	useMapEvents({
 		click(e) {
+			// A map that is zoomed out shows the world several times, with longitudes over 180
+			const { lat, lng } = e.latlng.wrap();
 			onSelect({
-				latitude: e.latlng.lat.toFixed(6),
-				longitude: e.latlng.lng.toFixed(6),
+				latitude: lat.toFixed(6),
+				longitude: lng.toFixed(6),
 			});
 		},
 	});

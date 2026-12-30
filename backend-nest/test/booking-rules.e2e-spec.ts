@@ -123,7 +123,7 @@ describe('Statuses (e2e)', () => {
 
 	it('an empty status is refused', async () => {
 		const { id } = await saveBooking();
-		await change('manager', id, { status: null }).expect(409);
+		await change('manager', id, { status: null }).expect(400);
 		expect((await read(id)).status).toBe('PENDING');
 	});
 

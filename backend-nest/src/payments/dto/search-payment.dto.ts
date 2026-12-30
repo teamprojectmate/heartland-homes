@@ -1,13 +1,13 @@
 import { PaymentStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsPositive } from 'class-validator';
+import { IsEnum, IsOptional } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+import { IsId } from '../../common/is-id.decorator';
 
 export class SearchPaymentDto extends PaginationDto {
 	@IsOptional()
 	@Type(() => Number)
-	@IsInt()
-	@IsPositive()
+	@IsId()
 	userId?: number;
 
 	@IsEnum(PaymentStatus)

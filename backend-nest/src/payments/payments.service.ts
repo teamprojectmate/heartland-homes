@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Payment, Prisma } from '@prisma/client';
-import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { PaginatedResponse, skipOf } from '../common/dto/pagination.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckoutService } from './checkout.service';
 import type { CreatePaymentDto } from './dto/create-payment.dto';
@@ -37,7 +37,7 @@ export class PaymentsService {
 		const [items, total] = await Promise.all([
 			this.prisma.payment.findMany({
 				where,
-				skip: dto.skip,
+				skip: skipOf(dto),
 				take: dto.size,
 				orderBy: { id: 'desc' },
 				include: PAYMENT_INCLUDE,
@@ -60,7 +60,7 @@ export class PaymentsService {
 		const [items, total] = await Promise.all([
 			this.prisma.payment.findMany({
 				where,
-				skip: dto.skip,
+				skip: skipOf(dto),
 				take: dto.size,
 				orderBy: { id: 'desc' },
 				include: PAYMENT_INCLUDE,

@@ -18,8 +18,8 @@ export const NO_FILTERS: SearchFilters = {
 };
 
 const FIRST_PAGE = 1;
-/** Far beyond any real list: the API cannot count to a page of twenty digits. */
-const MAX_PAGE = 1_000_000;
+/** Far beyond any real list: the API refuses bigger ones. */
+const MAX_PAGE = 10_000;
 
 const cleanType = (value: string) => {
 	const type = value.trim().toUpperCase();

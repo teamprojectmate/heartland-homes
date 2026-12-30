@@ -1,6 +1,7 @@
 {
 	"apiErrors": {
 		"Email already registered": "Цей email вже зареєстрований",
+		"email must be an email": "Невірний формат email",
 		"Invalid credentials": "Невірна електронна пошта або пароль",
 		"User not found": "Користувача не знайдено",
 		"Booking not found": "Бронювання не знайдено",
@@ -79,6 +80,8 @@
 		"User has accommodations with bookings that are not over": "Користувача не можна видалити: у його помешканнях є незавершені бронювання",
 		"This record already exists": "Такий запис уже існує",
 		"This record is connected to other records": "Цей запис пов'язаний з іншими записами",
-		"Record not found": "Запис не знайдено"
+		"Record not found": "Запис не знайдено",
+		"Text cannot contain a zero byte": "Текст містить символ, який не можна зберегти",
+		"Text is not valid Unicode": "Текст містить символ, який не можна прочитати"
 	}
 }

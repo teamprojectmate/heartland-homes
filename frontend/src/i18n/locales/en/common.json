@@ -144,7 +144,20 @@
 		"checkOutAfterCheckIn": "Must be after check-in date",
 		"firstNameRequired": "First name is required",
 		"lastNameRequired": "Last name is required",
-		"imageHttps": "The picture address must start with https://"
+		"imageHttps": "The picture address must start with https://",
+		"emailMax": "Email can have at most 254 characters",
+		"passwordNewMin": "Password must be at least 8 characters",
+		"passwordBytes": "The password is too long: at most 72 Latin letters or 36 Cyrillic ones",
+		"personNameMax": "At most 100 characters",
+		"nameMax": "Name can have at most 120 characters",
+		"cityMax": "City can have at most 100 characters",
+		"addressMax": "The whole address can have at most 200 characters",
+		"sizeMax": "At most 20 characters",
+		"amenitiesMax": "At most 30 amenities",
+		"amenityMax": "Each amenity can have at most 50 characters",
+		"imageMax": "The picture address can have at most 2048 characters",
+		"latitudeRange": "Latitude must be a number from -90 to 90",
+		"longitudeRange": "Longitude must be a number from -180 to 180"
 	},
 	"footer": {
 		"support": "Support",

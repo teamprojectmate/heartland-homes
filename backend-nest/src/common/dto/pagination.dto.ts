@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { INPUT_LIMITS } from '../input-limits';
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -8,23 +9,24 @@ export class PaginationDto {
 	@Type(() => Number)
 	@IsInt()
 	@Min(0)
+	@Max(INPUT_LIMITS.page)
 	page: number = 0;
 
 	@IsOptional()
 	@Type(() => Number)
 	@IsInt()
 	@Min(1)
-	@Max(100)
+	@Max(INPUT_LIMITS.pageSize)
 	size: number = DEFAULT_PAGE_SIZE;
 
 	@IsOptional()
 	@IsString()
+	@MaxLength(INPUT_LIMITS.sort)
 	sort?: string;
-
-	get skip(): number {
-		return this.page * this.size;
-	}
 }
+
+/** Not a getter of the class: `?skip=1` in an address would try to write to it. */
+export const skipOf = ({ page, size }: PaginationDto): number => page * size;
 
 export class PaginatedResponse<T> {
 	content: T[];

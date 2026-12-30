@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Accommodation, BookingStatus, Prisma, Role, User } from '@prisma/client';
 import { kyivDay } from '../common/calendar';
-import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { PaginatedResponse, skipOf } from '../common/dto/pagination.dto';
 import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
 import { hidePage } from '../payments/hide-page';
@@ -73,7 +73,7 @@ export class BookingsService {
 		const [items, total] = await Promise.all([
 			this.prisma.booking.findMany({
 				where,
-				skip: dto.skip,
+				skip: skipOf(dto),
 				take: dto.size,
 				orderBy: { createdAt: 'desc' },
 				include: BOOKING_INCLUDE,
@@ -98,7 +98,7 @@ export class BookingsService {
 		const [items, total] = await Promise.all([
 			this.prisma.booking.findMany({
 				where,
-				skip: dto.skip,
+				skip: skipOf(dto),
 				take: dto.size,
 				orderBy: { createdAt: 'desc' },
 				include: BOOKING_INCLUDE,

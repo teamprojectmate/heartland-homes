@@ -1,21 +1,11 @@
-import {
-	Body,
-	Controller,
-	Delete,
-	Get,
-	Param,
-	ParseIntPipe,
-	Post,
-	Put,
-	Query,
-	UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
+import { IdPipe } from '../common/pipes/id.pipe';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { SearchBookingDto } from './dto/search-booking.dto';
@@ -42,7 +32,7 @@ export class BookingsController {
 	@ApiResponse({ status: 403, description: 'Forbidden — not the owner' })
 	@ApiResponse({ status: 404, description: 'Booking not found' })
 	@Get(':id')
-	findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
+	findOne(@Param('id', IdPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.findOneForUser(id, user.sub, user.role);
 	}
 
@@ -82,7 +72,7 @@ export class BookingsController {
 	})
 	@Put(':id')
 	update(
-		@Param('id', ParseIntPipe) id: number,
+		@Param('id', IdPipe) id: number,
 		@Body() dto: UpdateBookingDto,
 		@CurrentUser() user: JwtPayload,
 	) {
@@ -99,7 +89,7 @@ export class BookingsController {
 		description: 'Booking has a payment, or a customer has not canceled it yet',
 	})
 	@Delete(':id')
-	remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
+	remove(@Param('id', IdPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.remove(id, user.sub, user.role);
 	}
 }

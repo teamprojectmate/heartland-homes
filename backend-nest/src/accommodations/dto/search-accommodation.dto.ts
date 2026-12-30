@@ -1,12 +1,14 @@
 import { AccommodationStatus, AccommodationType } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsEnum, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+import { INPUT_LIMITS } from '../../common/input-limits';
 import { trimString } from '../../common/transforms';
 
 export class SearchAccommodationDto extends PaginationDto {
 	@Transform(trimString)
 	@IsString()
+	@MaxLength(INPUT_LIMITS.city)
 	@IsOptional()
 	city?: string;
 

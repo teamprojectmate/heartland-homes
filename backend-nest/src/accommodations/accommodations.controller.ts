@@ -4,7 +4,6 @@ import {
 	Delete,
 	Get,
 	Param,
-	ParseIntPipe,
 	Patch,
 	Post,
 	Put,
@@ -19,6 +18,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { IdPipe } from '../common/pipes/id.pipe';
 import { AccommodationsService } from './accommodations.service';
 import { CreateAccommodationDto } from './dto/create-accommodation.dto';
 import { SearchAccommodationDto } from './dto/search-accommodation.dto';
@@ -55,7 +55,7 @@ export class AccommodationsController {
 	@Get(':id/booked-dates')
 	@UseGuards(OptionalJwtAuthGuard)
 	@ApiBearerAuth()
-	getBookedDates(@Param('id', ParseIntPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
+	getBookedDates(@Param('id', IdPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
 		return this.accommodationsService.getBookedDates(id, viewer);
 	}
 
@@ -65,7 +65,7 @@ export class AccommodationsController {
 	@Get(':id')
 	@UseGuards(OptionalJwtAuthGuard)
 	@ApiBearerAuth()
-	findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
+	findOne(@Param('id', IdPipe) id: number, @CurrentUser() viewer?: JwtPayload) {
 		return this.accommodationsService.findOne(id, viewer);
 	}
 
@@ -100,7 +100,7 @@ export class AccommodationsController {
 	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()
 	update(
-		@Param('id', ParseIntPipe) id: number,
+		@Param('id', IdPipe) id: number,
 		@Body() dto: UpdateAccommodationDto,
 		@CurrentUser() user: JwtPayload,
 	) {
@@ -118,7 +118,7 @@ export class AccommodationsController {
 	@Roles(Role.MANAGER)
 	@ApiBearerAuth()
 	updateStatus(
-		@Param('id', ParseIntPipe) id: number,
+		@Param('id', IdPipe) id: number,
 		@Body() dto: UpdateStatusDto,
 		@CurrentUser() user: JwtPayload,
 	) {
@@ -137,7 +137,7 @@ export class AccommodationsController {
 	@Delete(':id')
 	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()
-	remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
+	remove(@Param('id', IdPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.accommodationsService.remove(id, user.sub, user.role);
 	}
 }

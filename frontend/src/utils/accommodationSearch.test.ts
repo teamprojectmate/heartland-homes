@@ -34,7 +34,7 @@ describe('reading the address', () => {
 	});
 
 	it('keeps a page of twenty digits within what the API can count', () => {
-		expect(read('page=99999999999999999999').page).toBe(1_000_000);
+		expect(read('page=99999999999999999999').page).toBe(10_000);
 	});
 });
 

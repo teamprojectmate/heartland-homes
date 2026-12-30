@@ -325,6 +325,24 @@ describe('The practice rows (e2e)', () => {
 		});
 	});
 
+	it('an ordinary booking that is confirmed before its payment is finished stays confirmed', async () => {
+		const listing = await createAccommodation(app, visitor.id);
+		const { id } = await createBooking(listing.id, visitor.id, kyivDay(new Date()), 3);
+		await prisma.booking.update({
+			where: { id },
+			data: { status: 'CONFIRMED', payment: { create: { amount: 600 } } },
+		});
+
+		await signIn().expect(201);
+		await nextDay();
+		await signIn().expect(201);
+
+		expect(await prisma.booking.findUnique({ where: { id } })).toMatchObject({
+			isPractice: false,
+			status: 'CONFIRMED',
+		});
+	});
+
 	it('a click of the demo manager during the restore does not confirm an unpaid booking', async () => {
 		const { body } = await signIn().expect(201);
 		const [booking] = await practiceBookings();

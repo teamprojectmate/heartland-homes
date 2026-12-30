@@ -19,9 +19,10 @@ type AdminUserCardProps = {
 		isDemo?: boolean;
 	};
 	onDelete: (id: number) => void;
+	isLoading?: boolean;
 };
 
-const AdminUserCard = ({ user, onDelete }: AdminUserCardProps) => {
+const AdminUserCard = ({ user, onDelete, isLoading = false }: AdminUserCardProps) => {
 	const { t } = useTranslation();
 	const { user: currentUser } = useAppSelector((s) => s.auth);
 	const { canManageUser } = useDemoRules();
@@ -46,7 +47,12 @@ const AdminUserCard = ({ user, onDelete }: AdminUserCardProps) => {
 
 			{user.id !== currentUser?.id && canManageUser(user) && (
 				<div className="card-actions">
-					<button type="button" className="btn-inline btn-danger" onClick={() => onDelete(user.id)}>
+					<button
+						type="button"
+						className="btn-inline btn-danger"
+						onClick={() => onDelete(user.id)}
+						disabled={isLoading}
+					>
 						<Trash2 />
 						{t('common.delete')}
 					</button>

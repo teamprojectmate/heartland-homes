@@ -12,6 +12,8 @@ import { buildLocation } from '../../utils/addressNormalization';
 import { type AccommodationFormData, accommodationSchema } from '../../validation/schemas';
 
 const SUCCESS_REDIRECT_DELAY_MS = 1500;
+// The length of the whole address is told under the street
+const ADDRESS_PART = { deps: ['street' as const] };
 
 const CreateAccommodation = () => {
 	const { t } = useTranslation();
@@ -55,8 +57,8 @@ const CreateAccommodation = () => {
 	useUnsavedChangesWarning(isDirty);
 
 	const handleMapSelect = ({ latitude, longitude }: { latitude: string; longitude: string }) => {
-		setValue('latitude', latitude);
-		setValue('longitude', longitude);
+		setValue('latitude', latitude, { shouldValidate: true });
+		setValue('longitude', longitude, { shouldValidate: true });
 	};
 
 	const onSubmit = async (formData: AccommodationFormData) => {
@@ -128,38 +130,45 @@ const CreateAccommodation = () => {
 
 				<div className="form-group">
 					<label htmlFor="create-region">{t('accommodationForm.region')}</label>
-					<input id="create-region" {...register('region')} />
+					<input id="create-region" {...register('region', ADDRESS_PART)} />
 				</div>
 
 				<div className="form-group">
 					<label htmlFor="create-city">{t('accommodationForm.city')}</label>
-					<input id="create-city" {...register('city')} />
+					<input id="create-city" {...register('city', ADDRESS_PART)} />
 					{errors.city && <span className="form-error">{t(errors.city.message ?? '')}</span>}
 				</div>
 
 				<div className="form-group">
 					<label htmlFor="create-street">{t('accommodationForm.street')}</label>
 					<input id="create-street" {...register('street')} />
+					{errors.street && <span className="form-error">{t(errors.street.message ?? '')}</span>}
 				</div>
 
 				<div className="form-group">
 					<label htmlFor="create-houseNumber">{t('accommodationForm.houseNumber')}</label>
-					<input id="create-houseNumber" {...register('houseNumber')} />
+					<input id="create-houseNumber" {...register('houseNumber', ADDRESS_PART)} />
 				</div>
 
 				<div className="form-group">
 					<label htmlFor="create-apartment">{t('accommodationForm.apartment')}</label>
-					<input id="create-apartment" {...register('apartment')} />
+					<input id="create-apartment" {...register('apartment', ADDRESS_PART)} />
 				</div>
 
 				<div className="form-group">
 					<label htmlFor="create-size">{t('accommodationForm.bedroomCount')}</label>
 					<input id="create-size" {...register('size')} />
+					{errors.size && <span className="form-error">{t(errors.size.message ?? '')}</span>}
 				</div>
 
 				<div className="form-group">
 					<span>{t('accommodationForm.selectLocation')}</span>
 					<MapPicker position={hasPoint ? { lat, lng } : null} onSelect={handleMapSelect} />
+					{(errors.latitude || errors.longitude) && (
+						<span className="form-error">
+							{t((errors.latitude ?? errors.longitude)?.message ?? '')}
+						</span>
+					)}
 					{hasPoint && (
 						<p>{t('common.selectedCoordinates', { lat: String(lat), lng: String(lng) })}</p>
 					)}

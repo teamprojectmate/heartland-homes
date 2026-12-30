@@ -1,8 +1,8 @@
-import { IsInt, IsOptional, IsPositive, IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
+import { IsId } from '../../common/is-id.decorator';
 
 export class CreatePaymentDto {
-	@IsInt()
-	@IsPositive()
+	@IsId()
 	bookingId!: number;
 
 	@IsString()

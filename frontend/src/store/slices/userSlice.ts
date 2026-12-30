@@ -8,13 +8,21 @@ import {
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { normalizeRole } from '../../utils/roles';
 
+const USERS_PAGE_SIZE = 10;
+
 const savedProfile = sessionStorage.getItem('userProfile');
 
 type UserState = {
 	profile: Record<string, unknown> | null;
 	items: Record<string, unknown>[];
+	totalPages: number;
+	/** The last request for people: an answer to another one is late and is dropped. */
+	usersRequestId: string | null;
+	usersLoading: boolean;
+	/** A failed load of the list: stays on the page until the next try. */
+	usersError: string | null;
 	loading: boolean;
-	/** A failed load: stays on the page until the next try. */
+	/** A failed load of the profile: stays on the page until the next try. */
 	loadError: string | null;
 	/** A failed action: shown over the page. */
 	error: string | null;
@@ -23,6 +31,10 @@ type UserState = {
 const initialState: UserState = {
 	profile: savedProfile ? JSON.parse(savedProfile) : null,
 	items: [],
+	totalPages: 0,
+	usersRequestId: null,
+	usersLoading: false,
+	usersError: null,
 	loading: false,
 	loadError: null,
 	error: null,
@@ -52,14 +64,15 @@ export const updateProfile = createAsyncThunk(
 
 export const fetchUsers = createAsyncThunk(
 	'user/fetchUsers',
-	async (_: undefined, { rejectWithValue }) => {
+	async (page: number, { rejectWithValue }) => {
 		try {
-			const users = await getAllUsers();
+			const { content, totalPages } = await getAllUsers(page, USERS_PAGE_SIZE);
 
-			return users.map((u: Record<string, unknown>) => {
+			const items = content.map((u: Record<string, unknown>) => {
 				const role = normalizeRole(u.role || (Array.isArray(u.roles) ? u.roles[0] : null));
 				return { ...u, role };
 			});
+			return { items, totalPages };
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to load users'));
 		}
@@ -84,6 +97,14 @@ const userSlice = createSlice({
 	reducers: {
 		clearUserError: (state) => {
 			state.error = null;
+		},
+		// Other people's data does not stay in the store when the page is closed
+		clearUsers: (state) => {
+			state.items = [];
+			state.totalPages = 0;
+			state.usersRequestId = null;
+			state.usersLoading = false;
+			state.usersError = null;
 		},
 	},
 	extraReducers: (builder) => {
@@ -110,25 +131,24 @@ const userSlice = createSlice({
 			})
 
 			// USERS
-			.addCase(fetchUsers.pending, (s) => {
-				s.loading = true;
-				s.loadError = null;
+			.addCase(fetchUsers.pending, (s, { meta }) => {
+				s.usersRequestId = meta.requestId;
+				s.usersLoading = true;
+				s.usersError = null;
 			})
-			.addCase(fetchUsers.rejected, (s, { payload }) => {
-				s.loading = false;
-				s.loadError = payload as string;
+			.addCase(fetchUsers.rejected, (s, { payload, meta }) => {
+				if (meta.requestId !== s.usersRequestId) return;
+				s.usersLoading = false;
+				s.usersError = payload as string;
 			})
-			.addCase(fetchUsers.fulfilled, (s, { payload }) => {
-				s.items = payload;
-				s.loading = false;
-			})
-
-			// REMOVE USER
-			.addCase(removeUser.fulfilled, (s, { payload }) => {
-				s.items = s.items.filter((u) => u.id !== payload);
+			.addCase(fetchUsers.fulfilled, (s, { payload, meta }) => {
+				if (meta.requestId !== s.usersRequestId) return;
+				s.items = payload.items;
+				s.totalPages = payload.totalPages;
+				s.usersLoading = false;
 			});
 	},
 });
 
-export const { clearUserError } = userSlice.actions;
+export const { clearUserError, clearUsers } = userSlice.actions;
 export default userSlice.reducer;

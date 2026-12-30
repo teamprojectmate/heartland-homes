@@ -1,6 +1,7 @@
 {
 	"apiErrors": {
 		"Email already registered": "Email already registered",
+		"email must be an email": "Invalid email",
 		"Invalid credentials": "Invalid email or password",
 		"User not found": "User not found",
 		"Booking not found": "Booking not found",
@@ -79,6 +80,8 @@
 		"User has accommodations with bookings that are not over": "This user cannot be deleted: their accommodations have bookings that are not over",
 		"This record already exists": "This record already exists",
 		"This record is connected to other records": "This record is connected to other records",
-		"Record not found": "Record not found"
+		"Record not found": "Record not found",
+		"Text cannot contain a zero byte": "The text contains a symbol that cannot be saved",
+		"Text is not valid Unicode": "The text contains a symbol that cannot be read"
 	}
 }
