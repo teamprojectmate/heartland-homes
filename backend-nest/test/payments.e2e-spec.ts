@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { BookingStatus, PaymentStatus, Prisma, User } from '@prisma/client';
 import request from 'supertest';
@@ -316,9 +317,12 @@ describe('POST /payments/check (e2e)', () => {
 
 	it('Stripe is silent: 502, nothing changes', async () => {
 		const id = await saveBooking();
-		readStripeSession.mockRejectedValueOnce(refusedByStripe('No such checkout.session'));
+		const log = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+		readStripeSession.mockRejectedValueOnce(refusedByStripe(`Wrong email: ${guest.email}`));
 		const { body } = await check(id).expect(502);
 		expect(body.message).toBe('Payment service temporarily unavailable');
+		expect(log.mock.calls).toEqual([[expect.any(String), 'StripeInvalidRequestError 400']]);
+		log.mockRestore();
 		expect(await statuses(id)).toEqual(['PENDING', 'PENDING']);
 	});
 

@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { authHeader, clearDatabase, createUser, startTestApp } from './test-app';
+import { authHeader, clearDatabase, createUser, errorOfQuery, startTestApp } from './test-app';
 
 const PASSWORD = 'password123';
 const EMAIL = 'person@test.com';
@@ -167,12 +167,15 @@ describe('Sessions (e2e)', () => {
 
 	it('a sign-in works when the old rows cannot be deleted', async () => {
 		const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
-		jest.spyOn(prisma.session, 'deleteMany').mockRejectedValueOnce(new Error('busy'));
+		const error = await errorOfQuery(prisma, 'private');
+		jest.spyOn(prisma.session, 'deleteMany').mockRejectedValueOnce(error);
 
 		const { token } = await signIn();
 
 		await me(token).expect(200);
-		expect(warn).toHaveBeenCalledWith('Old sessions are not deleted: busy');
+		expect(warn).toHaveBeenCalledWith(
+			'Old sessions are not deleted: PrismaClientKnownRequestError P2010 22P02',
+		);
 	});
 
 	it('signing out needs no session', async () => {

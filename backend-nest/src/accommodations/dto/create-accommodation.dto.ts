@@ -59,14 +59,14 @@ export class CreateAccommodationDto {
 	@Transform(formNumber)
 	@IsNumber()
 	@IsOptional()
-	@Min(-INPUT_LIMITS.latitude)
+	@Min(INPUT_LIMITS.latitudeMin)
 	@Max(INPUT_LIMITS.latitude)
 	latitude?: number | null;
 
 	@Transform(formNumber)
 	@IsNumber()
 	@IsOptional()
-	@Min(-INPUT_LIMITS.longitude)
+	@Min(INPUT_LIMITS.longitudeMin)
 	@Max(INPUT_LIMITS.longitude)
 	longitude?: number | null;
 

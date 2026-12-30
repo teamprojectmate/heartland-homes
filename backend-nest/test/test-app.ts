@@ -123,3 +123,11 @@ export async function inOrder(
 	});
 	return Promise.all(answers);
 }
+
+/** An error of Prisma with this value in its text. */
+export function errorOfQuery(prisma: PrismaService, value: string): Promise<Error> {
+	return prisma.$queryRaw`SELECT ${value}::int`.then(
+		() => new Error('The query did not fail'),
+		(error: Error) => error,
+	);
+}

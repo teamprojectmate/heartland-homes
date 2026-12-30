@@ -1,6 +1,7 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import type { BookingStatus, Payment } from '@prisma/client';
 import { MS_PER_MINUTE } from '../common/calendar';
+import { describeError } from '../common/describe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentRecordsService } from './payment-records.service';
 import {
@@ -161,8 +162,7 @@ export class SettlementService {
 		try {
 			return await request();
 		} catch (error: unknown) {
-			const reason = error instanceof Error ? error.message : String(error);
-			this.logger.error(`Stripe did not answer about ${what}`, reason);
+			this.logger.error(`Stripe did not answer about ${what}`, describeError(error));
 			throw new BadGatewayException('Payment service temporarily unavailable');
 		}
 	}

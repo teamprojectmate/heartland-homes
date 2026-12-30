@@ -2,6 +2,7 @@ import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import { type Payment, Prisma } from '@prisma/client';
 import { holdIsOver, paymentAfterCancel } from '../bookings/booking-rules';
 import { MS_PER_MINUTE } from '../common/calendar';
+import { describeError } from '../common/describe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentRecordsService } from './payment-records.service';
 import { type PaymentWithPage, SettlementService } from './settlement.service';
@@ -108,7 +109,7 @@ export class UnpaidBookingsService {
 			if (error instanceof BadGatewayException) {
 				this.silentUntil = Date.now() + SILENCE_MS;
 			} else {
-				this.logger.error(`Payment #${payment.id} is not checked`, String(error));
+				this.logger.error(`Payment #${payment.id} is not checked`, describeError(error));
 			}
 			return false;
 		}
@@ -156,7 +157,10 @@ export class UnpaidBookingsService {
 		try {
 			await this.settlement.finishCancel(id);
 		} catch (error: unknown) {
-			this.logger.error(`Booking #${id} is canceled, its money is not returned`, String(error));
+			this.logger.error(
+				`Booking #${id} is canceled, its money is not returned`,
+				describeError(error),
+			);
 		}
 	}
 

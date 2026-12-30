@@ -10,6 +10,7 @@ import type { Accommodation, Booking, Payment, Prisma, User } from '@prisma/clie
 import { BOOKING_MESSAGES, isTimeToPayOver, refusePayment } from '../bookings/booking-rules';
 import { lockBooking } from '../bookings/lock-booking';
 import { kyivDay, MS_PER_MINUTE, nightsBetween } from '../common/calendar';
+import { describeError } from '../common/describe-error';
 import { CURRENCY } from '../common/money';
 import { PrismaService } from '../prisma/prisma.service';
 import { type PaymentWithPage, SettlementService } from './settlement.service';
@@ -30,7 +31,6 @@ type Start = Attempt | { openedBefore: PaymentWithPage };
 
 const hasPage = (payment: Payment | null): payment is PaymentWithPage =>
 	Boolean(payment?.stripeSessionId);
-const textOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * Keeps one Stripe page per payment. The database is changed under the lock of the booking,
@@ -168,7 +168,7 @@ export class CheckoutService {
 			if (isStillRunning(error)) {
 				throw this.tryAgain();
 			}
-			this.logger.error(`No Stripe page for payment #${payment.id}`, textOf(error));
+			this.logger.error(`No Stripe page for payment #${payment.id}`, describeError(error));
 			await this.forgetAttempt(attempt);
 			throw this.unavailable();
 		}
@@ -245,7 +245,7 @@ export class CheckoutService {
 		try {
 			await this.stripe.closePage(id);
 		} catch (error: unknown) {
-			this.logger.error(`The page ${id} is not closed`, textOf(error));
+			this.logger.error(`The page ${id} is not closed`, describeError(error));
 		}
 	}
 

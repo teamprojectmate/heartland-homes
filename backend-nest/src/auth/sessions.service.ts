@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
+import { describeError } from '../common/describe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { USER_SELECT, type UserProfile } from '../users/user-profile';
 import { SESSION_LIFETIME_MS } from './auth.constants';
@@ -74,9 +75,7 @@ export class SessionsService {
 		try {
 			await this.prisma.session.deleteMany({ where: { expiresAt: { lte: new Date() } } });
 		} catch (error: unknown) {
-			this.logger.warn(
-				`Old sessions are not deleted: ${error instanceof Error ? error.message : String(error)}`,
-			);
+			this.logger.warn(`Old sessions are not deleted: ${describeError(error)}`);
 		}
 	}
 }

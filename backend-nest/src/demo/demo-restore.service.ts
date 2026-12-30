@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { kyivDay } from '../common/calendar';
+import { describeError } from '../common/describe-error';
 import { stayTotal } from '../common/money';
 import { PrismaService } from '../prisma/prisma.service';
 import { DemoService } from './demo.service';
@@ -22,10 +23,7 @@ export class DemoRestoreService {
 			const guest = await this.demo.findAccount('CUSTOMER');
 			await this.prisma.$transaction((tx) => this.restore(tx, guest.id));
 		} catch (err: unknown) {
-			this.logger.error(
-				'Practice rows were not restored',
-				err instanceof Error ? err.message : String(err),
-			);
+			this.logger.error('Practice rows were not restored', describeError(err));
 		}
 	}
 

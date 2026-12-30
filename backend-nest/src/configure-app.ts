@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 import { moneyAsNumber } from './common/money';
 import { BodyPipe } from './common/pipes/body.pipe';
+import { siteAddresses } from './config/site-addresses';
 
 const DEFAULT_FRONTEND_URL = 'http://localhost:5173';
 /** Only for an app without Cloudflare in front of it, see `limits/visitor-address.ts`: `nginx.conf` or a local start. */
@@ -19,8 +20,7 @@ const TRUSTED_PROXY_HOPS = 1;
 export const APP_OPTIONS: NestApplicationOptions = { rawBody: true, bodyParser: false };
 
 function parseCorsOrigins(configService: ConfigService): string[] {
-	const raw = configService.get<string>('FRONTEND_URL', DEFAULT_FRONTEND_URL);
-	return raw.split(',').map((url) => url.trim());
+	return siteAddresses(configService.get<string>('FRONTEND_URL', DEFAULT_FRONTEND_URL));
 }
 
 /** The body parser fails on a type without a name (`Content-Type: ;`) as if the server were broken. */

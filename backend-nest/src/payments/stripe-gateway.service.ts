@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
 import Stripe from 'stripe';
 import { CURRENCY, toKopiykas } from '../common/money';
+import { siteAddresses } from '../config/site-addresses';
 
 const TIMEOUT_MS = 10_000;
 const MS_PER_SECOND = 1000;
@@ -133,7 +134,7 @@ export class StripeGateway {
 
 	private get siteUrl(): string {
 		const addresses = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:5173';
-		return addresses.split(',')[0] ?? addresses;
+		return siteAddresses(addresses)[0] ?? addresses;
 	}
 }
 

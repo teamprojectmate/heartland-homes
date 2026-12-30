@@ -18,6 +18,7 @@ import {
 	createAccommodation,
 	createUser,
 	dayIn,
+	errorOfQuery,
 	startTestApp,
 } from './test-app';
 
@@ -285,7 +286,7 @@ describe('Stripe is asked before the dates are freed (e2e)', () => {
 	it('an error of ours while the money goes back does not break the list', async () => {
 		jest
 			.spyOn(app.get(SettlementService), 'finishCancel')
-			.mockRejectedValue(new Error('no database'));
+			.mockRejectedValue(await errorOfQuery(prisma, 'private'));
 		const log = jest.spyOn(Logger.prototype, 'error');
 		const id = await saveBooking(
 			withPage(PAGE, { status: 'FAILED', stripePaymentIntentId: `pi_${PAGE}` }),
@@ -293,8 +294,19 @@ describe('Stripe is asked before the dates are freed (e2e)', () => {
 		await list();
 		expect(log).toHaveBeenCalledWith(
 			`Booking #${id} is canceled, its money is not returned`,
-			'Error: no database',
+			'PrismaClientKnownRequestError P2010 22P02',
 		);
+	});
+
+	it('an error of ours while the page is checked does not break the list', async () => {
+		const settlement = app.get(SettlementService);
+		jest.spyOn(settlement, 'readPageOf').mockRejectedValue(await errorOfQuery(prisma, 'private'));
+		const log = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+		await saveBooking(withPage(PAGE));
+		await list();
+		expect(log.mock.calls).toEqual([
+			[expect.stringContaining('is not checked'), 'PrismaClientKnownRequestError P2010 22P02'],
+		]);
 	});
 
 	it('hundreds of bookings are canceled at once', async () => {

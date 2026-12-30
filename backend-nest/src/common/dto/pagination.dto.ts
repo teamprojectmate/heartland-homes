@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { INPUT_LIMITS } from '../input-limits';
@@ -5,6 +6,7 @@ import { INPUT_LIMITS } from '../input-limits';
 const DEFAULT_PAGE_SIZE = 10;
 
 export class PaginationDto {
+	@ApiPropertyOptional()
 	@IsOptional()
 	@Type(() => Number)
 	@IsInt()
@@ -12,6 +14,7 @@ export class PaginationDto {
 	@Max(INPUT_LIMITS.page)
 	page: number = 0;
 
+	@ApiPropertyOptional()
 	@IsOptional()
 	@Type(() => Number)
 	@IsInt()

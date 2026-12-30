@@ -69,7 +69,7 @@ src/
 
 ## Environment Variables
 
-See `.env.example` for required variables.
+See `.env.example` for required variables. The API does not start with a wrong one and names it in the log: `JWT_SECRET` needs at least 32 characters, `JWT_EXPIRATION` a unit (`1h`), the two Stripe keys go together or not at all, `FRONTEND_URL` is a list of addresses without a slash at the end.
 
 `DATABASE_URL_UNPOOLED` is optional: the direct database address, needed when `DATABASE_URL` goes through a connection pooler. When it is set, every Prisma command (migrate, reset, studio) uses it. The app and the seed always use `DATABASE_URL`.
 

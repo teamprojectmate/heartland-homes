@@ -465,7 +465,7 @@ describe('The practice rows (e2e)', () => {
 		);
 		expect(logged).toHaveBeenCalledWith(
 			'Practice rows were not restored',
-			expect.stringContaining('lock timeout'),
+			expect.stringContaining('55P03'),
 		);
 		expect(await lastRestore()).toBeNull();
 
@@ -600,7 +600,7 @@ describe('A restore that fails in the middle (e2e)', () => {
 		expect(body.token).toEqual(expect.any(String));
 		expect(logged).toHaveBeenCalledWith(
 			'Practice rows were not restored',
-			expect.stringContaining('broken on purpose'),
+			expect.stringContaining('P0001'),
 		);
 		expect([await practiceListings(), await practiceBookings()]).toEqual([[], []]);
 		expect(await lastRestore()).toBeNull();
