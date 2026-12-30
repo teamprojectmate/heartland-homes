@@ -35,10 +35,8 @@ export function configureApp(app: NestExpressApplication): void {
 	app.use(helmet());
 	app.use(refuseNamelessType);
 
-	app.enableCors({
-		origin: parseCorsOrigins(app.get(ConfigService)),
-		credentials: true,
-	});
+	// For pages opened before the site began to ask for the API on its own address
+	app.enableCors({ origin: parseCorsOrigins(app.get(ConfigService)) });
 
 	app.useGlobalPipes(
 		new BodyPipe({

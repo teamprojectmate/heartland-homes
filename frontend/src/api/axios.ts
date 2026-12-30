@@ -10,10 +10,8 @@ declare module 'axios' {
 	}
 }
 
-const API_URL = import.meta.env.VITE_API_URL;
-if (!API_URL) {
-	throw new Error('VITE_API_URL is not set. Copy frontend/.env.example to frontend/.env');
-}
+/** On the address of the site: Vercel, Vite and nginx pass it to the API without `/api`. */
+const API_URL = '/api';
 
 const instance = axios.create({
 	baseURL: API_URL,

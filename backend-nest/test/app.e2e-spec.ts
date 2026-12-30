@@ -167,6 +167,8 @@ describe('Heartland Homes API (e2e)', () => {
 				.set('Origin', origin);
 
 			expect(response.headers['access-control-allow-origin']).toBe(allowed);
+			// No page of another address may send the cookie of the session
+			expect(response.headers['access-control-allow-credentials']).toBeUndefined();
 		});
 
 		it('should send security headers', async () => {

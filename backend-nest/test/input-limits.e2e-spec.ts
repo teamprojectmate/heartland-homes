@@ -300,11 +300,11 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 			const path = method === 'post' ? '/accommodations' : `/accommodations/${id}`;
 			const { body } = await send(method, path, {
 				...LISTING,
-				amenities: ['\ud83d', 'Wi\ude00Fi', '😀'],
+				amenities: ['\ud83d', 'Wi\ude00Fi\ud83d', '😀'],
 			}).expect(method === 'post' ? 201 : 200);
 
 			const saved = await prisma.accommodation.findUnique({ where: { id: body.id } });
-			expect(saved?.amenities).toEqual(['\ufffd', 'Wi\ufffdFi', '😀']);
+			expect(saved?.amenities).toEqual(['\ufffd', 'Wi\ufffdFi\ufffd', '😀']);
 		},
 	);
 

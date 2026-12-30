@@ -159,7 +159,6 @@ cd heartland-homes
 
 # Frontend
 cd frontend
-cp .env.example .env
 npm install
 npm run dev                # http://localhost:5173
 
@@ -191,10 +190,9 @@ This starts PostgreSQL, the NestJS API and the frontend. The API creates the tab
 
 ## Environment Variables
 
-### Frontend (`frontend/.env`)
-```env
-VITE_API_URL=http://localhost:3000
-```
+### Frontend
+
+None. The page asks for the API on its own address, `/api`, and Vite (development), nginx (Docker) or Vercel passes the request on to the NestJS API.
 
 ### NestJS Backend (`backend-nest/.env`)
 ```env
@@ -250,7 +248,8 @@ Run each command from the root of the repository. The API tests use their own da
 
 ## Troubleshooting
 
-- **CORS:** check `CORS_ALLOWED_ORIGINS` (Spring Boot) or `FRONTEND_URL` (NestJS)
+- **Every request fails:** the NestJS API has to run on port 3000, the site passes `/api` to it
+- **CORS (Spring Boot):** check `CORS_ALLOWED_ORIGINS`
 - **Stripe:** verify API keys and webhook secret
 - **JWT expired:** token lifetime is 1h by default, refresh token available (NestJS)
 - **DB:** check PostgreSQL connection string

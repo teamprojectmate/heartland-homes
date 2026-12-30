@@ -3,6 +3,9 @@ import { parseAmenities } from '../utils/accommodationPayload';
 import { buildLocation } from '../utils/addressNormalization';
 import { bytesOf, INPUT_LIMITS, lengthOf } from './limits';
 
+// Otherwise zod tries to build code from text, and the content policy of the site reports it
+z.config({ jitless: true });
+
 // Validation messages use i18n keys — translated via t() in form components
 const V = {
 	emailRequired: 'validation.emailRequired',
