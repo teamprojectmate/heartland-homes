@@ -10,8 +10,6 @@ import { normalizeRole } from '../../utils/roles';
 
 const USERS_PAGE_SIZE = 10;
 
-const savedProfile = sessionStorage.getItem('userProfile');
-
 type UserState = {
 	profile: Record<string, unknown> | null;
 	items: Record<string, unknown>[];
@@ -29,7 +27,7 @@ type UserState = {
 };
 
 const initialState: UserState = {
-	profile: savedProfile ? JSON.parse(savedProfile) : null,
+	profile: null,
 	items: [],
 	totalPages: 0,
 	usersRequestId: null,
@@ -112,7 +110,6 @@ const userSlice = createSlice({
 			// PROFILE
 			.addCase(fetchProfile.fulfilled, (s, { payload }) => {
 				s.profile = payload;
-				sessionStorage.setItem('userProfile', JSON.stringify(payload));
 				s.loading = false;
 			})
 			.addCase(fetchProfile.pending, (s) => {

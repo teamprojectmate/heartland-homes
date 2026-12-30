@@ -53,7 +53,7 @@ const open = () => {
 		preloadedState: {
 			auth: {
 				...authReducer(undefined, { type: 'init' }),
-				isAuthenticated: true,
+				session: 'signedIn' as const,
 				user: { id: 1, cleanRole: 'MANAGER' },
 			},
 		},

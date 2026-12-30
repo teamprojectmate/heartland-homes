@@ -85,6 +85,31 @@ describe('patientAdapter', () => {
 		expect(server).toHaveBeenCalledTimes(1);
 	});
 
+	it.each(['/auth/refresh', '/auth/logout'])(
+		'repeats %s: twice is the same as once',
+		async (url) => {
+			server.mockImplementationOnce((config) => answer(config, 503)).mockImplementation(answer);
+
+			const result = settle(api.post(url, {}));
+			await vi.advanceTimersByTimeAsync(REPEAT_PAUSE_MS);
+
+			expect(await result).toEqual({ data: 'ok', error: null });
+			expect(server).toHaveBeenCalledTimes(2);
+		},
+	);
+
+	it.each(['/auth/login', '/auth/demo', '/auth/registration'])(
+		'sends %s only once',
+		async (url) => {
+			server.mockImplementation((config) => answer(config, 503));
+
+			const { error } = await settle(api.post(url, {}));
+
+			expect(error).toMatchObject({ response: { status: 503 } });
+			expect(server).toHaveBeenCalledTimes(1);
+		},
+	);
+
 	it('gives up reading after two minutes, repeats included', async () => {
 		server.mockImplementation(noAnswer);
 		const done = vi.fn();

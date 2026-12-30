@@ -41,7 +41,7 @@ const renderForm = (listing = accommodation) => {
 	const store = configureStore({
 		reducer: { auth: authReducer, bookings: bookingsReducer },
 		preloadedState: {
-			auth: { ...authReducer(undefined, { type: 'init' }), isAuthenticated: true },
+			auth: { ...authReducer(undefined, { type: 'init' }), session: 'signedIn' as const },
 		},
 	});
 	const view = render(

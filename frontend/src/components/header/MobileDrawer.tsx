@@ -11,6 +11,7 @@ type MobileDrawerProps = {
 	isAuthenticated: boolean;
 	isCustomer: boolean;
 	isManager: boolean;
+	isSigningOut: boolean;
 	onClose: () => void;
 	onLogout: () => void;
 };
@@ -21,6 +22,7 @@ const MobileDrawer = ({
 	isAuthenticated,
 	isCustomer,
 	isManager,
+	isSigningOut,
 	onClose,
 	onLogout,
 }: MobileDrawerProps) => {
@@ -89,7 +91,12 @@ const MobileDrawer = ({
 						{isAuthenticated ? (
 							<div className="drawer-actions">
 								<SettingsBar />
-								<button type="button" className="btn-primary" onClick={onLogout}>
+								<button
+									type="button"
+									className="btn-primary"
+									disabled={isSigningOut}
+									onClick={onLogout}
+								>
 									<LogOut className="nav-icon" /> {t('nav.logout')}
 								</button>
 							</div>

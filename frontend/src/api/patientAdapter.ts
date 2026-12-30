@@ -14,6 +14,8 @@ export const OFFLINE_ERROR_CODE = 'ERR_OFFLINE';
 /** What the hosting answers while the server itself is not ready. */
 const NOT_READY_STATUSES = [502, 503, 504];
 
+const REPEATABLE_POSTS = /\/auth\/(refresh|logout)$/;
+
 export const isNoAnswer = (err: unknown): boolean =>
 	axios.isAxiosError(err) &&
 	!axios.isCancel(err) &&
@@ -77,13 +79,15 @@ const sendOnce: AxiosAdapter = (config) => {
 };
 
 /**
- * Waits for a sleeping server. Only reading is repeated: a booking or a payment
- * that got no answer may still have been done.
+ * Waits for a sleeping server. Only what changes nothing the second time is repeated: a booking
+ * or a payment that got no answer may still have been done.
  */
 export const patientAdapter: AxiosAdapter = async (config) => {
+	const isSafeToRepeat =
+		config.method?.toLowerCase() === 'get' || REPEATABLE_POSTS.test(config.url ?? '');
 	const finish = trackRequest();
 	try {
-		return await (config.method?.toLowerCase() === 'get' ? sendWithRepeats : sendOnce)(config);
+		return await (isSafeToRepeat ? sendWithRepeats : sendOnce)(config);
 	} finally {
 		finish();
 	}

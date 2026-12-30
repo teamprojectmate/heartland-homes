@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { logout } from '../store/slices/authSlice';
+import { clearSignOutError, logout, selectIsSignedIn } from '../store/slices/authSlice';
 
 import '../styles/components/header/_index.scss';
 import '../styles/components/_buttons.scss';
 import DesktopNav from './header/DesktopNav';
 import MobileDrawer from './header/MobileDrawer';
+import Notification from './Notification';
 
 // The same widths as in the `full-nav` mixin
 const FULL_NAV_WIDTH = 1024;
@@ -19,7 +20,8 @@ const Header = () => {
 	const navigate = useNavigate();
 	const location = useLocation();
 
-	const { isAuthenticated, user } = useAppSelector((s) => s.auth);
+	const isAuthenticated = useAppSelector(selectIsSignedIn);
+	const { user, isSigningOut, signOutError } = useAppSelector((s) => s.auth);
 	const [open, setOpen] = useState(false);
 
 	const userRole = user?.cleanRole || (Array.isArray(user?.roles) ? user.roles[0] : user?.role);
@@ -27,10 +29,10 @@ const Header = () => {
 	const isCustomer = userRole === 'CUSTOMER';
 	const adminMode = location.pathname.startsWith('/admin');
 
-	const handleLogout = () => {
-		dispatch(logout());
+	const handleLogout = async () => {
 		setOpen(false);
-		navigate('/login');
+		const result = await dispatch(logout());
+		if (logout.fulfilled.match(result)) navigate('/login');
 	};
 
 	const closeDrawer = () => {
@@ -66,6 +68,7 @@ const Header = () => {
 						isAuthenticated={isAuthenticated}
 						isCustomer={isCustomer}
 						isManager={isManager}
+						isSigningOut={isSigningOut}
 						onLogout={handleLogout}
 					/>
 
@@ -84,12 +87,23 @@ const Header = () => {
 				</div>
 			</header>
 
+			{signOutError && (
+				<div className="fixed-bottom-right">
+					<Notification
+						message={signOutError}
+						type="danger"
+						onClose={() => dispatch(clearSignOutError())}
+					/>
+				</div>
+			)}
+
 			<MobileDrawer
 				open={open}
 				adminMode={adminMode}
 				isAuthenticated={isAuthenticated}
 				isCustomer={isCustomer}
 				isManager={isManager}
+				isSigningOut={isSigningOut}
 				onClose={closeDrawer}
 				onLogout={handleLogout}
 			/>

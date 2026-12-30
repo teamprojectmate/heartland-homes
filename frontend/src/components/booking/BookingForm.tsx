@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useBookedNights } from '../../hooks/useBookedNights';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { selectIsSignedIn } from '../../store/slices/authSlice';
 import { clearBookingsError, createBooking } from '../../store/slices/bookingsSlice';
 import '../../styles/components/booking/_booking-form.scss';
 import type { Accommodation } from '../../types';
@@ -22,7 +23,7 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
 	const { createStatus } = useAppSelector((state) => state.bookings);
-	const { isAuthenticated } = useAppSelector((state) => state.auth);
+	const isAuthenticated = useAppSelector(selectIsSignedIn);
 
 	const { bookedNights, failed: bookedDatesFailed } = useBookedNights(accommodation.id);
 	const isOpenRef = useRef(false);

@@ -58,7 +58,7 @@ const open = (Page: ComponentType, role = 'CUSTOMER') => {
 		preloadedState: {
 			auth: {
 				...authReducer(undefined, { type: 'init' }),
-				isAuthenticated: true,
+				session: 'signedIn' as const,
 				user: { id: 1, cleanRole: role },
 			} as unknown as ReturnType<typeof authReducer>,
 		},

@@ -38,7 +38,7 @@ const open = (page: ReactElement, isAuthenticated = true) => {
 		preloadedState: {
 			auth: {
 				...authReducer(undefined, { type: 'init' }),
-				isAuthenticated,
+				session: isAuthenticated ? ('signedIn' as const) : ('guest' as const),
 				user: isAuthenticated ? { id: 1, cleanRole: 'CUSTOMER' } : null,
 			},
 		},

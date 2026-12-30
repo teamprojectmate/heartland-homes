@@ -7,7 +7,7 @@ import { logout } from '../store/slices/authSlice';
 const AdminLayout = () => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
-	const { user } = useAppSelector((state) => state.auth);
+	const { user, isSigningOut } = useAppSelector((state) => state.auth);
 
 	return (
 		<div className="admin-layout">
@@ -49,7 +49,12 @@ const AdminLayout = () => {
 					<h2>{t('admin.panelTitle')}</h2>
 					<div className="admin-user-actions">
 						<span className="admin-user">{user?.email}</span>
-						<button type="button" className="btn-logout" onClick={() => dispatch(logout())}>
+						<button
+							type="button"
+							className="btn-logout"
+							disabled={isSigningOut}
+							onClick={() => dispatch(logout())}
+						>
 							{t('nav.logout')}
 						</button>
 					</div>

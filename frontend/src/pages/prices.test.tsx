@@ -74,7 +74,7 @@ const open = (element: ReactElement, path = '/:id') => {
 		preloadedState: {
 			auth: {
 				...authReducer(undefined, { type: 'init' }),
-				isAuthenticated: true,
+				session: 'signedIn' as const,
 				user: { id: 1, cleanRole: 'MANAGER' },
 			} as unknown as ReturnType<typeof authReducer>,
 		},
