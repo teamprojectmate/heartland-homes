@@ -1,6 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../common/decorators/access.decorator';
 
 interface HealthResponse {
@@ -11,6 +12,7 @@ interface HealthResponse {
 @ApiTags('Health')
 @Controller('health')
 @Public()
+@SkipThrottle()
 export class HealthController {
 	constructor(private readonly configService: ConfigService) {}
 

@@ -6,6 +6,7 @@ import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.
 import { Roles } from '../common/decorators/roles.decorator';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { IdPipe } from '../common/pipes/id.pipe';
+import { HourLimit, MinuteLimit, PER_HOUR, PER_MINUTE } from '../limits/limits';
 import { AccommodationsService } from './accommodations.service';
 import { CreateAccommodationDto } from './dto/create-accommodation.dto';
 import { SearchAccommodationDto } from './dto/search-accommodation.dto';
@@ -70,6 +71,8 @@ export class AccommodationsController {
 	@ApiResponse({ status: 400, description: 'Bad request — invalid input' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@Post()
+	@MinuteLimit(PER_MINUTE.create)
+	@HourLimit(PER_HOUR.newAccommodation)
 	@ApiBearerAuth()
 	create(@Body() dto: CreateAccommodationDto, @CurrentUser() user: JwtPayload) {
 		return this.accommodationsService.create(dto, user.sub);

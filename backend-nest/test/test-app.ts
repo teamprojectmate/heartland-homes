@@ -13,6 +13,15 @@ import { StripeGateway } from '../src/payments/stripe-gateway.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { fakeStripe } from './fake-stripe';
 
+const startedApps: NestExpressApplication[] = [];
+
+// For the limits all tests are one visitor. The hook works in every file that imports this one
+beforeEach(() => {
+	for (const app of startedApps) {
+		app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
+	}
+});
+
 export async function startTestApp(): Promise<NestExpressApplication> {
 	const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
 	const app = testingModule.createNestApplication<NestExpressApplication>(APP_OPTIONS);
@@ -22,6 +31,7 @@ export async function startTestApp(): Promise<NestExpressApplication> {
 
 	// One open port for all requests: parallel requests would each try to open their own
 	await app.listen(0, '127.0.0.1');
+	startedApps.push(app);
 	return app;
 }
 
@@ -34,13 +44,6 @@ export async function clearDatabase(app: NestExpressApplication): Promise<void> 
 	await prisma.payment.deleteMany();
 	await prisma.user.deleteMany();
 	await prisma.demoRestore.updateMany({ data: { restoredOn: null } });
-}
-
-/** Forgets the requests that the limits have counted, and the timers that would count them back. */
-export function clearLimits(app: NestExpressApplication): void {
-	const counters = app.get<ThrottlerStorageService>(ThrottlerStorage);
-	counters.onApplicationShutdown();
-	counters.storage.clear();
 }
 
 const sessionIds = new Map<number, number>();

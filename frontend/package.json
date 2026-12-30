@@ -11,14 +11,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "biome check --diagnostic-level=error src/",
-    "biome:check": "biome check --diagnostic-level=error src/",
-    "biome:fix": "biome check --write src/",
-    "biome:fix:unsafe": "biome check --write --unsafe src/",
-    "format": "biome format --write src/",
+    "lint": "biome check --diagnostic-level=error src/ middleware.ts",
+    "biome:check": "biome check --diagnostic-level=error src/ middleware.ts",
+    "biome:fix": "biome check --write src/ middleware.ts",
+    "biome:fix:unsafe": "biome check --write --unsafe src/ middleware.ts",
+    "format": "biome format --write src/ middleware.ts",
     "lint:css": "stylelint \"src/**/*.scss\"",
     "lint:css-fix": "stylelint \"src/**/*.scss\" --fix",
-    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc -p tsconfig.middleware.json",
     "check": "npm run type-check && npm run biome:check",
     "test": "vitest",
     "test:run": "vitest run",
@@ -28,6 +28,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@reduxjs/toolkit": "^2.8.2",
+    "@vercel/functions": "^4.0.9",
     "axios": "^1.23.0",
     "date-fns": "^4.4.0",
     "i18next": "^25.8.19",
@@ -74,7 +75,7 @@
     "vitest": "^4.1.12"
   },
   "lint-staged": {
-    "src/**/*.{js,jsx,ts,tsx}": [
+    "{middleware.ts,src/**/*.{js,jsx,ts,tsx}}": [
       "biome check --write"
     ],
     "src/**/*.scss": [

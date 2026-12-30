@@ -45,6 +45,7 @@
 		"No internet connection": "No internet connection. Check your network and try again.",
 		"The server is not answering": "The demo server is not answering. Please try again in a minute.",
 		"No answer, the booking may exist": "The server did not answer in time. It may still have done this: look at “My Bookings” before you try again.",
+		"Too many requests": "Too many attempts. Please try again later.",
 		"Session not checked": "Could not check your sign-in. Please try again in a minute.",
 		"Sign-out failed": "Could not sign you out: you are still signed in. Please try again in a minute.",
 		"Demo sign-in failed": "Could not open the demo. Please try again in a minute.",

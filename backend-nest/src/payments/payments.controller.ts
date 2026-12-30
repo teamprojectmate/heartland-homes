@@ -10,9 +10,11 @@ import {
 	RawBody,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
 import { Public } from '../common/decorators/access.decorator';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
+import { MinuteLimit, PER_MINUTE } from '../limits/limits';
 import { CheckPaymentDto } from './dto/check-payment.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { SearchPaymentDto } from './dto/search-payment.dto';
@@ -38,6 +40,7 @@ export class PaymentsController {
 	})
 	@ApiResponse({ status: 502, description: 'Stripe does not answer' })
 	@Post()
+	@MinuteLimit(PER_MINUTE.create)
 	@ApiBearerAuth()
 	create(@Body() dto: CreatePaymentDto, @CurrentUser() user: JwtPayload) {
 		return this.paymentsService.create(dto, user.sub);
@@ -50,6 +53,7 @@ export class PaymentsController {
 	@ApiResponse({ status: 404, description: 'No such booking, or it has no payment' })
 	@ApiResponse({ status: 502, description: 'Stripe does not answer' })
 	@Post('check')
+	@MinuteLimit(PER_MINUTE.checkPayment)
 	@HttpCode(HttpStatus.OK)
 	@ApiBearerAuth()
 	check(@Body() dto: CheckPaymentDto, @CurrentUser() user: JwtPayload) {
@@ -75,6 +79,7 @@ export class PaymentsController {
 	@ApiResponse({ status: 503, description: 'Stripe is not configured' })
 	@Post('webhook')
 	@Public()
+	@SkipThrottle()
 	handleWebhook(@RawBody() payload: Buffer, @Headers('stripe-signature') signature: string) {
 		return this.webhook.handle(payload, signature);
 	}

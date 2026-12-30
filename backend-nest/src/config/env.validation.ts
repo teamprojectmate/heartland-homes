@@ -30,6 +30,11 @@ export class EnvironmentVariables {
 	@IsOptional()
 	STRIPE_WEBHOOK_SECRET?: string;
 
+	/** The same on the hosting of the site. Without it visitors of the site share one limit. */
+	@IsString()
+	@IsOptional()
+	VISITOR_PROXY_SECRET?: string;
+
 	/** Set by Render itself. */
 	@IsString()
 	@IsOptional()

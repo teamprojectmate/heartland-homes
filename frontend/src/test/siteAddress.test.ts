@@ -35,6 +35,8 @@ describe('/api on the address of the site', () => {
 		// The slash at the end removes /api
 		expect(rules).toContain('proxy_pass http://backend:3000/;');
 		expect(rules).toContain('proxy_set_header X-Forwarded-For $remote_addr;');
+		// The API believes this one, and here a visitor could write it
+		expect(rules).toContain('proxy_set_header CF-Connecting-IP "";');
 	});
 });
 

@@ -59,6 +59,7 @@ src/
 ├── accommodations/ CRUD, search, filters, pagination
 ├── bookings/       CRUD, price calculation
 ├── payments/       Stripe integration, webhooks
+├── limits/         Limits of requests per visitor
 ├── prisma/         Prisma service
 ├── common/         Shared DTOs, filters, interceptors, decorators
 ├── config/         Environment validation
@@ -71,6 +72,8 @@ src/
 See `.env.example` for required variables.
 
 `DATABASE_URL_UNPOOLED` is optional: the direct database address, needed when `DATABASE_URL` goes through a connection pooler. When it is set, every Prisma command (migrate, reset, studio) uses it. The app and the seed always use `DATABASE_URL`.
+
+`VISITOR_PROXY_SECRET` is optional and only for the hosting: one value for this API and for the site (`frontend/middleware.ts`). With it the API knows the address of each visitor of the site; without it visitors behind one address of the hosting share their limits.
 
 ## License
 

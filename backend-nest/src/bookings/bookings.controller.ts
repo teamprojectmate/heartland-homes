@@ -4,6 +4,7 @@ import { Role } from '@prisma/client';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { IdPipe } from '../common/pipes/id.pipe';
+import { HourLimit, MinuteLimit, PER_HOUR, PER_MINUTE } from '../limits/limits';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { SearchBookingDto } from './dto/search-booking.dto';
@@ -52,6 +53,8 @@ export class BookingsController {
 		description: 'Conflict — the dates are taken, or 3 bookings are not paid yet',
 	})
 	@Post()
+	@MinuteLimit(PER_MINUTE.create)
+	@HourLimit(PER_HOUR.newBooking)
 	create(@Body() dto: CreateBookingDto, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.create(dto, user.sub);
 	}

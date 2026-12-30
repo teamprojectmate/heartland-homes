@@ -7,13 +7,14 @@ import {
 import type { Request } from 'express';
 
 /**
- * A form on another site can send a request here without asking, but never one with JSON.
- * Without this rule it could sign a visitor out, or in to a foreign account.
+ * A page of another site can send a POST here without asking, but never one with JSON. Without this
+ * rule it could sign a visitor out, or in to a foreign account, or use up their limits.
  */
 @Injectable()
 export class JsonOnlyGuard implements CanActivate {
 	canActivate(context: ExecutionContext): boolean {
-		if (!context.switchToHttp().getRequest<Request>().is('application/json')) {
+		const request = context.switchToHttp().getRequest<Request>();
+		if (request.method === 'POST' && !request.is('application/json')) {
 			throw new UnsupportedMediaTypeException('Only JSON is accepted');
 		}
 		return true;

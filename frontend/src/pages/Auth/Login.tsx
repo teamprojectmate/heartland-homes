@@ -8,7 +8,7 @@ import { PageSkeleton } from '../../components/skeletons';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { DEMO_SIGN_IN_FAILED, demoLogin, login, reset } from '../../store/slices/authSlice';
 import '../../styles/components/_auth.scss';
-import { isConnectionMessage } from '../../utils/accommodationPayload';
+import { isConnectionMessage, TOO_MANY_REQUESTS } from '../../utils/accommodationPayload';
 import { translateApiError } from '../../utils/translateApiError';
 import { type LoginFormData, loginSchema } from '../../validation/schemas';
 
@@ -93,7 +93,8 @@ const Login = () => {
 
 					{isError && (
 						<p className="form-error" data-testid="login-error">
-							{isConnectionMessage(message) || message === DEMO_SIGN_IN_FAILED
+							{isConnectionMessage(message) ||
+							[DEMO_SIGN_IN_FAILED, TOO_MANY_REQUESTS].includes(message)
 								? translateApiError(message, t)
 								: t('auth.invalidCredentials')}
 						</p>

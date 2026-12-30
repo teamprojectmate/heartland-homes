@@ -1,24 +1,18 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { Public } from '../common/decorators/access.decorator';
+import { MinuteLimit, PER_MINUTE } from '../limits/limits';
 import type { UserProfile } from '../users/user-profile';
 import { AuthService, type NewSignIn, type SignedIn } from './auth.service';
 import { DemoLoginDto } from './dto/demo-login.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { JsonOnlyGuard } from './guards/json-only.guard';
 import { SessionCookie } from './session-cookie';
-
-const AUTH_THROTTLE_LIMIT = 10;
-const AUTH_THROTTLE_TTL_MS = 60_000;
 
 @ApiTags('auth')
 @Controller('auth')
 @Public()
-@UseGuards(ThrottlerGuard, JsonOnlyGuard)
-@Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS } })
 @ApiResponse({ status: 415, description: 'The body is not JSON' })
 export class AuthController {
 	constructor(
@@ -31,6 +25,7 @@ export class AuthController {
 	@ApiResponse({ status: 400, description: 'Bad request — invalid input' })
 	@ApiResponse({ status: 409, description: 'User with this email already exists' })
 	@Post('registration')
+	@MinuteLimit(PER_MINUTE.signIn)
 	register(@Body() dto: RegisterDto): Promise<UserProfile> {
 		return this.authService.register(dto);
 	}
@@ -40,6 +35,7 @@ export class AuthController {
 	@ApiResponse({ status: 400, description: 'Bad request — invalid input' })
 	@ApiResponse({ status: 401, description: 'Invalid credentials' })
 	@Post('login')
+	@MinuteLimit(PER_MINUTE.signIn)
 	@HttpCode(HttpStatus.OK)
 	async login(
 		@Body() dto: LoginDto,
@@ -54,6 +50,7 @@ export class AuthController {
 	@ApiResponse({ status: 400, description: 'Bad request — unknown role' })
 	@ApiResponse({ status: 404, description: 'Demo account not found' })
 	@Post('demo')
+	@MinuteLimit(PER_MINUTE.signIn)
 	@HttpCode(HttpStatus.OK)
 	async demoLogin(
 		@Body() { role }: DemoLoginDto,
@@ -67,6 +64,7 @@ export class AuthController {
 	@ApiResponse({ status: 200, description: 'A new token and the user' })
 	@ApiResponse({ status: 401, description: 'No session, or it is over' })
 	@Post('refresh')
+	@MinuteLimit(PER_MINUTE.refresh)
 	@HttpCode(HttpStatus.OK)
 	refresh(@Req() request: Request): Promise<SignedIn> {
 		return this.authService.refresh(this.cookie.read(request));

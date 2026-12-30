@@ -9,7 +9,7 @@ import { moneyAsNumber } from './common/money';
 import { BodyPipe } from './common/pipes/body.pipe';
 
 const DEFAULT_FRONTEND_URL = 'http://localhost:5173';
-/** Render puts one proxy in front of the app; without this every client shares the proxy IP for rate limiting. */
+/** Only for an app without Cloudflare in front of it, see `limits/visitor-address.ts`: `nginx.conf` or a local start. */
 const TRUSTED_PROXY_HOPS = 1;
 
 /**

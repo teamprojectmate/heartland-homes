@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { authHeader, clearDatabase, clearLimits, createUser, startTestApp } from './test-app';
+import { authHeader, clearDatabase, createUser, startTestApp } from './test-app';
 
 const PASSWORD = 'password123';
 const EMAIL = 'person@test.com';
@@ -29,7 +29,6 @@ describe('Sessions (e2e)', () => {
 
 	beforeEach(async () => {
 		await clearDatabase(app);
-		clearLimits(app);
 		const password = await bcrypt.hash(PASSWORD, 4);
 		const data = { email: EMAIL, password, firstName: 'Test', lastName: 'Person' };
 		userId = (await prisma.user.create({ data })).id;
