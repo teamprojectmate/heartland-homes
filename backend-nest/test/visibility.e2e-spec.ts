@@ -1,4 +1,3 @@
-import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { AccommodationStatus, User } from '@prisma/client';
 import request from 'supertest';
@@ -85,16 +84,15 @@ describe('Who sees a listing that is not approved (e2e)', () => {
 	it.each(['broken', 'expired'])(
 		'a token that is %s gets 401 on every listing route',
 		async (kind) => {
-			const { id, email, role } = people.owner;
-			const token =
+			const header =
 				kind === 'expired'
-					? app.get(JwtService).sign({ sub: id, email, role }, { expiresIn: -1 })
-					: 'not-a-token';
+					? authHeader(app, people.owner, { expiresIn: -1 })
+					: 'Bearer not-a-token';
 			const paths = ['', '/search', `/${approvedId}`, `/${approvedId}/booked-dates`];
 			for (const path of paths) {
 				await request(app.getHttpServer())
 					.get(`/accommodations${path}`)
-					.set('Authorization', `Bearer ${token}`)
+					.set('Authorization', header)
 					.expect(401);
 			}
 		},

@@ -41,13 +41,17 @@ cd frontend
 npm install
 ```
 
-### Environment Variables
+### API Address
 
-Create `.env` in `frontend/`:
+The page asks for the API on its own address, `/api`; there are no environment variables. `/api` is passed to the back end without the prefix:
 
-```env
-VITE_API_URL=http://localhost:3000
-```
+| Where | Settings | Back end |
+|-------|----------|----------|
+| Development | `vite.config.js` | `http://localhost:3000` |
+| Docker Compose | `nginx.conf` | `backend:3000` |
+| Production | `vercel.json` | Render |
+
+The security headers of the site are in `vercel.json` and, the same, in `nginx.headers.conf`. After a change of the script in `index.html` the tests name its new hash.
 
 ### Development
 

@@ -1,9 +1,8 @@
-import { IsInt, IsPositive } from 'class-validator';
 import { IsDay } from '../../common/is-day.decorator';
+import { IsId } from '../../common/is-id.decorator';
 
 export class CreateBookingDto {
-	@IsInt()
-	@IsPositive()
+	@IsId()
 	accommodationId!: number;
 
 	@IsDay()

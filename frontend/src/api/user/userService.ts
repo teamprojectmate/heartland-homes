@@ -1,4 +1,4 @@
-import type { User } from '../../types';
+import type { PaginatedResponse, User } from '../../types';
 import api from '../axios';
 
 export const getCurrentUser = async (): Promise<User> => {
@@ -11,9 +11,14 @@ export const updateProfile = async (userData: Record<string, unknown>): Promise<
 	return data;
 };
 
-export const getAllUsers = async (): Promise<User[]> => {
-	const response = await api.get<User[] | { content: User[] }>('/users');
-	return Array.isArray(response.data) ? response.data : response.data?.content || [];
+export const getAllUsers = async (page: number, size: number): Promise<PaginatedResponse<User>> => {
+	const { data } = await api.get<User[] | PaginatedResponse<User>>('/users', {
+		params: { page, size },
+	});
+	// During a deploy the old API still sends all people at once, without pages
+	return Array.isArray(data)
+		? { content: data, page: 0, size: data.length, totalElements: data.length, totalPages: 1 }
+		: data;
 };
 
 export const deleteUser = async (id: number): Promise<void> => {

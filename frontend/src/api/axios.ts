@@ -1,18 +1,15 @@
-import axios from 'axios';
-import { jwtDecode } from 'jwt-decode';
+import axios, { CanceledError, type InternalAxiosRequestConfig } from 'axios';
 import qs from 'qs';
-import { isRefusal, patientAdapter } from './patientAdapter';
+import { API_URL } from './apiUrl';
+import { patientAdapter } from './patientAdapter';
+import { followOtherTabs, getMark, getToken, renewToken, waitForSession } from './session';
 
 declare module 'axios' {
 	interface InternalAxiosRequestConfig {
-		/** Whose session was open when the request left. */
+		/** The sign-in that was open when the request left. */
 		sentBy?: string;
+		isRepeated?: boolean;
 	}
-}
-
-const API_URL = import.meta.env.VITE_API_URL;
-if (!API_URL) {
-	throw new Error('VITE_API_URL is not set. Copy frontend/.env.example to frontend/.env');
 }
 
 const instance = axios.create({
@@ -21,138 +18,55 @@ const instance = axios.create({
 	paramsSerializer: (params) => qs.stringify(params, { arrayFormat: 'repeat', allowDots: true }),
 });
 
-/** An old token is sent too: without it a public page would treat its owner as a guest instead of renewing it. */
-const getAuthToken = (): string | null => {
-	try {
-		const auth = JSON.parse(sessionStorage.getItem('auth') || 'null');
-		return auth?.token ?? null;
-	} catch {
-		return null;
-	}
-};
+const getSignInId = () => getMark()?.signInId;
+const isAuthRequest = (config: InternalAxiosRequestConfig) => config.url?.startsWith('/auth/');
+const bearer = () => `Bearer ${getToken()}`;
+const isFromOldSession = ({ sentBy }: InternalAxiosRequestConfig) =>
+	sentBy !== undefined && sentBy !== getSignInId();
 
-const getRefreshToken = (): string | null => {
-	try {
-		const auth = JSON.parse(sessionStorage.getItem('auth') || 'null');
-		return auth?.refreshToken ?? null;
-	} catch {
-		return null;
-	}
-};
+instance.interceptors.request.use(async (config) => {
+	const signInId = getSignInId();
+	if (followOtherTabs()) throw new CanceledError(undefined, undefined, config);
 
-/** The same for all tokens of one person, so a refreshed token does not change it. */
-const getSessionUser = (): string | undefined => {
-	try {
-		const auth = JSON.parse(sessionStorage.getItem('auth') || 'null');
-		return String(jwtDecode(auth.token).sub);
-	} catch {
-		return undefined;
-	}
-};
+	// Sign-in and sign-out need no token: signing out has to work before the session is confirmed
+	if (!isAuthRequest(config)) await waitForSession();
 
-/** The visitor stays on the page as a guest; a page for signed-in people itself leads to the sign-in. */
-const endSession = () => {
-	sessionStorage.removeItem('auth');
-	sessionStorage.removeItem('userProfile');
-	// There a new sign-in may already be typed
-	if (window.location.pathname !== '/login') {
-		window.location.reload();
+	config.sentBy = getSignInId();
+	if (config.sentBy && signInId && config.sentBy !== signInId) {
+		throw new CanceledError(undefined, undefined, config);
 	}
-};
-
-let isRefreshing = false;
-let refreshQueue: Array<{
-	resolve: (token: string) => void;
-	reject: (err: unknown) => void;
-}> = [];
-
-const processQueue = (token: string | null, error: unknown = null) => {
-	for (const { resolve, reject } of refreshQueue) {
-		if (token) {
-			resolve(token);
-		} else {
-			reject(error);
-		}
-	}
-	refreshQueue = [];
-};
-
-instance.interceptors.request.use((config) => {
-	const token = getAuthToken();
-	if (token) {
-		config.headers.Authorization = `Bearer ${token}`;
-	}
-	config.sentBy = getSessionUser();
+	if (getToken()) config.headers.Authorization = bearer();
 	return config;
 });
 
 instance.interceptors.response.use(
-	(res) => res,
+	(response) => {
+		const { config } = response;
+		// The session may end by itself while the person signs out: that is still a sign-out
+		const isSignedOut = isAuthRequest(config) && !getMark();
+		// Otherwise the answer belongs to a person who has signed out meanwhile
+		if (isFromOldSession(config) && !isSignedOut) {
+			throw new CanceledError(undefined, undefined, config);
+		}
+		return response;
+	},
 	async (err) => {
-		const originalRequest = err.config;
-		const isAuthEndpoint = originalRequest?.url?.includes('/auth/');
+		const request: InternalAxiosRequestConfig | undefined = err.config;
+		if (err.response?.status !== 401 || !request?.sentBy || request.isRepeated) throw err;
 
-		if (err.response?.status !== 401 || isAuthEndpoint || originalRequest._retry) {
-			return Promise.reject(err);
-		}
-
-		// Repeating it now would send one person's booking or payment as another
-		if (originalRequest.sentBy !== getSessionUser()) return Promise.reject(err);
-
-		const refreshToken = getRefreshToken();
-		if (!refreshToken) {
-			endSession();
-			return Promise.reject(err);
-		}
-
-		if (isRefreshing) {
-			return new Promise((resolve, reject) => {
-				refreshQueue.push({
-					resolve: (token: string) => {
-						originalRequest.headers.Authorization = `Bearer ${token}`;
-						resolve(instance(originalRequest));
-					},
-					reject,
-				});
+		// Another request may have brought a new token while this one was on its way
+		if (request.headers.Authorization === bearer()) {
+			await renewToken().catch((renewError: unknown) => {
+				// «No answer» would mean that a booking or a payment may exist, but the API has refused it
+				throw request.method === 'get' ? renewError : new Error('Session not renewed');
 			});
 		}
 
-		isRefreshing = true;
-		originalRequest._retry = true;
+		// Repeating it now would send one person's booking or payment as another
+		if (isFromOldSession(request)) throw err;
 
-		try {
-			const response = await axios.post<{ token: string; refreshToken: string }>(
-				`${API_URL}/auth/refresh`,
-				{ refreshToken },
-				{ adapter: patientAdapter },
-			);
-
-			if (getRefreshToken() !== refreshToken) throw err;
-
-			const { token: newToken, refreshToken: newRefreshToken } = response.data;
-
-			const currentAuth = JSON.parse(sessionStorage.getItem('auth') || '{}');
-			sessionStorage.setItem(
-				'auth',
-				JSON.stringify({ ...currentAuth, token: newToken, refreshToken: newRefreshToken }),
-			);
-
-			originalRequest.headers.Authorization = `Bearer ${newToken}`;
-			processQueue(newToken);
-
-			return instance(originalRequest);
-		} catch (refreshError) {
-			processQueue(null, refreshError);
-			// The visitor has signed out or in again meanwhile: this answer is about the old session.
-			// A server that is asleep or broken does not end the session either.
-			if (getRefreshToken() !== refreshToken || !isRefusal(refreshError)) {
-				return Promise.reject(refreshError);
-			}
-			endSession();
-			return Promise.reject(refreshError);
-		} finally {
-			isRefreshing = false;
-		}
+		request.isRepeated = true;
+		return instance(request);
 	},
 );
 

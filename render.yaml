@@ -31,3 +31,5 @@ services:
         sync: false
       - key: FRONTEND_URL
         value: https://heartland-homes.vercel.app
+      - key: VISITOR_PROXY_SECRET # the same value on Vercel
+        sync: false

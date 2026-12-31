@@ -8,7 +8,7 @@ import type { AccommodationStatus, Prisma, Role } from '@prisma/client';
 import { notOver } from '../bookings/booking-rules';
 import { kyivDay } from '../common/calendar';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
-import { PaginatedResponse } from '../common/dto/pagination.dto';
+import { PaginatedResponse, skipOf } from '../common/dto/pagination.dto';
 import { DemoService } from '../demo/demo.service';
 import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -22,6 +22,9 @@ const ACCOMMODATION_INCLUDE = {
 
 const ALLOWED_SORT_FIELDS = ['name', 'city', 'dailyRate', 'createdAt', 'type'] as const;
 const DEFAULT_ORDER: Prisma.AccommodationOrderByWithRelationInput = { createdAt: 'desc' };
+
+/** Prisma leaves `%` and `_` as they are, and for PostgreSQL they mean "any letters". */
+const likeText = (text: string): string => text.replace(/[\\%_]/g, '\\$&');
 
 /** Only approved listings are public; the owner and a manager also see the others. */
 const visibleTo = (viewer?: JwtPayload): Prisma.AccommodationWhereInput => {
@@ -45,7 +48,7 @@ export class AccommodationsService {
 		const where: Prisma.AccommodationWhereInput = { AND: visibleTo(viewer) };
 
 		if (dto.city) {
-			where.city = { contains: dto.city, mode: 'insensitive' };
+			where.city = { contains: likeText(dto.city), mode: 'insensitive' };
 		}
 
 		if (dto.type) {
@@ -71,7 +74,7 @@ export class AccommodationsService {
 		const [items, total] = await Promise.all([
 			this.prisma.accommodation.findMany({
 				where,
-				skip: dto.skip,
+				skip: skipOf(dto),
 				take: dto.size,
 				orderBy,
 				include: ACCOMMODATION_INCLUDE,
@@ -87,7 +90,7 @@ export class AccommodationsService {
 		const [items, total] = await Promise.all([
 			this.prisma.accommodation.findMany({
 				where,
-				skip: dto.skip,
+				skip: skipOf(dto),
 				take: dto.size,
 				orderBy: DEFAULT_ORDER,
 				include: ACCOMMODATION_INCLUDE,

@@ -2,11 +2,12 @@ import { FacebookIcon, InstagramIcon, Mail, MapPin, Phone, TwitterIcon } from 'l
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAppSelector } from '../store/hooks';
+import { selectIsSignedIn } from '../store/slices/authSlice';
 import '../styles/components/footer/_footer.scss';
 
 const Footer = () => {
 	const { t } = useTranslation();
-	const { isAuthenticated } = useAppSelector((state) => state.auth);
+	const isAuthenticated = useAppSelector(selectIsSignedIn);
 
 	const footerLinks = [
 		{

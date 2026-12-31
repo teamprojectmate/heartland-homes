@@ -27,6 +27,8 @@ const TEXTS = {
 	},
 } as const;
 
+const USER = { id: 1, role: 'MANAGER', isDemo: true };
+
 const open = (from?: object) => {
 	const router = createMemoryRouter(
 		[
@@ -52,10 +54,10 @@ const refusal = (status: number) => {
 
 beforeEach(async () => {
 	await i18n.changeLanguage('en');
-	sessionStorage.clear();
+	localStorage.clear();
 	store.dispatch(setUser(null));
-	get.mockReset().mockResolvedValue({ data: { id: 1, role: 'MANAGER', isDemo: true } });
-	post.mockReset().mockResolvedValue({ data: { token: 'token', refreshToken: 'refresh' } });
+	get.mockReset();
+	post.mockReset().mockResolvedValue({ data: { token: 'token', user: USER } });
 });
 
 describe.each(['en', 'uk'] as const)('one-click demo, %s', (language) => {
@@ -71,10 +73,7 @@ describe.each(['en', 'uk'] as const)('one-click demo, %s', (language) => {
 
 		await waitFor(() => expect(addressNow()).toBe('/'));
 		expect(post.mock.calls).toEqual([['/auth/demo', { role }]]);
-		expect(JSON.parse(sessionStorage.getItem('auth') ?? '{}')).toEqual({
-			token: 'token',
-			refreshToken: 'refresh',
-		});
+		expect(get).not.toHaveBeenCalled();
 		expect(store.getState().auth.user).toMatchObject({ isDemo: true, cleanRole: 'MANAGER' });
 	});
 
@@ -84,7 +83,7 @@ describe.each(['en', 'uk'] as const)('one-click demo, %s', (language) => {
 		press(texts.MANAGER);
 
 		expect(await screen.findByText(texts.failed)).toBeInTheDocument();
-		expect(sessionStorage.getItem('auth')).toBeNull();
+		expect(localStorage.getItem('session')).toBeNull();
 
 		press(texts.MANAGER);
 		await waitFor(() => expect(addressNow()).toBe('/'));
@@ -119,17 +118,32 @@ it('a second click while the first one is on its way does nothing', async () => 
 		expect(button).toBeDisabled();
 	}
 	press(TEXTS.en.CUSTOMER);
-	answer({ data: { token: 'token', refreshToken: 'refresh' } });
+	answer({ data: { token: 'token', user: USER } });
 	await waitFor(() => expect(addressNow()).toBe('/'));
 	expect(post).toHaveBeenCalledTimes(1);
 });
 
-it('a failed profile does not leave half a session', async () => {
-	get.mockRejectedValueOnce(refusal(500));
-	open();
-	press(TEXTS.en.MANAGER);
+describe('while the old API still answers without the person', () => {
+	beforeEach(() => {
+		post.mockResolvedValue({ data: { token: 'token', refreshToken: 'refresh' } });
+	});
 
-	expect(await screen.findByText(TEXTS.en.failed)).toBeInTheDocument();
-	expect(sessionStorage.getItem('auth')).toBeNull();
-	expect(store.getState().auth.isAuthenticated).toBe(false);
+	it('asks for the profile with the new token', async () => {
+		get.mockResolvedValue({ data: USER });
+		const addressNow = open();
+		press(TEXTS.en.MANAGER);
+
+		await waitFor(() => expect(addressNow()).toBe('/'));
+		expect(get.mock.calls).toEqual([['/users/me', { headers: { Authorization: 'Bearer token' } }]]);
+	});
+
+	it('a failed profile does not leave half a session', async () => {
+		get.mockRejectedValue(refusal(500));
+		open();
+		press(TEXTS.en.MANAGER);
+
+		expect(await screen.findByText(TEXTS.en.failed)).toBeInTheDocument();
+		expect(localStorage.getItem('session')).toBeNull();
+		expect(store.getState().auth.session).toBe('guest');
+	});
 });

@@ -11,6 +11,7 @@ import { FormSkeleton } from '../../components/skeletons';
 import { useLoadById } from '../../hooks/useLoadById';
 import { useSignInState } from '../../hooks/useSignInState';
 import { useAppSelector } from '../../store/hooks';
+import { selectIsSignedIn } from '../../store/slices/authSlice';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapAmenity, mapCity, mapType } from '../../utils/translations';
@@ -27,7 +28,7 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 
 	const { data: accommodation, loading, error, load } = useLoadById(getAccommodationById, id);
 
-	const { isAuthenticated } = useAppSelector((state) => state.auth);
+	const isAuthenticated = useAppSelector(selectIsSignedIn);
 	const pageState = useSignInState();
 	// The window on the map has no address of its own: return to the page of the listing
 	const signInState = propId ? { from: { pathname: `/accommodations/${propId}` } } : pageState;

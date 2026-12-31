@@ -4,10 +4,11 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, type Path, useLocation, useNavigate } from 'react-router-dom';
+import { PageSkeleton } from '../../components/skeletons';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { DEMO_SIGN_IN_FAILED, demoLogin, login, reset } from '../../store/slices/authSlice';
 import '../../styles/components/_auth.scss';
-import { isConnectionMessage } from '../../utils/accommodationPayload';
+import { isConnectionMessage, TOO_MANY_REQUESTS } from '../../utils/accommodationPayload';
 import { translateApiError } from '../../utils/translateApiError';
 import { type LoginFormData, loginSchema } from '../../validation/schemas';
 
@@ -25,7 +26,7 @@ const Login = () => {
 	const navigate = useNavigate();
 	const location = useLocation();
 
-	const { isAuthenticated, isLoading, isError, message, user } = useAppSelector((s) => s.auth);
+	const { session, isLoading, isError, message, user } = useAppSelector((s) => s.auth);
 
 	// Clear stale auth errors on mount so PageWrapper title stays clean
 	useEffect(() => {
@@ -37,7 +38,7 @@ const Login = () => {
 	};
 
 	useEffect(() => {
-		if (!isAuthenticated || !user) return;
+		if (session === 'restoring' || !user) return;
 
 		const from: Partial<Path> = location.state?.from ?? { pathname: '/' };
 		const userRole = user.cleanRole || (Array.isArray(user.roles) ? user.roles[0] : user.role);
@@ -47,7 +48,10 @@ const Login = () => {
 		const redirectPath = from.pathname?.startsWith('/admin') && !isManager ? '/' : from;
 
 		navigate(redirectPath, { replace: true });
-	}, [isAuthenticated, user, navigate, location]);
+	}, [session, user, navigate, location]);
+
+	// Whoever is still signed in goes on to their page, and must not lose what they typed here
+	if (session === 'restoring') return <PageSkeleton />;
 
 	return (
 		<div className="auth-layout">
@@ -89,7 +93,8 @@ const Login = () => {
 
 					{isError && (
 						<p className="form-error" data-testid="login-error">
-							{isConnectionMessage(message) || message === DEMO_SIGN_IN_FAILED
+							{isConnectionMessage(message) ||
+							[DEMO_SIGN_IN_FAILED, TOO_MANY_REQUESTS].includes(message)
 								? translateApiError(message, t)
 								: t('auth.invalidCredentials')}
 						</p>

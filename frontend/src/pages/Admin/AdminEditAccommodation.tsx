@@ -62,8 +62,8 @@ const AdminEditAccommodation = () => {
 				type: data.type || '',
 				location: data.location || data.address || '',
 				city: data.city || '',
-				latitude: String(data.latitude || ''),
-				longitude: String(data.longitude || ''),
+				latitude: String(data.latitude ?? ''),
+				longitude: String(data.longitude ?? ''),
 				size: String(data.size || ''),
 				amenities: data.amenities?.join(', ') || '',
 				dailyRate: String(data.dailyRate ?? ''),
@@ -148,6 +148,9 @@ const AdminEditAccommodation = () => {
 				<div className="form-group">
 					<label htmlFor="admin-edit-location">{t('accommodationForm.locationLabel')}</label>
 					<input type="text" id="admin-edit-location" {...register('location')} />
+					{errors.location && (
+						<span className="form-error">{t(errors.location.message ?? '')}</span>
+					)}
 				</div>
 
 				<div className="form-group">
@@ -160,24 +163,34 @@ const AdminEditAccommodation = () => {
 				<div className="form-group">
 					<label htmlFor="admin-edit-latitude">{t('accommodationForm.latitude')}</label>
 					<input type="text" id="admin-edit-latitude" {...register('latitude')} />
+					{errors.latitude && (
+						<span className="form-error">{t(errors.latitude.message ?? '')}</span>
+					)}
 				</div>
 
 				{/* Longitude */}
 				<div className="form-group">
 					<label htmlFor="admin-edit-longitude">{t('accommodationForm.longitude')}</label>
 					<input type="text" id="admin-edit-longitude" {...register('longitude')} />
+					{errors.longitude && (
+						<span className="form-error">{t(errors.longitude.message ?? '')}</span>
+					)}
 				</div>
 
 				{/* Size */}
 				<div className="form-group">
 					<label htmlFor="admin-edit-size">{t('accommodationForm.bedroomCountShort')}</label>
 					<input type="number" id="admin-edit-size" {...register('size')} />
+					{errors.size && <span className="form-error">{t(errors.size.message ?? '')}</span>}
 				</div>
 
 				{/* Amenities */}
 				<div className="form-group">
 					<label htmlFor="admin-edit-amenities">{t('accommodationForm.amenitiesLabel')}</label>
 					<input type="text" id="admin-edit-amenities" {...register('amenities')} />
+					{errors.amenities && (
+						<span className="form-error">{t(errors.amenities.message ?? '')}</span>
+					)}
 					<div className="badge-group" style={{ marginTop: '0.5rem' }}>
 						{(amenitiesValue || '')
 							.split(',')

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { INPUT_LIMITS as API_LIMITS } from '../../../backend-nest/src/common/input-limits';
 import i18n from '../i18n';
+import { INPUT_LIMITS } from './limits';
 import {
 	accommodationSchema,
 	adminAccommodationSchema,
@@ -39,8 +41,8 @@ describe('registerSchema', () => {
 		firstName: 'John',
 		lastName: 'Doe',
 		email: 'john@test.com',
-		password: '123456',
-		confirmPassword: '123456',
+		password: '12345678',
+		confirmPassword: '12345678',
 	};
 
 	it('passes with valid data', () => {
@@ -182,6 +184,130 @@ it('the highest price is the one of the API', () => {
 	expect(code).toContain(
 		`MAX_DAILY_RATE = ${MAX_DAILY_RATE.toLocaleString('en').replace(',', '_')};`,
 	);
+});
+
+it('the other limits are those of the API', () => {
+	expect(API_LIMITS).toMatchObject(INPUT_LIMITS);
+});
+
+const LISTING = {
+	name: 'House',
+	type: 'HOUSE',
+	region: '',
+	city: 'Kyiv',
+	street: '',
+	houseNumber: '',
+	apartment: '',
+	location: '',
+	size: '',
+	latitude: '',
+	longitude: '',
+	amenities: 'wifi',
+	dailyRate: '100',
+	image: '',
+};
+const PERSON = {
+	firstName: 'John',
+	lastName: 'Doe',
+	email: 'john@test.com',
+	password: '12345678',
+	confirmPassword: '12345678',
+};
+const text = (length: number) => 'ж'.repeat(length);
+const emoji = (length: number) => '😀'.repeat(length);
+const list = (length: number) => Array(length).fill('wifi').join(', ');
+const email = (length: number) => {
+	const domain = `${`${'d'.repeat(62)}.`.repeat(3)}com`;
+	return `${'a'.repeat(length - domain.length - 1)}@${domain}`;
+};
+const LISTING_FORMS = [accommodationSchema, editMyAccommodationSchema, adminAccommodationSchema];
+const password = (value: string) => ({ password: value, confirmPassword: value });
+
+type Form = { safeParse: (value: unknown) => { error?: { issues: { message: string }[] } } };
+type Row = [string, Form[], object, object, object];
+
+describe('limits in the forms', () => {
+	it.each<Row>([
+		['nameMax', LISTING_FORMS, LISTING, { name: text(120) }, { name: text(121) }],
+		['nameMax', LISTING_FORMS, LISTING, { name: emoji(120) }, { name: emoji(121) }],
+		['nameMax', LISTING_FORMS, LISTING, { name: '❤️'.repeat(120) }, { name: '❤️'.repeat(121) }],
+		['nameRequired', LISTING_FORMS, LISTING, { name: ' a ' }, { name: '   ' }],
+		['cityMax', LISTING_FORMS, LISTING, { city: ` ${text(100)} ` }, { city: text(101) }],
+		['sizeMax', LISTING_FORMS, LISTING, { size: text(20) }, { size: text(21) }],
+		['amenitiesMax', LISTING_FORMS, LISTING, { amenities: list(30) }, { amenities: list(31) }],
+		[
+			'amenityMax',
+			LISTING_FORMS,
+			LISTING,
+			{ amenities: `a, ${text(50)}` },
+			{ amenities: `a, ${text(51)}` },
+		],
+		['amenitiesRequired', LISTING_FORMS, LISTING, { amenities: ',a,' }, { amenities: ' , ,' }],
+		[
+			'imageMax',
+			LISTING_FORMS,
+			LISTING,
+			{ image: 'https://a.b/'.padEnd(2048, 'c') },
+			{ image: 'https://a.b/'.padEnd(2049, 'c') },
+		],
+		['latitudeRange', LISTING_FORMS, LISTING, { latitude: '-90' }, { latitude: '90.01' }],
+		['latitudeRange', LISTING_FORMS, LISTING, { latitude: '' }, { latitude: '12abc' }],
+		['longitudeRange', LISTING_FORMS, LISTING, { longitude: '180' }, { longitude: '-180.01' }],
+		['longitudeRange', LISTING_FORMS, LISTING, { longitude: '0' }, { longitude: 'Infinity' }],
+		// The API gets the address in one piece: «м. Kyiv, вул. …» adds 14 letters
+		['addressMax', [accommodationSchema], LISTING, { street: text(186) }, { street: text(187) }],
+		[
+			'addressMax',
+			[editMyAccommodationSchema],
+			LISTING,
+			{ location: text(186) },
+			{ location: text(187) },
+		],
+		[
+			'addressMax',
+			[adminAccommodationSchema],
+			LISTING,
+			{ location: text(200) },
+			{ location: text(201) },
+		],
+		[
+			'emailMax',
+			[registerSchema, loginSchema],
+			PERSON,
+			{ email: email(254) },
+			{ email: email(255) },
+		],
+		[
+			'personNameMax',
+			[registerSchema, profileSchema],
+			PERSON,
+			{ firstName: text(100) },
+			{ firstName: text(101) },
+		],
+		[
+			'personNameMax',
+			[registerSchema, profileSchema],
+			PERSON,
+			{ lastName: emoji(100) },
+			{ lastName: emoji(101) },
+		],
+		['passwordNewMin', [registerSchema], PERSON, password('12345678'), password('1234567')],
+		['passwordNewMin', [registerSchema], PERSON, password(emoji(8)), password(emoji(7))],
+		['passwordBytes', [registerSchema], PERSON, password(text(36)), password(`${text(36)}a`)],
+	])('%s', (reason, forms, others, good, bad) => {
+		for (const form of forms) {
+			expect(form.safeParse({ ...others, ...good }).error).toBeUndefined();
+			const messages = form.safeParse({ ...others, ...bad }).error?.issues.map((i) => i.message);
+			expect(messages).toEqual([`validation.${reason}`]);
+		}
+		for (const lng of ['en', 'uk']) {
+			expect(i18n.exists(`validation.${reason}`, { lng, fallbackLng: [] })).toBe(true);
+		}
+	});
+
+	it('an old password of 6 letters still signs in', () => {
+		expect(loginSchema.safeParse({ ...PERSON, password: '123456' }).success).toBe(true);
+	});
 });
 
 describe('profileSchema', () => {

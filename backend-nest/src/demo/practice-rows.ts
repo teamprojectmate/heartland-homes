@@ -22,12 +22,11 @@ export const PRACTICE_LISTING = {
 	image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800',
 } satisfies Partial<Prisma.AccommodationUncheckedCreateInput>;
 
-/** `firstDay` is counted from today. A completed stay is in the past, so its days are tried backwards. */
+/** `firstDay` is counted from today. No completed one: the seeded stays show it, and they are paid. */
 export const PRACTICE_BOOKINGS: readonly { status: BookingStatus; firstDay: number }[] = [
 	{ status: 'PENDING', firstDay: 7 },
 	{ status: 'CONFIRMED', firstDay: 14 },
 	{ status: 'CANCELED', firstDay: 21 },
-	{ status: 'COMPLETED', firstDay: -14 },
 ];
 
 /** Goes to the next listing when somebody has booked this one for the whole period. */
@@ -41,7 +40,7 @@ export function findFreeStay(
 		const stays = taken.filter((stay) => stay.accommodationId === accommodationId);
 
 		for (let shift = 0; shift < SEARCH_DAYS; shift++) {
-			const checkInDate = addDays(today, firstDay + Math.sign(firstDay) * shift);
+			const checkInDate = addDays(today, firstDay + shift);
 			const checkOutDate = addDays(checkInDate, PRACTICE_NIGHTS);
 			const isFree = stays.every(
 				(stay) => stay.checkInDate >= checkOutDate || stay.checkOutDate <= checkInDate,

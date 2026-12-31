@@ -2,6 +2,8 @@ import { HttpStatus } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 const EXCLUSION_VIOLATION = '23P01';
+/** Only a zero byte does it: every other letter comes from the request in the right encoding. */
+const CHARACTER_NOT_IN_REPERTOIRE = '22021';
 
 interface DatabaseRefusal {
 	status: HttpStatus;
@@ -14,6 +16,17 @@ function postgresCode({ meta }: Prisma.PrismaClientKnownRequestError): unknown {
 		| { cause?: { originalCode?: unknown } }
 		| undefined;
 	return adapterError?.cause?.originalCode;
+}
+
+function refusalOfPostgres(code: unknown): DatabaseRefusal | undefined {
+	switch (code) {
+		case EXCLUSION_VIOLATION:
+			return { status: HttpStatus.CONFLICT, message: 'Selected dates are not available' };
+		case CHARACTER_NOT_IN_REPERTOIRE:
+			return { status: HttpStatus.BAD_REQUEST, message: 'Text cannot contain a zero byte' };
+		default:
+			return undefined;
+	}
 }
 
 /**
@@ -32,8 +45,6 @@ export function databaseRefusal(err: unknown): DatabaseRefusal | undefined {
 		case 'P2025':
 			return { status: HttpStatus.NOT_FOUND, message: 'Record not found' };
 		default:
-			return postgresCode(err) === EXCLUSION_VIOLATION
-				? { status: HttpStatus.CONFLICT, message: 'Selected dates are not available' }
-				: undefined;
+			return refusalOfPostgres(postgresCode(err));
 	}
 }

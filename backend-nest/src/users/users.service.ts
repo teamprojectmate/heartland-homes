@@ -7,20 +7,12 @@ import {
 import type { Prisma, Role } from '@prisma/client';
 import { notOver } from '../bookings/booking-rules';
 import { kyivDay } from '../common/calendar';
+import { PaginatedResponse, type PaginationDto, skipOf } from '../common/dto/pagination.dto';
 import { DemoService } from '../demo/demo.service';
 import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UpdateUserDto } from './dto/update-user.dto';
-
-const USER_SELECT = {
-	id: true,
-	email: true,
-	firstName: true,
-	lastName: true,
-	role: true,
-	isDemo: true,
-	createdAt: true,
-} as const;
+import { USER_SELECT } from './user-profile';
 
 @Injectable()
 export class UsersService {
@@ -30,14 +22,20 @@ export class UsersService {
 		private unpaid: UnpaidBookingsService,
 	) {}
 
-	async findAll(viewerId: number, viewerRole: Role) {
-		const users = await this.prisma.user.findMany({
-			select: USER_SELECT,
-			orderBy: { createdAt: 'desc' },
-		});
-		const mask = await this.demo.emailMask(viewerId, viewerRole);
+	async findAll(dto: PaginationDto, viewerId: number, viewerRole: Role) {
+		const [users, total, mask] = await Promise.all([
+			this.prisma.user.findMany({
+				select: USER_SELECT,
+				skip: skipOf(dto),
+				take: dto.size,
+				// Without the id, people registered at one moment could be on two pages or on none
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+			}),
+			this.prisma.user.count(),
+			this.demo.emailMask(viewerId, viewerRole),
+		]);
 
-		return users.map((user) => mask(user));
+		return new PaginatedResponse(users.map(mask), total, dto.page, dto.size);
 	}
 
 	async findMe(userId: number) {

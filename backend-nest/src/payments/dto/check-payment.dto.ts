@@ -1,7 +1,6 @@
-import { IsInt, IsPositive } from 'class-validator';
+import { IsId } from '../../common/is-id.decorator';
 
 export class CheckPaymentDto {
-	@IsInt()
-	@IsPositive()
+	@IsId()
 	bookingId!: number;
 }

@@ -1,22 +1,23 @@
 import { BookingStatus } from '@prisma/client';
-import { IsEnum, IsInt, IsOptional, IsPositive } from 'class-validator';
+import { IsEnum } from 'class-validator';
 import { IsDay } from '../../common/is-day.decorator';
+import { IsId } from '../../common/is-id.decorator';
+import { MayBeMissing } from '../../common/may-be-missing.decorator';
 
 export class UpdateBookingDto {
-	@IsInt()
-	@IsPositive()
-	@IsOptional()
+	@IsId()
+	@MayBeMissing()
 	accommodationId?: number;
 
 	@IsDay()
-	@IsOptional()
+	@MayBeMissing()
 	checkInDate?: Date;
 
 	@IsDay()
-	@IsOptional()
+	@MayBeMissing()
 	checkOutDate?: Date;
 
 	@IsEnum(BookingStatus)
-	@IsOptional()
+	@MayBeMissing()
 	status?: BookingStatus;
 }

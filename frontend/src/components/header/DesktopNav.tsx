@@ -8,10 +8,17 @@ type DesktopNavProps = {
 	isAuthenticated: boolean;
 	isCustomer: boolean;
 	isManager: boolean;
+	isSigningOut: boolean;
 	onLogout: () => void;
 };
 
-const DesktopNav = ({ isAuthenticated, isCustomer, isManager, onLogout }: DesktopNavProps) => {
+const DesktopNav = ({
+	isAuthenticated,
+	isCustomer,
+	isManager,
+	isSigningOut,
+	onLogout,
+}: DesktopNavProps) => {
 	const { t } = useTranslation();
 	const signInState = useSignInState();
 
@@ -24,7 +31,7 @@ const DesktopNav = ({ isAuthenticated, isCustomer, isManager, onLogout }: Deskto
 			{isAuthenticated ? (
 				<div className="nav-actions">
 					<SettingsBar />
-					<button type="button" className="nav-link" onClick={onLogout}>
+					<button type="button" className="nav-link" disabled={isSigningOut} onClick={onLogout}>
 						{t('nav.logout')}
 					</button>
 				</div>

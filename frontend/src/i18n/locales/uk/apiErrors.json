@@ -1,6 +1,7 @@
 {
 	"apiErrors": {
 		"Email already registered": "Цей email вже зареєстрований",
+		"email must be an email": "Невірний формат email",
 		"Invalid credentials": "Невірна електронна пошта або пароль",
 		"User not found": "Користувача не знайдено",
 		"Booking not found": "Бронювання не знайдено",
@@ -44,6 +45,9 @@
 		"No internet connection": "Немає з'єднання з інтернетом. Перевірте мережу й спробуйте ще раз.",
 		"The server is not answering": "Демосервер не відповідає. Спробуйте ще раз за хвилину.",
 		"No answer, the booking may exist": "Сервер не відповів вчасно, але міг виконати дію. Перш ніж пробувати ще раз, перегляньте «Мої бронювання».",
+		"Too many requests": "Забагато спроб. Спробуйте ще раз пізніше.",
+		"Session not checked": "Не вдалося перевірити вхід. Спробуйте ще раз за хвилину.",
+		"Sign-out failed": "Не вдалося вийти: ви досі в акаунті. Спробуйте ще раз за хвилину.",
 		"Demo sign-in failed": "Не вдалося відкрити демо. Спробуйте ще раз за хвилину.",
 		"Demo accounts cannot be changed": "Демоакаунти не можна змінювати",
 		"The demo manager cannot change users": "Демо-менеджер не може змінювати користувачів",
@@ -79,6 +83,8 @@
 		"User has accommodations with bookings that are not over": "Користувача не можна видалити: у його помешканнях є незавершені бронювання",
 		"This record already exists": "Такий запис уже існує",
 		"This record is connected to other records": "Цей запис пов'язаний з іншими записами",
-		"Record not found": "Запис не знайдено"
+		"Record not found": "Запис не знайдено",
+		"Text cannot contain a zero byte": "Текст містить символ, який не можна зберегти",
+		"Text is not valid Unicode": "Текст містить символ, який не можна прочитати"
 	}
 }

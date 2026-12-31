@@ -175,7 +175,7 @@ describe('What the public demo allows (e2e)', () => {
 			const { body: me } = await send('demoManager', 'get', '/users/me').expect(200);
 			expect(me.isDemo).toBe(true);
 			const { body: users } = await send('manager', 'get', '/users').expect(200);
-			const marked = users.filter((user: User) => user.isDemo).map((user: User) => user.id);
+			const marked = users.content.filter((user: User) => user.isDemo).map((user: User) => user.id);
 			expect(marked.sort()).toEqual([people.demoManager.id, people.demoGuest.id].sort());
 		});
 	});
@@ -260,7 +260,6 @@ describe('What the public demo allows (e2e)', () => {
 			['put', `/bookings/${id}`, { checkInDate: '2099-07-01', checkOutDate: '2099-07-05' }],
 			['put', `/bookings/${id}`, { status: 'CONFIRMED', checkOutDate: '2099-06-08' }],
 			['put', `/bookings/${id}`, {}],
-			['put', `/bookings/${id}`, { status: null }],
 			['delete', `/bookings/${id}`],
 		];
 

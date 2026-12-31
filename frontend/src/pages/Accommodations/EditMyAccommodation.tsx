@@ -23,6 +23,9 @@ import {
 	editMyAccommodationSchema,
 } from '../../validation/schemas';
 
+// The length of the whole address is told under the location
+const ADDRESS_PART = { deps: ['location' as const] };
+
 const EditMyAccommodation = () => {
 	const { t } = useTranslation();
 	const { id } = useParams();
@@ -75,8 +78,8 @@ const EditMyAccommodation = () => {
 					city: data.city || '',
 					location: streetOnly || '',
 					size: String(data.size || ''),
-					latitude: String(data.latitude || ''),
-					longitude: String(data.longitude || ''),
+					latitude: String(data.latitude ?? ''),
+					longitude: String(data.longitude ?? ''),
 					amenities: amenitiesStr,
 					dailyRate: String(data.dailyRate ?? ''),
 					image: data.image || '',
@@ -89,8 +92,8 @@ const EditMyAccommodation = () => {
 	useEffect(load, [load]);
 
 	const handleMapSelect = ({ latitude, longitude }: { latitude: string; longitude: string }) => {
-		setValue('latitude', latitude);
-		setValue('longitude', longitude);
+		setValue('latitude', latitude, { shouldValidate: true });
+		setValue('longitude', longitude, { shouldValidate: true });
 	};
 
 	const normalizeFormAddress = () => {
@@ -181,7 +184,7 @@ const EditMyAccommodation = () => {
 						type="text"
 						id="edit-region"
 						placeholder={t('accommodationForm.regionPlaceholder')}
-						{...register('region')}
+						{...register('region', ADDRESS_PART)}
 						onBlur={normalizeFormAddress}
 					/>
 				</div>
@@ -192,7 +195,7 @@ const EditMyAccommodation = () => {
 						type="text"
 						id="edit-city"
 						placeholder="Kyiv"
-						{...register('city')}
+						{...register('city', ADDRESS_PART)}
 						onBlur={normalizeFormAddress}
 					/>
 					{errors.city && <span className="form-error">{t(errors.city.message ?? '')}</span>}
@@ -207,16 +210,25 @@ const EditMyAccommodation = () => {
 						{...register('location')}
 						onBlur={normalizeFormAddress}
 					/>
+					{errors.location && (
+						<span className="form-error">{t(errors.location.message ?? '')}</span>
+					)}
 				</div>
 
 				<div className="form-group">
 					<label htmlFor="edit-size">{t('accommodationForm.bedroomCount')}</label>
 					<input type="text" id="edit-size" {...register('size')} />
+					{errors.size && <span className="form-error">{t(errors.size.message ?? '')}</span>}
 				</div>
 
 				<div className="form-group">
 					<span>{t('accommodationForm.selectLocation')}</span>
 					<MapPicker position={hasPoint ? { lat, lng } : null} onSelect={handleMapSelect} />
+					{(errors.latitude || errors.longitude) && (
+						<span className="form-error">
+							{t((errors.latitude ?? errors.longitude)?.message ?? '')}
+						</span>
+					)}
 					{hasPoint && (
 						<p>{t('common.selectedCoordinates', { lat: String(lat), lng: String(lng) })}</p>
 					)}
@@ -225,6 +237,9 @@ const EditMyAccommodation = () => {
 				<div className="form-group">
 					<label htmlFor="edit-amenities">{t('accommodationForm.amenitiesLabel')}</label>
 					<input type="text" id="edit-amenities" {...register('amenities')} />
+					{errors.amenities && (
+						<span className="form-error">{t(errors.amenities.message ?? '')}</span>
+					)}
 				</div>
 
 				<div className="form-group">

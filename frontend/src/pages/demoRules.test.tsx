@@ -88,7 +88,7 @@ const open = (who: Person, element: ReactElement, id = 1) => {
 		preloadedState: {
 			auth: {
 				...authReducer(undefined, { type: 'init' }),
-				isAuthenticated: true,
+				session: 'signedIn' as const,
 				user: PEOPLE[who],
 			},
 		},

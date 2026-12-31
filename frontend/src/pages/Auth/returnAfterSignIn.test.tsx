@@ -89,16 +89,16 @@ const linkInPage = (name: string, className: string) => {
 
 beforeEach(() => {
 	role = 'CUSTOMER';
-	sessionStorage.clear();
 	localStorage.setItem('theme', 'light'); // without it the header asks matchMedia, which jsdom lacks
 	store.dispatch(setUser(null));
 	Element.prototype.scrollIntoView = vi.fn(); // jsdom does not scroll
 	get.mockReset().mockImplementation(async (url) => {
-		if (url.startsWith('/users')) return { data: { id: 1, role } };
 		if (url === '/accommodations/7') return { data: LISTING };
 		return { data: { content: [LISTING], totalPages: 1, totalElements: 1 } };
 	});
-	post.mockReset().mockResolvedValue({ data: { token: 'token', refreshToken: 'refresh' } });
+	post
+		.mockReset()
+		.mockImplementation(async () => ({ data: { token: 'token', user: { id: 1, role } } }));
 });
 
 describe('after sign-in', () => {

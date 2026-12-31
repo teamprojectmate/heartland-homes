@@ -5,6 +5,11 @@
   min-height: 100vh;
   padding: 2rem 1rem;
   background-color: var(--bg-primary);
+
+  // The header stays over the page and would cover the heading after a change of page
+  .section-heading {
+    scroll-margin-top: 8rem;
+  }
 }
 
 .table-wrapper {

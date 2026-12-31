@@ -1,21 +1,21 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { INPUT_LIMITS } from '../../common/input-limits';
+import { MayBeMissing } from '../../common/may-be-missing.decorator';
 import { trimString } from '../../common/transforms';
-
-const NAME_MAX_LENGTH = 100;
 
 export class UpdateUserDto {
 	@Transform(trimString)
 	@IsString()
 	@IsNotEmpty()
-	@MaxLength(NAME_MAX_LENGTH)
-	@IsOptional()
+	@MaxLength(INPUT_LIMITS.personName)
+	@MayBeMissing()
 	firstName?: string;
 
 	@Transform(trimString)
 	@IsString()
 	@IsNotEmpty()
-	@MaxLength(NAME_MAX_LENGTH)
-	@IsOptional()
+	@MaxLength(INPUT_LIMITS.personName)
+	@MayBeMissing()
 	lastName?: string;
 }

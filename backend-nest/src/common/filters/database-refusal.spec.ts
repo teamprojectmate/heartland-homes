@@ -14,6 +14,8 @@ describe('databaseRefusal', () => {
 		['a row in use', prismaError('P2003'), 409],
 		['a missing row', prismaError('P2025'), 404],
 		['taken dates', prismaError('P2039', '23P01'), 409],
+		['a zero byte', prismaError('P2039', '22021'), 400],
+		['a zero byte in a raw query', prismaError('P2010', '22021'), 400],
 	])('answers %s', (_name, err, status) => {
 		const refusal = databaseRefusal(err);
 		expect(refusal?.status).toBe(status);

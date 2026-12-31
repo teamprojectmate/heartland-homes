@@ -9,6 +9,7 @@ const EXACT_MONEY = '20261229120000_exact_money_and_days';
 const BOOKING_RULES = '20261229150000_booking_rules_in_database';
 const STRIPE_PAGES = '20261230100000_stripe_pages';
 const REQUIRED_TOTAL = '20261230150000_required_total_and_demo_history';
+const FREE_DEMO_DATES = '20261230200000_free_unpaid_demo_dates';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -350,5 +351,111 @@ describe('Required total and the history of the demo, on rows of the previous ve
 		const [after, ...others] = await readRows();
 		expect(after).toEqual(before);
 		expect(others.map(([, status]) => status)).toEqual(Array(6).fill('COMPLETED'));
+	});
+});
+
+describe('Dates that unpaid demo bookings hold, on rows of the previous version', () => {
+	const ROWS: [id: number, booking: string, payment: string | null, after: string][] = [
+		[1, 'CONFIRMED', 'PENDING', 'PENDING'],
+		[2, 'COMPLETED', 'PENDING', 'PENDING'],
+		[3, 'COMPLETED', 'FAILED', 'PENDING'],
+		[4, 'CONFIRMED', 'CANCELED', 'PENDING'],
+		[5, 'CONFIRMED', 'PAID', 'CONFIRMED'],
+		[6, 'COMPLETED', 'REFUNDED', 'COMPLETED'],
+		[7, 'CONFIRMED', null, 'CONFIRMED'],
+		[8, 'CANCELED', 'CANCELED', 'CANCELED'],
+	];
+	const waitForLock = async (waiting = 1) => {
+		for (let attempt = 0; attempt < 100; attempt++) {
+			const { rowCount } = await server.query(
+				`SELECT 1 FROM pg_stat_activity WHERE datname = $1 AND wait_event_type = 'Lock'`,
+				[OLD_DATABASE],
+			);
+			if (rowCount && rowCount >= waiting) {
+				return;
+			}
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+		throw new Error('The migration does not wait');
+	};
+	const migrated = async () => {
+		// Prisma sends every statement on its own too
+		for (const statement of readMigration(FREE_DEMO_DATES).split(/;$/m)) {
+			await old.query(statement);
+		}
+		const { rows } = await old.query('SELECT status FROM bookings ORDER BY id');
+		return rows.map(({ status }) => status);
+	};
+
+	beforeEach(async () => {
+		for (const name of [EXACT_MONEY, BOOKING_RULES, STRIPE_PAGES]) {
+			await old.query(readMigration(name));
+		}
+		for (const [id, booking, payment] of ROWS) {
+			await saveBooking(id, booking, `2027-0${id}-01`, `2027-0${id}-04`);
+			if (payment) {
+				await savePayment(id, payment, 60);
+			}
+		}
+	});
+
+	it('they wait for a payment again, the paid, canceled and free ones stay', async () => {
+		await old.query('UPDATE users SET "isDemo" = true');
+		expect(await migrated()).toEqual(ROWS.map(([, , , after]) => after));
+	});
+
+	it('a payment that comes during the migration keeps its booking confirmed', async () => {
+		await old.query('UPDATE users SET "isDemo" = true');
+		const paying = new Client({ connectionString: addressOf(OLD_DATABASE) });
+		await paying.connect();
+		try {
+			await paying.query('BEGIN');
+			await paying.query('SELECT id FROM bookings WHERE id = 1 FOR UPDATE');
+			const migrating = migrated();
+			await waitForLock();
+			await paying.query(`UPDATE payments SET status = 'PAID' WHERE "bookingId" = 1`);
+			await paying.query('COMMIT');
+			expect((await migrating)[0]).toBe('CONFIRMED');
+		} finally {
+			await paying.end();
+		}
+	});
+
+	it('a payment that stands in line behind the migration keeps its booking confirmed', async () => {
+		await old.query('UPDATE users SET "isDemo" = true');
+		const holding = new Client({ connectionString: addressOf(OLD_DATABASE) });
+		const paying = new Client({ connectionString: addressOf(OLD_DATABASE) });
+		await Promise.all([holding.connect(), paying.connect()]);
+		try {
+			const lock = 'SELECT id FROM bookings WHERE id = 1 FOR UPDATE';
+			await holding.query('BEGIN');
+			await holding.query(lock);
+			const migrating = migrated();
+			await waitForLock();
+			await paying.query('BEGIN');
+			const inLine = paying.query(lock);
+			await waitForLock(2);
+			await holding.query('COMMIT');
+			await inLine;
+			// Time for a migration without a transaction to read the payment too early
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			await paying.query(`UPDATE payments SET status = 'PAID' WHERE "bookingId" = 1`);
+			await paying.query(`UPDATE bookings SET status = 'CONFIRMED' WHERE id = 1`);
+			await paying.query('COMMIT');
+			await migrating;
+
+			const { rows } = await old.query('SELECT status FROM bookings WHERE id = 1');
+			expect(rows).toEqual([{ status: 'CONFIRMED' }]);
+		} finally {
+			await Promise.all([holding.end(), paying.end()]);
+		}
+	});
+
+	it.each([
+		['of a person', 'SELECT 1'],
+		['for practice', 'UPDATE users SET "isDemo" = true; UPDATE bookings SET "isPractice" = true'],
+	])('bookings %s are left alone', async (_name, change) => {
+		await old.query(change);
+		expect(await migrated()).toEqual(ROWS.map(([, booking]) => booking));
 	});
 });

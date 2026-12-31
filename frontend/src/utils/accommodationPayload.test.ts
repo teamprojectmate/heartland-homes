@@ -25,6 +25,14 @@ describe('getApiErrorMessage', () => {
 		expect(getApiErrorMessage(err, 'fallback')).toBe('Not found');
 	});
 
+	it.each([{ message: 'Too many requests' }, { message: 'Slow down' }, '<h1>429</h1>', undefined])(
+		'has one text for too many requests, whoever answers: %j',
+		(data) => {
+			const err = { response: { status: 429, data } };
+			expect(getApiErrorMessage(err, 'fallback')).toBe('Too many requests');
+		},
+	);
+
 	it('returns fallback for unknown error', () => {
 		expect(getApiErrorMessage(new Error('boom'), 'fallback')).toBe('fallback');
 	});

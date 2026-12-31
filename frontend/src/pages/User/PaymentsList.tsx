@@ -44,7 +44,7 @@ const PaymentsList = () => {
 	const lang = i18n.language;
 	const dispatch = useAppDispatch();
 	const { fetchStatus, loadError, totalPages } = useAppSelector((state) => state.payments);
-	const { isAuthenticated, user } = useAppSelector((state) => state.auth);
+	const { user } = useAppSelector((state) => state.auth);
 
 	const [page, setPage] = useState(0);
 	const [payments, setPayments] = useState<Payment[]>([]);
@@ -57,13 +57,13 @@ const PaymentsList = () => {
 	}, [dispatch]);
 
 	const loadPayments = useCallback(async () => {
-		if (isAuthenticated && user?.id) {
+		if (user?.id) {
 			const action = await dispatch(fetchPaymentsByUser({ userId: user.id, pageable }));
 			const payload = action.payload as { content?: Payment[] } | undefined;
 			// The API embeds the booking and its accommodation — no per-payment requests needed
 			setPayments(payload?.content || []);
 		}
-	}, [dispatch, isAuthenticated, user, pageable]);
+	}, [dispatch, user, pageable]);
 
 	useEffect(() => {
 		loadPayments();

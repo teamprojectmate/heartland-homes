@@ -199,7 +199,7 @@ describe('Time to pay (e2e)', () => {
 	it('a stranger who tries to pay learns nothing and changes nothing', async () => {
 		const id = await saveBooking({ createdAt: inMinutes(-31) });
 		const stranger = await createUser(app, 'stranger@test.com');
-		const { body } = await send('post', '/payments', { bookingId: id }, stranger).expect(400);
+		const { body } = await send('post', '/payments', { bookingId: id }, stranger).expect(403);
 		expect(body.message).toBe('You can only pay for your own bookings');
 		expect(await statusOf(id)).toBe('PENDING');
 	});

@@ -73,7 +73,7 @@ describe('Who sees the emails of other people (e2e)', () => {
 		const { body: bookings } = await send(who, 'get', '/bookings').expect(200);
 		const sort = (list: { email: string }[]) => list.map(({ email }) => email).sort();
 		return {
-			users: sort(users),
+			users: sort(users.content),
 			bookings: sort(bookings.content.map(({ user }: { user: User }) => user)),
 		};
 	};

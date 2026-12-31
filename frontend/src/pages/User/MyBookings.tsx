@@ -9,6 +9,7 @@ import Notification from '../../components/Notification';
 import { CardSkeleton } from '../../components/skeletons';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { selectIsSignedIn } from '../../store/slices/authSlice';
 import { cancelBooking, fetchMyBookings, setPage } from '../../store/slices/bookingsSlice';
 import type { Booking } from '../../types';
 import { bookingActions } from '../../utils/bookingRules';
@@ -28,7 +29,7 @@ const MyBookings = () => {
 	const [notification, setNotification] = useState(NO_NOTIFICATION);
 	const clearNotification = useCallback(() => setNotification(NO_NOTIFICATION), []);
 
-	const { isAuthenticated } = useAppSelector((state) => state.auth);
+	const isAuthenticated = useAppSelector(selectIsSignedIn);
 	const { bookings, status, loadError, page, totalPages } = useAppSelector(
 		(state) => state.bookings,
 	);

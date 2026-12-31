@@ -1,15 +1,12 @@
-import { createHash } from 'node:crypto';
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
-import type { User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { DemoService } from '../demo/demo.service';
 import { DemoRestoreService } from '../demo/demo-restore.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { REFRESH_TOKEN_TYPE } from './auth.constants';
 import { AuthService } from './auth.service';
+import { SessionsService } from './sessions.service';
 
 jest.mock('bcrypt', () => ({
 	hash: jest.fn(),
@@ -22,46 +19,40 @@ const mockPrismaService = {
 	user: {
 		findUnique: jest.fn(),
 		create: jest.fn(),
-		update: jest.fn(),
 	},
 };
+const mockJwtService = { sign: jest.fn() };
+const mockSessions = { open: jest.fn(), close: jest.fn(), findByKey: jest.fn() };
+const mockDemo = { findAccount: jest.fn() };
 
-const mockJwtService = {
-	sign: jest.fn().mockReturnValue('mock-jwt-token'),
-	verify: jest.fn(),
-};
-
-const mockConfigService = {
-	getOrThrow: jest.fn().mockReturnValue('test-jwt-secret'),
-};
-
-const mockUser: User = {
+const PROFILE = {
 	id: 1,
 	email: 'john@test.com',
-	password: 'hashed-password',
 	firstName: 'John',
 	lastName: 'Doe',
 	role: 'CUSTOMER',
-	refreshToken: null,
 	isDemo: false,
 	createdAt: new Date(),
-	updatedAt: new Date(),
 };
+const TOKEN_PAYLOAD = { sub: 1, sid: 5, tokenType: 'access' };
+const SIGNED_IN = { token: 'mock-jwt-token', user: PROFILE };
 
 describe('AuthService', () => {
 	let service: AuthService;
 
 	beforeEach(async () => {
-		jest.clearAllMocks();
+		jest.resetAllMocks();
+		mockJwtService.sign.mockReturnValue('mock-jwt-token');
+		mockSessions.open.mockResolvedValue({ id: 5, key: 'new-key' });
 
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
 				AuthService,
 				{ provide: PrismaService, useValue: mockPrismaService },
 				{ provide: JwtService, useValue: mockJwtService },
-				{ provide: ConfigService, useValue: mockConfigService },
-				{ provide: DemoService, useValue: {} },
-				{ provide: DemoRestoreService, useValue: {} },
+				{ provide: SessionsService, useValue: mockSessions },
+				{ provide: DemoService, useValue: mockDemo },
+				{ provide: DemoRestoreService, useValue: { restoreOncePerDay: jest.fn() } },
 			],
 		}).compile();
 
@@ -77,138 +68,92 @@ describe('AuthService', () => {
 		};
 
 		it('should throw ConflictException when email already exists', async () => {
-			mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+			mockPrismaService.user.findUnique.mockResolvedValue(PROFILE);
 
-			await expect(service.register(registerDto)).rejects.toThrow(ConflictException);
-			await expect(service.register(registerDto)).rejects.toThrow('Email already registered');
+			await expect(service.register(registerDto)).rejects.toThrow(
+				new ConflictException('Email already registered'),
+			);
 		});
 
-		it('should create user, hash password, and return tokens', async () => {
+		it('should save the hash of the password and open no session', async () => {
 			mockPrismaService.user.findUnique.mockResolvedValue(null);
 			mockedBcrypt.hash.mockResolvedValue('hashed-password' as never);
-			mockPrismaService.user.create.mockResolvedValue(mockUser);
-			mockPrismaService.user.update.mockResolvedValue(mockUser);
+			mockPrismaService.user.create.mockResolvedValue(PROFILE);
 
-			const result = await service.register(registerDto);
+			await expect(service.register(registerDto)).resolves.toEqual(PROFILE);
 
-			expect(result.token).toBe('mock-jwt-token');
-			expect(result.refreshToken).toBe('mock-jwt-token');
-			expect(result.user.id).toBe(mockUser.id);
-			expect(result.user.email).toBe(mockUser.email);
 			expect(mockedBcrypt.hash).toHaveBeenCalledWith('password123', 10);
-			expect(mockPrismaService.user.create).toHaveBeenCalledWith({
-				data: {
-					email: registerDto.email,
-					password: 'hashed-password',
-					firstName: registerDto.firstName,
-					lastName: registerDto.lastName,
-				},
-			});
-			expect(mockJwtService.sign).toHaveBeenCalledWith({
-				sub: mockUser.id,
-				email: mockUser.email,
-				role: mockUser.role,
-			});
+			expect(mockPrismaService.user.create).toHaveBeenCalledWith(
+				expect.objectContaining({ data: { ...registerDto, password: 'hashed-password' } }),
+			);
+			expect(mockSessions.open).not.toHaveBeenCalled();
 		});
 	});
 
 	describe('login', () => {
-		const loginDto = {
-			email: 'john@test.com',
-			password: 'password123',
-		};
+		const loginDto = { email: 'john@test.com', password: 'password123' };
 
-		it('should throw UnauthorizedException when user is not found', async () => {
+		it('should compare a password also when the email is unknown', async () => {
 			mockPrismaService.user.findUnique.mockResolvedValue(null);
+			// Even if somebody finds the password of that ready hash
+			mockedBcrypt.compare.mockResolvedValue(true as never);
 
-			await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
-			await expect(service.login(loginDto)).rejects.toThrow('Invalid credentials');
+			await expect(service.login(loginDto)).rejects.toThrow(
+				new UnauthorizedException('Invalid credentials'),
+			);
+			// The cost of the hash decides the time, so it has to be the same as for real passwords
+			expect(mockedBcrypt.compare).toHaveBeenCalledWith(
+				'password123',
+				expect.stringMatching(/^\$2b\$10\$[./A-Za-z0-9]{53}$/),
+			);
 		});
 
-		it('should throw UnauthorizedException when password is wrong', async () => {
-			mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+		it('should refuse a wrong password and leave the previous session', async () => {
+			mockPrismaService.user.findUnique.mockResolvedValue({ ...PROFILE, password: 'hash' });
 			mockedBcrypt.compare.mockResolvedValue(false as never);
 
-			await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
-			await expect(service.login(loginDto)).rejects.toThrow('Invalid credentials');
+			await expect(service.login(loginDto, 'old-key')).rejects.toThrow(
+				new UnauthorizedException('Invalid credentials'),
+			);
+			expect(mockSessions.close).not.toHaveBeenCalled();
+			expect(mockSessions.open).not.toHaveBeenCalled();
 		});
 
-		it('should return tokens and user when credentials are correct', async () => {
-			mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+		it('should open a session instead of the previous one, and not show the password', async () => {
+			mockPrismaService.user.findUnique.mockResolvedValue({ ...PROFILE, password: 'hash' });
 			mockedBcrypt.compare.mockResolvedValue(true as never);
-			mockedBcrypt.hash.mockResolvedValue('hashed-refresh' as never);
-			mockPrismaService.user.update.mockResolvedValue(mockUser);
 
-			const result = await service.login(loginDto);
-
-			expect(result.token).toBe('mock-jwt-token');
-			expect(result.refreshToken).toBe('mock-jwt-token');
-			expect(result.user.id).toBe(mockUser.id);
-			expect(mockedBcrypt.compare).toHaveBeenCalledWith('password123', mockUser.password);
+			await expect(service.login(loginDto, 'old-key')).resolves.toEqual({
+				...SIGNED_IN,
+				sessionKey: 'new-key',
+			});
+			expect(mockedBcrypt.compare).toHaveBeenCalledWith('password123', 'hash');
+			expect(mockSessions.close).toHaveBeenCalledWith('old-key');
+			expect(mockJwtService.sign).toHaveBeenCalledWith(TOKEN_PAYLOAD);
 		});
 	});
 
-	describe('refresh token', () => {
-		const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
+	it('demo: ends the previous session of the browser', async () => {
+		mockDemo.findAccount.mockResolvedValue(PROFILE);
 
-		it('should sign a separate refresh token with tokenType and jti, and store its SHA-256 hash', async () => {
-			mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
-			mockedBcrypt.compare.mockResolvedValue(true as never);
-			mockJwtService.sign.mockReturnValueOnce('access-token').mockReturnValueOnce('refresh-token');
+		await service.demoLogin('CUSTOMER', 'old-key');
 
-			const result = await service.login({ email: mockUser.email, password: 'password123' });
+		expect(mockSessions.close).toHaveBeenCalledWith('old-key');
+	});
 
-			expect(result.refreshToken).toBe('refresh-token');
-			expect(mockJwtService.sign).toHaveBeenNthCalledWith(
-				2,
-				expect.objectContaining({
-					sub: mockUser.id,
-					tokenType: REFRESH_TOKEN_TYPE,
-					jti: expect.any(String),
-				}),
-				expect.objectContaining({ expiresIn: '7d' }),
-			);
-			expect(mockPrismaService.user.update).toHaveBeenCalledWith({
-				where: { id: mockUser.id },
-				data: { refreshToken: sha256('refresh-token') },
-			});
+	describe('refresh', () => {
+		it('should give a token of the same session', async () => {
+			mockSessions.findByKey.mockResolvedValue({ id: 5, user: PROFILE });
+
+			await expect(service.refresh('key')).resolves.toEqual(SIGNED_IN);
+			expect(mockJwtService.sign).toHaveBeenCalledWith(TOKEN_PAYLOAD);
+			expect(mockSessions.open).not.toHaveBeenCalled();
 		});
 
-		it('should reject an access token sent to /auth/refresh', async () => {
-			mockJwtService.verify.mockReturnValue({ sub: 1, email: mockUser.email, role: 'CUSTOMER' });
+		it.each([undefined, 'unknown-key'])('should refuse the key %s', async (key) => {
+			mockSessions.findByKey.mockResolvedValue(undefined);
 
-			await expect(service.refresh('access-token')).rejects.toThrow(UnauthorizedException);
-			expect(mockPrismaService.user.findUnique).not.toHaveBeenCalled();
-		});
-
-		it('should reject a rotated (old) refresh token', async () => {
-			mockJwtService.verify.mockReturnValue({ sub: 1, tokenType: REFRESH_TOKEN_TYPE, jti: 'old' });
-			mockPrismaService.user.findUnique.mockResolvedValue({
-				...mockUser,
-				refreshToken: sha256('new-refresh-token'),
-			});
-
-			await expect(service.refresh('old-refresh-token')).rejects.toThrow(UnauthorizedException);
-		});
-
-		it('should issue new tokens for the current refresh token', async () => {
-			mockJwtService.verify.mockReturnValue({ sub: 1, tokenType: REFRESH_TOKEN_TYPE, jti: 'cur' });
-			mockPrismaService.user.findUnique.mockResolvedValue({
-				...mockUser,
-				refreshToken: sha256('current-refresh-token'),
-			});
-
-			const result = await service.refresh('current-refresh-token');
-
-			expect(result.user.id).toBe(mockUser.id);
-			expect(mockPrismaService.user.update).toHaveBeenCalledTimes(1);
-		});
-
-		it('should reject refresh after logout (no stored hash)', async () => {
-			mockJwtService.verify.mockReturnValue({ sub: 1, tokenType: REFRESH_TOKEN_TYPE, jti: 'x' });
-			mockPrismaService.user.findUnique.mockResolvedValue({ ...mockUser, refreshToken: null });
-
-			await expect(service.refresh('any-token')).rejects.toThrow(UnauthorizedException);
+			await expect(service.refresh(key)).rejects.toThrow(UnauthorizedException);
 		});
 	});
 });

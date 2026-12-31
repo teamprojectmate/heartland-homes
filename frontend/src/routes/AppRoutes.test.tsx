@@ -4,12 +4,12 @@ import { Suspense } from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import authService from '../api/auth/authService';
+import api from '../api/axios';
 import { setUser } from '../store/slices/authSlice';
 import { store } from '../store/store';
 import AppRoutes from './AppRoutes';
 
-vi.mock('../api/auth/authService', () => ({ default: { getProfile: vi.fn() } }));
+const get = vi.spyOn(api, 'get');
 
 type Access = 'everyone' | 'signed in' | 'customer or manager' | 'manager';
 
@@ -77,7 +77,7 @@ const ROLES_WITH_ACCESS: Record<Access, string[]> = {
 
 const signInAs = (role: string) =>
 	act(() => {
-		store.dispatch(setUser(role === 'GUEST' ? null : { email: 'a@b.co', cleanRole: role }));
+		store.dispatch(setUser(role === 'GUEST' ? null : { id: 1, cleanRole: role }));
 	});
 
 const openPage = (url: string) =>
@@ -93,10 +93,10 @@ const openPage = (url: string) =>
 
 describe('AppRoutes', () => {
 	beforeEach(() => {
-		sessionStorage.clear();
+		localStorage.clear();
 		signInAs('GUEST');
 		document.title = '';
-		vi.mocked(authService.getProfile).mockReset();
+		get.mockClear();
 	});
 
 	it.each([
@@ -115,8 +115,8 @@ describe('AppRoutes', () => {
 		openPage(`${url}?token=stolen`);
 
 		expect(await screen.findByText('404')).toBeInTheDocument();
-		expect(sessionStorage.getItem('auth')).toBeNull();
-		expect(authService.getProfile).not.toHaveBeenCalled();
+		expect(localStorage.getItem('session')).toBeNull();
+		expect(get).not.toHaveBeenCalled();
 	});
 
 	it('an unknown address shows the 404 page', async () => {

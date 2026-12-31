@@ -1,21 +1,10 @@
-import {
-	Body,
-	Controller,
-	Delete,
-	Get,
-	Param,
-	ParseIntPipe,
-	Post,
-	Put,
-	Query,
-	UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser, type JwtPayload } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
+import { IdPipe } from '../common/pipes/id.pipe';
+import { HourLimit, MinuteLimit, PER_HOUR, PER_MINUTE } from '../limits/limits';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { SearchBookingDto } from './dto/search-booking.dto';
@@ -24,7 +13,6 @@ import { UpdateBookingDto } from './dto/update-booking.dto';
 @ApiTags('bookings')
 @ApiBearerAuth()
 @Controller('bookings')
-@UseGuards(JwtAuthGuard)
 export class BookingsController {
 	constructor(private bookingsService: BookingsService) {}
 
@@ -42,7 +30,7 @@ export class BookingsController {
 	@ApiResponse({ status: 403, description: 'Forbidden — not the owner' })
 	@ApiResponse({ status: 404, description: 'Booking not found' })
 	@Get(':id')
-	findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
+	findOne(@Param('id', IdPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.findOneForUser(id, user.sub, user.role);
 	}
 
@@ -51,7 +39,6 @@ export class BookingsController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — manager role required' })
 	@Get()
-	@UseGuards(RolesGuard)
 	@Roles(Role.MANAGER)
 	findAll(@Query() dto: SearchBookingDto, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.findAll(dto, user.sub, user.role);
@@ -66,6 +53,8 @@ export class BookingsController {
 		description: 'Conflict — the dates are taken, or 3 bookings are not paid yet',
 	})
 	@Post()
+	@MinuteLimit(PER_MINUTE.create)
+	@HourLimit(PER_HOUR.newBooking)
 	create(@Body() dto: CreateBookingDto, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.create(dto, user.sub);
 	}
@@ -82,7 +71,7 @@ export class BookingsController {
 	})
 	@Put(':id')
 	update(
-		@Param('id', ParseIntPipe) id: number,
+		@Param('id', IdPipe) id: number,
 		@Body() dto: UpdateBookingDto,
 		@CurrentUser() user: JwtPayload,
 	) {
@@ -99,7 +88,7 @@ export class BookingsController {
 		description: 'Booking has a payment, or a customer has not canceled it yet',
 	})
 	@Delete(':id')
-	remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
+	remove(@Param('id', IdPipe) id: number, @CurrentUser() user: JwtPayload) {
 		return this.bookingsService.remove(id, user.sub, user.role);
 	}
 }
