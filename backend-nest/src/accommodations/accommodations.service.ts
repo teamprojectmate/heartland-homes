@@ -1,30 +1,33 @@
 import {
+	BadRequestException,
 	ConflictException,
 	ForbiddenException,
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import type { AccommodationStatus, Prisma, Role } from '@prisma/client';
-import { notOver } from '../bookings/booking-rules';
-import { kyivDay } from '../common/calendar';
+import type { Accommodation, AccommodationStatus, Prisma, Role } from '@prisma/client';
+import { notOver, refuseStay } from '../bookings/booking-rules';
+import { kyivDay, nightsBetween } from '../common/calendar';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
 import { PaginatedResponse, skipOf } from '../common/dto/pagination.dto';
+import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
 import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateAccommodationDto } from './dto/create-accommodation.dto';
 import type { SearchAccommodationDto } from './dto/search-accommodation.dto';
 import type { UpdateAccommodationDto } from './dto/update-accommodation.dto';
+import { listingFilters } from './listing-filters';
 
 const ACCOMMODATION_INCLUDE = {
 	user: { select: { id: true, firstName: true, lastName: true } },
 } as const;
 
 const ALLOWED_SORT_FIELDS = ['name', 'city', 'dailyRate', 'createdAt', 'type'] as const;
-const DEFAULT_ORDER: Prisma.AccommodationOrderByWithRelationInput = { createdAt: 'desc' };
-
-/** Prisma leaves `%` and `_` as they are, and for PostgreSQL they mean "any letters". */
-const likeText = (text: string): string => text.replace(/[\\%_]/g, '\\$&');
+type ListingOrder = Prisma.AccommodationOrderByWithRelationInput;
+/** Without it equal rows have no fixed order, and one of them could be on two pages or on none. */
+const TIE_BREAKER: ListingOrder = { id: 'desc' };
+const DEFAULT_ORDER: ListingOrder[] = [{ createdAt: 'desc' }, TIE_BREAKER];
 
 /** Only approved listings are public; the owner and a manager also see the others. */
 const visibleTo = (viewer?: JwtPayload): Prisma.AccommodationWhereInput => {
@@ -36,6 +39,16 @@ const visibleTo = (viewer?: JwtPayload): Prisma.AccommodationWhereInput => {
 		: { status: 'PERMITTED' };
 };
 
+/** What the same dates would cost in a booking, so that the page does not count money itself. */
+const stayOf = (
+	{ dailyRate }: Pick<Accommodation, 'dailyRate'>,
+	checkIn: Date,
+	checkOut: Date,
+) => ({
+	nights: nightsBetween(checkIn, checkOut),
+	total: stayTotal(checkIn, checkOut, dailyRate),
+});
+
 @Injectable()
 export class AccommodationsService {
 	constructor(
@@ -45,30 +58,18 @@ export class AccommodationsService {
 	) {}
 
 	async search(dto: SearchAccommodationDto, viewer?: JwtPayload) {
-		const where: Prisma.AccommodationWhereInput = { AND: visibleTo(viewer) };
-
-		if (dto.city) {
-			where.city = { contains: likeText(dto.city), mode: 'insensitive' };
-		}
-
-		if (dto.type) {
-			where.type = dto.type;
-		}
-
-		if (dto.status) {
-			where.status = dto.status;
-		}
-
-		if (dto.minDailyRate !== undefined || dto.maxDailyRate !== undefined) {
-			where.dailyRate = {};
-			if (dto.minDailyRate !== undefined) {
-				where.dailyRate.gte = dto.minDailyRate;
+		const { checkIn, checkOut } = dto;
+		if (checkIn && checkOut) {
+			const refusal = refuseStay(checkIn, checkOut, kyivDay(new Date()));
+			if (refusal) {
+				throw new BadRequestException(refusal);
 			}
-			if (dto.maxDailyRate !== undefined) {
-				where.dailyRate.lte = dto.maxDailyRate;
-			}
+			await this.unpaid.releaseForSearch(checkIn, checkOut);
 		}
 
+		const where: Prisma.AccommodationWhereInput = {
+			AND: [visibleTo(viewer), listingFilters(dto)],
+		};
 		const orderBy = this.parseSort(dto.sort);
 
 		const [items, total] = await Promise.all([
@@ -82,7 +83,11 @@ export class AccommodationsService {
 			this.prisma.accommodation.count({ where }),
 		]);
 
-		return new PaginatedResponse(items, total, dto.page, dto.size);
+		const content =
+			checkIn && checkOut
+				? items.map((item) => ({ ...item, stay: stayOf(item, checkIn, checkOut) }))
+				: items;
+		return new PaginatedResponse(content, total, dto.page, dto.size);
 	}
 
 	async findAll(dto: SearchAccommodationDto, viewer?: JwtPayload) {
@@ -210,7 +215,7 @@ export class AccommodationsService {
 		}
 	}
 
-	private parseSort(sort?: string): Prisma.AccommodationOrderByWithRelationInput {
+	private parseSort(sort?: string): ListingOrder[] {
 		if (!sort) {
 			return DEFAULT_ORDER;
 		}
@@ -224,7 +229,7 @@ export class AccommodationsService {
 		const order = direction?.toLowerCase() === 'asc' ? 'asc' : 'desc';
 
 		if (ALLOWED_SORT_FIELDS.includes(field as (typeof ALLOWED_SORT_FIELDS)[number])) {
-			return { [field]: order };
+			return [{ [field]: order }, TIE_BREAKER];
 		}
 
 		return DEFAULT_ORDER;

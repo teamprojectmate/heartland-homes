@@ -6,6 +6,7 @@ import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
 import StatusBadge from '../status/StatusBadge';
+import BookingGuests from './BookingGuests';
 import HeldUntil from './HeldUntil';
 
 const BookingSummary = ({ booking }: { booking: Booking }) => {
@@ -40,6 +41,7 @@ const BookingSummary = ({ booking }: { booking: Booking }) => {
 				<p>
 					<strong>{t('booking.checkOutDate')}:</strong> {formatDay(booking.checkOutDate)}
 				</p>
+				<BookingGuests booking={booking} />
 				<p>
 					<strong>{t('booking.status')}:</strong>{' '}
 					<span className={`badge badge-status badge-status-${status.slug}`}>{status.label}</span>

@@ -69,6 +69,7 @@ describe('bookingSchema', () => {
 		const result = bookingSchema.safeParse({
 			checkInDate: '2026-04-01',
 			checkOutDate: '2026-04-05',
+			guests: 1,
 		});
 		expect(result.success).toBe(true);
 	});
@@ -77,12 +78,13 @@ describe('bookingSchema', () => {
 		const result = bookingSchema.safeParse({
 			checkInDate: '2026-04-05',
 			checkOutDate: '2026-04-01',
+			guests: 1,
 		});
 		expect(result.success).toBe(false);
 	});
 
 	it('fails with empty dates', () => {
-		const result = bookingSchema.safeParse({ checkInDate: '', checkOutDate: '' });
+		const result = bookingSchema.safeParse({ checkInDate: '', checkOutDate: '', guests: 1 });
 		expect(result.success).toBe(false);
 	});
 });

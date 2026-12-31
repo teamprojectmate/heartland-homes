@@ -1,10 +1,40 @@
 @use '../../abstract/variables' as *;
 
 .booking-form {
+  // In one column the card is as wide as the page, and the fields hold a few letters
+  max-width: 24rem;
   padding-top: $spacer-sm;
 
   .form-group {
     margin-bottom: $spacer-sm;
+  }
+
+  // As wide as the list of guests under them
+  .react-datepicker-wrapper {
+    display: block;
+  }
+
+  select {
+    padding-right: 2.5rem;
+    cursor: pointer;
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1rem;
+  }
+
+  // Its own smallest width is wider than the card on a small phone
+  .notification {
+    min-width: 0;
+    margin-bottom: $spacer-sm;
+  }
+
+  // The Ukrainian text of the link takes one line at 320px, and two in the window on the map
+  .btn-primary {
+    width: 100%;
+    padding-inline: 1rem;
+    line-height: 1.25;
+    text-align: center;
   }
 }
 

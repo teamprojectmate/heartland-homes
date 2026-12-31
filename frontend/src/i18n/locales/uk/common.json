@@ -111,16 +111,23 @@
 	"filters": {
 		"priceFrom": "Ціна від",
 		"priceTo": "Ціна до",
+		"bedrooms": "Спалень від",
+		"more": "Більше фільтрів",
+		"hide": "Сховати фільтри",
 		"apply": "Застосувати",
 		"reset": "Скинути"
 	},
 	"searchForm": {
 		"city": "Куди",
 		"anyCity": "Будь-яке місто",
+		"checkIn": "Заїзд",
+		"checkOut": "Виїзд",
+		"guests": "Гості",
+		"howMany": "Скільки?",
+		"noCheckIn": "Оберіть також дату заїзду.",
+		"noCheckOut": "Оберіть також дату виїзду.",
 		"type": "Тип",
 		"selectType": "Будь-який",
-		"priceFrom": "Ціна від",
-		"priceTo": "Ціна до",
 		"search": "Шукати"
 	},
 	"validation": {

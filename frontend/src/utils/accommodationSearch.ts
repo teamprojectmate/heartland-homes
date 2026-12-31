@@ -1,10 +1,13 @@
+import { INPUT_LIMITS } from '../validation/limits';
+import { cleanCount, cleanStay, readStay, type Stay } from './stay';
 import { findCity, typeTranslations } from './translations';
 
-export type SearchFilters = {
+export type SearchFilters = Stay & {
 	city: string;
 	type: string;
 	minDailyRate: string;
 	maxDailyRate: string;
+	bedrooms: string;
 };
 
 /** Pages are counted from 1, as the visitor sees them. */
@@ -12,9 +15,13 @@ export type AccommodationSearch = { filters: SearchFilters; page: number };
 
 export const NO_FILTERS: SearchFilters = {
 	city: '',
+	checkIn: '',
+	checkOut: '',
+	guests: '',
 	type: '',
 	minDailyRate: '',
 	maxDailyRate: '',
+	bedrooms: '',
 };
 
 const FIRST_PAGE = 1;
@@ -37,17 +44,21 @@ const cleanPage = (value: string) =>
 /** The API refuses the whole search because of one bad value, so a bad value is dropped here. */
 export const cleanFilters = (filters: SearchFilters): SearchFilters => ({
 	city: findCity(filters.city)?.value ?? '',
+	...cleanStay(filters),
 	type: cleanType(filters.type),
 	minDailyRate: cleanPrice(filters.minDailyRate),
 	maxDailyRate: cleanPrice(filters.maxDailyRate),
+	bedrooms: cleanCount(filters.bedrooms, INPUT_LIMITS.bedrooms),
 });
 
 export const readSearch = (params: URLSearchParams): AccommodationSearch => ({
 	filters: cleanFilters({
 		city: params.get('city') ?? '',
+		...readStay(params),
 		type: params.get('type') ?? '',
 		minDailyRate: params.get('minDailyRate') ?? '',
 		maxDailyRate: params.get('maxDailyRate') ?? '',
+		bedrooms: params.get('bedrooms') ?? '',
 	}),
 	page: cleanPage(params.get('page') ?? ''),
 });

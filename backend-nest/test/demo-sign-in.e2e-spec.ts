@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { AccommodationStatus, BookingStatus, PaymentStatus, Role, User } from '@prisma/client';
 import request from 'supertest';
 import { kyivDay } from '../src/common/calendar';
+import { PRACTICE_GUESTS } from '../src/demo/practice-rows';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
 	clearDatabase,
@@ -171,6 +172,7 @@ describe('The practice rows (e2e)', () => {
 			// Each practice booking is for three nights
 			expect(booking.totalPrice).toEqual(rates.get(booking.accommodationId)?.mul(3));
 			expect(userId).toBe(guest.id);
+			expect(booking.guests).toBe(PRACTICE_GUESTS);
 			expect(checkInDate > today).toBe(true);
 		}
 		expect(await lastRestore()).toEqual(today);

@@ -144,6 +144,7 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 				location: 'ж'.repeat(200),
 				size: 'ж'.repeat(20),
 				bedrooms: 50,
+				maxGuests: 50,
 				latitude: -90,
 				longitude: 180,
 				amenities: Array.from({ length: 30 }, () => 'ж'.repeat(50)),
@@ -173,6 +174,7 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 				longitude: 30,
 				size: '40',
 				bedrooms: 2,
+				maxGuests: 4,
 				image: 'https://example.com/a.jpg',
 			};
 			const { id } = await createAccommodation(app, manager.id, optional);

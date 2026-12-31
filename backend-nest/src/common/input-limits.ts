@@ -14,6 +14,7 @@ export const INPUT_LIMITS = {
 	address: 200,
 	area: 20,
 	bedrooms: 50,
+	guests: 50,
 	amenities: 30,
 	amenity: 50,
 	image: 2048,

@@ -1,10 +1,9 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays } from 'date-fns';
-import { useEffect, useMemo, useRef } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { useBookedNights } from '../../hooks/useBookedNights';
+import { Link, useNavigate } from 'react-router-dom';
+import { useBookingForm } from '../../hooks/useBookingForm';
+import { useIsOpenRef } from '../../hooks/useIsOpenRef';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectIsSignedIn } from '../../store/slices/authSlice';
 import { clearBookingsError, createBooking } from '../../store/slices/bookingsSlice';
@@ -12,40 +11,35 @@ import '../../styles/components/booking/_booking-form.scss';
 import type { Accommodation } from '../../types';
 import { fromDateKey } from '../../utils/bookingDates';
 import { checkInLimits, lastCheckOut, MAX_NIGHTS } from '../../utils/bookingRules';
-import { calcNights } from '../../utils/dateCalc';
+import { calcNights, formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
-import { type BookingFormData, bookingSchema } from '../../validation/schemas';
+import type { Stay } from '../../utils/stay';
+import type { BookingFormData } from '../../validation/schemas';
 import Notification from '../Notification';
 import BookingDateField from './BookingDateField';
+import GuestsField from './GuestsField';
 
-const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
+type BookingFormProps = {
+	accommodation: Accommodation;
+	onStayChange: (stay: Stay) => void;
+	/** For the link to sign-in: where to return, with which dates and guests */
+	signInState: unknown;
+};
+
+const BookingForm = ({ accommodation, onStayChange, signInState }: BookingFormProps) => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
 	const { createStatus } = useAppSelector((state) => state.bookings);
 	const isAuthenticated = useAppSelector(selectIsSignedIn);
 
-	const { bookedNights, failed: bookedDatesFailed } = useBookedNights(accommodation.id);
-	const isOpenRef = useRef(false);
+	const { maxGuests } = accommodation;
+	const isOpenRef = useIsOpenRef();
 
-	useEffect(() => {
-		isOpenRef.current = true;
-		return () => {
-			isOpenRef.current = false;
-		};
-	}, []);
-
-	const {
-		control,
-		handleSubmit,
-		setError,
-		clearErrors,
-		setValue,
-		formState: { errors },
-	} = useForm<BookingFormData>({
-		resolver: zodResolver(bookingSchema),
-		defaultValues: { checkInDate: '', checkOutDate: '' },
-	});
+	const { form, bookedNights, bookedDatesFailed, takenDates, clearDates, handleCheckIn } =
+		useBookingForm(accommodation, onStayChange);
+	const { control, register, handleSubmit, setError, clearErrors, formState } = form;
+	const { errors } = formState;
 
 	const checkInDate = useWatch({ control, name: 'checkInDate' });
 	const checkOutDate = useWatch({ control, name: 'checkOutDate' });
@@ -53,31 +47,17 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 	const checkInDay = checkInDate ? fromDateKey(checkInDate) : null;
 	const { first, last } = checkInLimits(new Date());
 
-	const clearImpossibleCheckOut = (newCheckIn: string) => {
-		if (!newCheckIn || !checkOutDate) return;
-		const arrival = fromDateKey(newCheckIn);
-		const departure = fromDateKey(checkOutDate);
-		if (departure <= arrival || departure > lastCheckOut(arrival, bookedNights)) {
-			setValue('checkOutDate', '');
-		}
-	};
-
-	const totalPrice = useMemo(() => {
-		if (!checkInDate || !checkOutDate) return 0;
-		return calcNights(checkInDate, checkOutDate) * accommodation.dailyRate;
-	}, [checkInDate, checkOutDate, accommodation.dailyRate]);
+	const nights = checkInDate && checkOutDate ? calcNights(checkInDate, checkOutDate) : 0;
+	const totalPrice = nights * accommodation.dailyRate;
 
 	const onSubmit = async (data: BookingFormData) => {
-		if (!isAuthenticated) {
-			setError('root', { message: t('booking.loginRequired') });
-			return;
-		}
-
 		const resultAction = await dispatch(
 			createBooking({
 				accommodationId: accommodation.id,
 				checkInDate: data.checkInDate,
 				checkOutDate: data.checkOutDate,
+				// The API of the previous version does not send the key, and refuses a booking with guests
+				...(maxGuests !== undefined && { guests: data.guests }),
 			}),
 		);
 
@@ -85,6 +65,8 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 		if (!isOpenRef.current) return;
 
 		if (createBooking.fulfilled.match(resultAction)) {
+			// Otherwise "Back" would say that the guest's own dates are taken
+			clearDates();
 			navigate('/my-bookings');
 		} else {
 			// Here the form shows it, so the page must not show it a second time
@@ -95,7 +77,15 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 
 	return (
 		<form onSubmit={handleSubmit(onSubmit)} className="booking-form">
-			{bookedDatesFailed && <Notification message={t('booking.bookedDatesError')} type="warning" />}
+			{bookedDatesFailed && <Notification message={t('booking.bookedDatesError')} type="info" />}
+
+			{takenDates.length > 0 && (
+				<Notification
+					message={t('booking.datesTaken', { dates: takenDates.map(formatDay).join(' – ') })}
+					type="info"
+					scrollIntoView
+				/>
+			)}
 
 			<BookingDateField
 				id="check-in-date"
@@ -106,7 +96,7 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 				minDate={first}
 				maxDate={last}
 				excludeDates={bookedNights}
-				onPick={clearImpossibleCheckOut}
+				onPick={handleCheckIn}
 			/>
 			<BookingDateField
 				id="check-out-date"
@@ -117,6 +107,8 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 				minDate={addDays(checkInDay ?? first, 1)}
 				maxDate={checkInDay ? lastCheckOut(checkInDay, bookedNights) : addDays(last, MAX_NIGHTS)}
 			/>
+
+			<GuestsField maxGuests={maxGuests} field={register('guests', { valueAsNumber: true })} />
 
 			{totalPrice > 0 && (
 				<p className="total-price">
@@ -132,9 +124,15 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 				/>
 			)}
 
-			<button type="submit" className="btn-primary" disabled={createStatus === 'loading'}>
-				{createStatus === 'loading' ? t('booking.booking') : t('booking.bookNow')}
-			</button>
+			{isAuthenticated ? (
+				<button type="submit" className="btn-primary" disabled={createStatus === 'loading'}>
+					{createStatus === 'loading' ? t('booking.booking') : t('booking.bookNow')}
+				</button>
+			) : (
+				<Link to="/login" state={signInState} className="btn btn-primary">
+					{t('booking.signInToBook')}
+				</Link>
+			)}
 		</form>
 	);
 };

@@ -22,6 +22,7 @@ import {
 	refuseNewDates,
 	refuseStatus,
 	refuseStay,
+	takesNightsOf,
 	WAITS_FOR_PAYMENT,
 } from './booking-rules';
 import type { CreateBookingDto } from './dto/create-booking.dto';
@@ -36,6 +37,7 @@ const BOOKING_INCLUDE = {
 } as const;
 
 type BookingWithUser = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
+type ListingToBook = Pick<Accommodation, 'status' | 'dailyRate' | 'maxGuests'>;
 type EmailMask = Awaited<ReturnType<DemoService['emailMask']>>;
 
 /** Every answer about a booking of another person goes through here. */
@@ -141,7 +143,10 @@ export class BookingsService {
 		});
 
 		return this.prisma.$transaction(async (tx) => {
-			const dailyRate = await this.lockAccommodation(tx, dto.accommodationId);
+			const { dailyRate, maxGuests } = await this.lockAccommodation(tx, dto.accommodationId);
+			if (dto.guests && maxGuests && dto.guests > maxGuests) {
+				throw new BadRequestException(BOOKING_MESSAGES.tooManyGuests);
+			}
 			await this.checkUnpaid(tx, userId);
 			await this.checkOverlap(tx, dto.accommodationId, dto.checkInDate, dto.checkOutDate);
 
@@ -152,6 +157,7 @@ export class BookingsService {
 					checkInDate: dto.checkInDate,
 					checkOutDate: dto.checkOutDate,
 					totalPrice: stayTotal(dto.checkInDate, dto.checkOutDate, dailyRate),
+					guests: dto.guests,
 				},
 				include: BOOKING_INCLUDE,
 			});
@@ -231,7 +237,7 @@ export class BookingsService {
 		isManager: boolean,
 	): Promise<BookingWithUser> {
 		return this.prisma.$transaction(async (tx) => {
-			const dailyRate = await this.lockAccommodation(tx, accommodationId);
+			const { dailyRate } = await this.lockAccommodation(tx, accommodationId);
 			const booking = await this.readLocked(tx, id);
 			const refusal = refuseNewDates(booking, isManager, kyivDay(new Date()));
 			if (refusal) {
@@ -305,22 +311,22 @@ export class BookingsService {
 	/**
 	 * Row lock on the accommodation serialises concurrent bookings for the same place,
 	 * so two requests cannot both pass the overlap check and insert overlapping dates.
-	 * The status and the price are read under the same lock: nobody books a listing that has just
-	 * been rejected, and the saved total is the price at that moment. Returns the price.
+	 * The rest is read under the same lock: nobody books a listing that has just been rejected
+	 * or takes fewer guests now, and the saved total is the price at that moment.
 	 */
 	private async lockAccommodation(
 		tx: Prisma.TransactionClient,
 		accommodationId: number,
-	): Promise<Prisma.Decimal> {
-		const [accommodation] = await tx.$queryRaw<Pick<Accommodation, 'status' | 'dailyRate'>[]>`
-			SELECT status, "dailyRate" FROM accommodations WHERE id = ${accommodationId} FOR UPDATE`;
+	): Promise<ListingToBook> {
+		const [accommodation] = await tx.$queryRaw<ListingToBook[]>`
+			SELECT status, "dailyRate", "maxGuests" FROM accommodations WHERE id = ${accommodationId} FOR UPDATE`;
 		if (!accommodation) {
 			throw new NotFoundException('Accommodation not found');
 		}
 		if (accommodation.status !== 'PERMITTED') {
 			throw new BadRequestException('Accommodation is not available for booking');
 		}
-		return accommodation.dailyRate;
+		return accommodation;
 	}
 
 	/** The lock on the user makes parallel requests for different listings count one after another. */
@@ -345,9 +351,7 @@ export class BookingsService {
 	): Promise<void> {
 		const where: Prisma.BookingWhereInput = {
 			accommodationId,
-			status: { not: 'CANCELED' },
-			checkInDate: { lt: checkOut },
-			checkOutDate: { gt: checkIn },
+			...takesNightsOf(checkIn, checkOut),
 		};
 
 		if (excludeBookingId) {

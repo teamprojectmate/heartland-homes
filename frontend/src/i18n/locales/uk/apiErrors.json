@@ -70,6 +70,7 @@
 		"The payment for this booking was refunded": "Гроші за це бронювання вже повернено",
 		"Cannot pay for a stay that is over": "Не можна оплатити проживання, яке вже закінчилося",
 		"The time to pay for this booking is over": "Час на оплату цього бронювання минув. Забронюйте ще раз.",
+		"This accommodation does not take so many guests": "Це помешкання не приймає стільки гостей. Оберіть менше.",
 		"You already have 3 unpaid bookings, pay for one or cancel it first": "У вас уже є 3 неоплачені бронювання. Спершу оплатіть або скасуйте одне з них.",
 		"The payment page is not ready, please try again in a moment": "Сторінка оплати ще не готова. Спробуйте ще раз за мить.",
 		"The bank did not accept the refund of the last payment. This booking cannot be paid again": "Банк не прийняв повернення попереднього платежу. Оплатити це бронювання ще раз не можна, гроші треба повернути іншим способом.",

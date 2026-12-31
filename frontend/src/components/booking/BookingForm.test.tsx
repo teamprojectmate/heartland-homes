@@ -16,7 +16,8 @@ vi.mock(import('react-i18next'), async (importOriginal) => ({
 	...(await importOriginal()),
 	useTranslation: (() => ({
 		// mirror i18next: a missing key falls back to defaultValue when one is given
-		t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
+		t: (key: string, options?: { defaultValue?: string; dates?: string }) =>
+			options?.defaultValue ?? [key, options?.dates].filter(Boolean).join(' '),
 		i18n: { language: 'en' },
 	})) as never,
 }));
@@ -37,17 +38,23 @@ vi.mock('../../api/bookings/bookingsService', () => ({
 
 const accommodation = { id: 7, dailyRate: 100 } as Accommodation;
 
-const renderForm = (listing = accommodation) => {
+const onStayChange = vi.fn();
+/** To see that a message does not close by itself. */
+const TIMERS = ['Date', 'setTimeout', 'clearTimeout'] as const;
+
+const renderForm = (
+	listing = accommodation,
+	address = '/',
+	session: 'signedIn' | 'guest' = 'signedIn',
+) => {
 	const store = configureStore({
 		reducer: { auth: authReducer, bookings: bookingsReducer },
-		preloadedState: {
-			auth: { ...authReducer(undefined, { type: 'init' }), session: 'signedIn' as const },
-		},
+		preloadedState: { auth: { ...authReducer(undefined, { type: 'init' }), session } },
 	});
 	const view = render(
 		<Provider store={store}>
-			<MemoryRouter>
-				<BookingForm accommodation={listing} />
+			<MemoryRouter initialEntries={[address]}>
+				<BookingForm accommodation={listing} onStayChange={onStayChange} signInState={null} />
 			</MemoryRouter>
 		</Provider>,
 	);
@@ -93,6 +100,7 @@ describe('BookingForm', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2030-09-01T09:00:00Z') });
+		Element.prototype.scrollIntoView = vi.fn(); // jsdom does not scroll
 	});
 
 	afterEach(() => {
@@ -100,12 +108,14 @@ describe('BookingForm', () => {
 		process.env.TZ = 'Europe/Kyiv';
 	});
 
-	it('warns the user when booked dates cannot be loaded', async () => {
+	it('warns that booked dates cannot be loaded, until the visitor closes it', async () => {
+		vi.useFakeTimers({ toFake: [...TIMERS], now: new Date('2030-09-01T09:00:00Z') });
 		vi.mocked(getBookedDates).mockRejectedValue(new Error('network'));
 
-		renderForm();
+		await openForm();
+		await act(() => vi.advanceTimersByTimeAsync(10_000));
 
-		expect(await screen.findByText('booking.bookedDatesError')).toBeInTheDocument();
+		expect(screen.getByText('booking.bookedDatesError')).toBeInTheDocument();
 	});
 
 	it('shows the price of the whole stay', async () => {
@@ -132,6 +142,62 @@ describe('BookingForm', () => {
 			}),
 		);
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith('/my-bookings'));
+		// "Back" must not find these dates in the address: they are taken now, by the guest
+		expect(onStayChange).toHaveBeenLastCalledWith({ checkIn: '', checkOut: '', guests: '1' });
+		expect(onStayChange.mock.invocationCallOrder.at(-1)).toBeLessThan(
+			navigate.mock.invocationCallOrder[0] as number,
+		);
+	});
+
+	describe('guests', () => {
+		const guests = () => screen.getByLabelText<HTMLSelectElement>(/^booking\.guests/);
+		const sent = () => vi.mocked(bookingsService.createBooking).mock.calls[0]?.[0];
+
+		beforeEach(() => {
+			vi.mocked(getBookedDates).mockResolvedValue([]);
+			vi.mocked(bookingsService.createBooking).mockResolvedValue({ id: 1 } as never);
+		});
+
+		it('are asked from 1 to what the listing takes, and sent as a number', async () => {
+			renderForm({ ...accommodation, maxGuests: 4 });
+			expect(guests()).toHaveValue('1');
+			expect(screen.getByText('booking.guestsUpTo')).toBeInTheDocument();
+			expect([...guests().options].map(({ value }) => value)).toEqual(['1', '2', '3', '4']);
+
+			await userEvent.selectOptions(guests(), '3');
+			await book();
+
+			await waitFor(() => expect(sent()).toMatchObject({ guests: 3 }));
+		});
+
+		it('are up to 50 when the listing has no number, and no maximum is promised', async () => {
+			renderForm({ ...accommodation, maxGuests: null });
+			expect(guests().options).toHaveLength(50);
+			expect(screen.getByText('booking.guests')).toBeInTheDocument();
+
+			await userEvent.selectOptions(guests(), '50');
+			await book();
+			await waitFor(() => expect(sent()).toMatchObject({ guests: 50 }));
+		});
+
+		it.each([
+			['3', '3'],
+			['9', '4'],
+			['abc', '1'],
+		])('start with the number from the address: %s is %s', async (inAddress, expected) => {
+			renderForm({ ...accommodation, maxGuests: 4 }, `/?guests=${inAddress}`);
+			expect(guests()).toHaveValue(expected);
+			await book();
+			await waitFor(() => expect(sent()).toMatchObject({ guests: Number(expected) }));
+		});
+
+		it('are neither asked nor sent while the API does not know them', async () => {
+			renderForm(accommodation, '/?guests=3');
+			expect(screen.queryByLabelText(/^booking\.guests/)).not.toBeInTheDocument();
+			await book();
+			await waitFor(() => expect(sent()).toBeDefined());
+			expect(sent()).not.toHaveProperty('guests');
+		});
 	});
 
 	it.each([
@@ -153,6 +219,94 @@ describe('BookingForm', () => {
 
 		expect(checkIn()).toHaveValue(newCheckIn);
 		expect(checkOut()).toHaveValue(expected);
+	});
+
+	describe('dates from the address', () => {
+		const ADDRESS = '/?checkIn=2030-10-06&checkOut=2030-10-09&guests=2';
+		const openWith = async (address: string, taken: [string, string][]) => {
+			vi.mocked(getBookedDates).mockResolvedValue(
+				taken.map(([checkInDate, checkOutDate]) => ({ checkInDate, checkOutDate })),
+			);
+			renderForm({ ...accommodation, maxGuests: 4 }, address);
+			await act(async () => {});
+		};
+
+		it('fill the form, and nothing is reported until something changes', async () => {
+			await openWith(ADDRESS, []);
+			expect(checkIn()).toHaveValue('06 Oct 2030');
+			expect(checkOut()).toHaveValue('09 Oct 2030');
+			expect(screen.getByText('300 UAH')).toBeInTheDocument();
+			expect(onStayChange).not.toHaveBeenCalled();
+
+			await userEvent.selectOptions(screen.getByLabelText(/^booking\.guests/), '3');
+			expect(onStayChange).toHaveBeenLastCalledWith({
+				checkIn: '2030-10-06',
+				checkOut: '2030-10-09',
+				guests: '3',
+			});
+		});
+
+		it.each<[string, string, string]>([
+			['the first night', '2030-10-05', '2030-10-07'],
+			['the last night', '2030-10-08', '2030-10-12'],
+			['a night between', '2030-10-07', '2030-10-08'],
+			['all of them', '2030-10-01', '2030-10-20'],
+		])('taken by somebody (%s) go away, and the form says so', async (_, from, to) => {
+			vi.useFakeTimers({ toFake: [...TIMERS], now: new Date('2030-09-01T09:00:00Z') });
+			await openWith(ADDRESS, [[from, to]]);
+			expect(checkIn()).toHaveValue('');
+			expect(checkOut()).toHaveValue('');
+			expect(screen.getByText('booking.datesTaken 06 Oct 2030 – 09 Oct 2030')).toBeInTheDocument();
+			expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+			await act(() => vi.advanceTimersByTimeAsync(10_000));
+			expect(screen.getByText(/^booking.datesTaken/)).toBeInTheDocument();
+			expect(onStayChange).toHaveBeenLastCalledWith({ checkIn: '', checkOut: '', guests: '2' });
+
+			pick(checkIn(), '25 Oct 2030');
+			expect(screen.queryByText(/^booking.datesTaken/)).not.toBeInTheDocument();
+		});
+
+		it('stay when other guests leave and come on the same days', async () => {
+			await openWith(ADDRESS, [
+				['2030-10-01', '2030-10-06'],
+				['2030-10-09', '2030-10-12'],
+			]);
+			expect(checkIn()).toHaveValue('06 Oct 2030');
+			expect(checkOut()).toHaveValue('09 Oct 2030');
+			expect(screen.queryByText(/^booking.datesTaken/)).not.toBeInTheDocument();
+		});
+
+		it('are not filled in when they cannot be booked', async () => {
+			await openWith('/?checkIn=2030-08-30&checkOut=2030-09-04', []);
+			expect(checkIn()).toHaveValue('');
+			expect(checkOut()).toHaveValue('');
+		});
+	});
+
+	it('a check-out alone is not taken by an earlier guest', async () => {
+		let answer = (_: { checkInDate: string; checkOutDate: string }[]) => {};
+		vi.mocked(getBookedDates).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		renderForm();
+		pick(checkOut(), '09 Oct 2030');
+		await act(async () => answer([{ checkInDate: '2030-09-10', checkOutDate: '2030-09-12' }]));
+
+		expect(checkOut()).toHaveValue('09 Oct 2030');
+		expect(screen.queryByText(/^booking.datesTaken/)).not.toBeInTheDocument();
+	});
+
+	it('a visitor without a sign-in gets a link in place of the button', async () => {
+		vi.mocked(getBookedDates).mockResolvedValue([]);
+		renderForm(accommodation, '/', 'guest');
+		await act(async () => {});
+		expect(screen.getByRole('link', { name: 'booking.signInToBook' })).toHaveAttribute(
+			'href',
+			'/login',
+		);
+		expect(screen.queryByRole('button', { name: 'booking.bookNow' })).not.toBeInTheDocument();
 	});
 
 	it('takes 60 nights and not 61', async () => {

@@ -31,6 +31,8 @@ export type Accommodation = {
 	latitude: number;
 	longitude: number;
 	bedrooms: number;
+	/** `null`: the owner has not said. No key at all: the API does not know guests yet */
+	maxGuests?: number | null;
 	dailyRate: number;
 	amenities: string[];
 	imageUrl: string;
@@ -41,6 +43,8 @@ export type Accommodation = {
 	location?: string;
 	locationUk?: string;
 	images?: string[];
+	/** Only in the answer to a search with dates */
+	stay?: { nights: number; total: number };
 	/** Set only for the listings of the public demo */
 	demoKind?: 'SEED' | 'PRACTICE' | null;
 };
@@ -54,6 +58,8 @@ export type Booking = {
 	status: BookingStatus;
 	/** Nights × price on the day of booking, saved by the API */
 	totalPrice: number;
+	/** Empty in bookings made before the API asked for it */
+	guests?: number | null;
 	createdAt: string;
 	/** A booking on which the demo manager tries the statuses */
 	isPractice?: boolean;
@@ -66,6 +72,7 @@ export type CreateBookingPayload = {
 	accommodationId: number;
 	checkInDate: string;
 	checkOutDate: string;
+	guests?: number;
 };
 
 export type Payment = {

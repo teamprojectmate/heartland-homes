@@ -40,6 +40,7 @@ export const BOOKING_MESSAGES = {
 	stayOver: 'Cannot pay for a stay that is over',
 	notAvailable: 'Accommodation is not available for booking',
 	payTimeOver: 'The time to pay for this booking is over',
+	tooManyGuests: 'This accommodation does not take so many guests',
 	tooManyUnpaid: `You already have ${MAX_UNPAID} unpaid bookings, pay for one or cancel it first`,
 } as const;
 
@@ -56,6 +57,13 @@ type BookingWithPayment = Pick<Booking, 'status' | 'checkInDate'> & {
 export const notOver = (today: Date): Prisma.BookingWhereInput => ({
 	status: { in: ['PENDING', 'CONFIRMED'] },
 	checkOutDate: { gt: today },
+});
+
+/** The day of check-out is free for the next guest. The database has the same rule. */
+export const takesNightsOf = (checkIn: Date, checkOut: Date): Prisma.BookingWhereInput => ({
+	status: { not: 'CANCELED' },
+	checkInDate: { lt: checkOut },
+	checkOutDate: { gt: checkIn },
 });
 
 /** A practice booking is not one of them: the demo restores it every day. */

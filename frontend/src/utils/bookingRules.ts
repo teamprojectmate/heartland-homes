@@ -1,6 +1,6 @@
 import { addDays, addMinutes } from 'date-fns';
 import type { Booking, BookingStatus, Payment, PaymentStatus } from '../types';
-import { firstBookedNightAfter, fromDateKey, toDayKey } from './bookingDates';
+import { firstBookedNightAfter, fromDateKey, toDateKey, toDayKey } from './bookingDates';
 
 /** The API has the same limits and refuses by itself. */
 export const MAX_NIGHTS = 60;
@@ -34,7 +34,7 @@ export const paymentState = (
 };
 
 /** The day in Kyiv, as on the server, not the visitor's day. */
-const kyivToday = (now: Date): string =>
+export const kyivToday = (now: Date): string =>
 	// Swedish dates are written as yyyy-MM-dd
 	new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(now);
 
@@ -89,3 +89,19 @@ export const lastCheckOut = (checkIn: Date, bookedNights: Date[]): Date => {
 	const nextGuest = firstBookedNightAfter(checkIn, bookedNights);
 	return nextGuest && nextGuest < longest ? nextGuest : longest;
 };
+
+/** Both days are written as yyyy-MM-dd. */
+export const isPossibleCheckOut = (
+	checkIn: string,
+	checkOut: string,
+	bookedNights: Date[] = [],
+): boolean =>
+	checkOut > checkIn && fromDateKey(checkOut) <= lastCheckOut(fromDateKey(checkIn), bookedNights);
+
+/** Both days are written as yyyy-MM-dd. Without a check-out only the first night is looked at. */
+export const isStayFree = (checkIn: string, checkOut: string, bookedNights: Date[]): boolean =>
+	!checkIn ||
+	!bookedNights.some((night) => {
+		const day = toDateKey(night);
+		return day === checkIn || (day > checkIn && day < checkOut);
+	});

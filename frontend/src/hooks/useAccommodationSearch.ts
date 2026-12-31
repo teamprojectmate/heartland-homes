@@ -18,14 +18,10 @@ export const useAccommodationSearch = () => {
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
 	const [params, setParams] = useSearchParams();
-	const {
-		filters: { city, type, minDailyRate, maxDailyRate },
-		page,
-	} = readSearch(params);
-	const filters = useMemo(
-		() => ({ city, type, minDailyRate, maxDailyRate }),
-		[city, type, minDailyRate, maxDailyRate],
-	);
+	const { filters: inAddress, page } = readSearch(params);
+	// The same filters stay the same object, otherwise every render would ask the API again
+	const filtersKey = JSON.stringify(inAddress);
+	const filters = useMemo<SearchFilters>(() => JSON.parse(filtersKey), [filtersKey]);
 	const answer = useAppSelector((state) => state.accommodations);
 
 	const query = useMemo(() => ({ filters, page: page - 1, size: PAGE_SIZE }), [filters, page]);

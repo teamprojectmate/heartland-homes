@@ -7,7 +7,7 @@ const FAQ = () => {
 
 	const faqs = [
 		{ q: t('info.faq1Q'), a: t('info.faq1A') },
-		{ q: t('info.faq2Q'), a: t('info.faq2A') },
+		{ q: t('info.faq2Q'), a: t('booking.cancelBeforeCheckIn') },
 		{ q: t('info.faq3Q'), a: t('info.faq3A') },
 	];
 

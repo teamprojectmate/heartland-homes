@@ -1,6 +1,6 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import { type Payment, Prisma } from '@prisma/client';
-import { holdIsOver, paymentAfterCancel } from '../bookings/booking-rules';
+import { holdIsOver, paymentAfterCancel, takesNightsOf } from '../bookings/booking-rules';
 import { MS_PER_MINUTE } from '../common/calendar';
 import { describeError } from '../common/describe-error';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,7 +10,8 @@ import { type PaymentWithPage, SettlementService } from './settlement.service';
 /** All questions to Stripe together: somebody waits for another answer meanwhile. */
 const WAIT_MS = 3000;
 const SILENCE_MS = MS_PER_MINUTE;
-const MAX_PAGES_FOR_MANAGER = 5;
+/** For what reads the bookings of all guests: the oldest first, the rest next time. */
+const MAX_PAGES_OF_ALL_GUESTS = 5;
 
 type UnpaidBooking = { id: number; payment: Payment | null };
 
@@ -38,9 +39,16 @@ export class UnpaidBookingsService {
 		await this.release(scope, this.isSilent ? 0 : undefined);
 	}
 
-	/** The lists of a manager have the bookings of all guests: the oldest first, the rest next time. */
 	async releaseForManager(): Promise<void> {
-		await this.release({}, this.isSilent ? 0 : MAX_PAGES_FOR_MANAGER);
+		await this.release({}, this.isSilent ? 0 : MAX_PAGES_OF_ALL_GUESTS);
+	}
+
+	/** Only what can hide a listing from a search for these dates. */
+	async releaseForSearch(checkIn: Date, checkOut: Date): Promise<void> {
+		await this.release(
+			takesNightsOf(checkIn, checkOut),
+			this.isSilent ? 0 : MAX_PAGES_OF_ALL_GUESTS,
+		);
 	}
 
 	/** Returns the bookings that it canceled. */
@@ -58,15 +66,22 @@ export class UnpaidBookingsService {
 			select: { id: true, payment: true },
 			orderBy: { id: 'asc' },
 		});
-		if (found.length === 0) {
+		const toAsk = found
+			.map(({ payment }) => payment)
+			.filter(hasPageToAsk)
+			.slice(0, maxPages);
+		// Only these are locked: a parallel request skips a locked row, and its new booking is refused
+		const canBeFree = found.filter(
+			({ payment }) => !hasPageToAsk(payment) || toAsk.includes(payment),
+		);
+		if (canBeFree.length === 0) {
 			return [];
 		}
 
 		const deadline = Date.now() + WAIT_MS;
-		const toAsk = found.map(({ payment }) => payment).filter(hasPageToAsk);
-		const closedPages = await this.findClosed(toAsk.slice(0, maxPages), deadline);
+		const closedPages = await this.findClosed(toAsk, deadline);
 		const canceled = await this.cancel(
-			found.map(({ id }) => id),
+			canBeFree.map(({ id }) => id),
 			closedPages,
 		);
 

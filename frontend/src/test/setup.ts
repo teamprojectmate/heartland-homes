@@ -6,8 +6,13 @@ import { afterEach } from 'vitest';
 // Keep it well below testTimeout in vitest.config.ts, so a failure says what was not found.
 configure({ asyncUtilTimeout: 4000 });
 
-// jsdom does not lay a page out, so it has nothing to scroll
+// jsdom does not lay a page out, so it has nothing to scroll and no size to watch
 Element.prototype.scrollIntoView ??= () => {};
+globalThis.ResizeObserver ??= class {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+};
 
 // Testing Library cleans the page up by itself only when Vitest globals are on.
 afterEach(cleanup);

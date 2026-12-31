@@ -111,16 +111,23 @@
 	"filters": {
 		"priceFrom": "Price from",
 		"priceTo": "Price to",
+		"bedrooms": "Bedrooms from",
+		"more": "More filters",
+		"hide": "Hide filters",
 		"apply": "Apply",
 		"reset": "Reset"
 	},
 	"searchForm": {
 		"city": "Where",
 		"anyCity": "Any city",
+		"checkIn": "Check-in",
+		"checkOut": "Check-out",
+		"guests": "Guests",
+		"howMany": "How many?",
+		"noCheckIn": "Choose a check-in date too.",
+		"noCheckOut": "Choose a check-out date too.",
 		"type": "Type",
 		"selectType": "Any type",
-		"priceFrom": "Min price",
-		"priceTo": "Max price",
 		"search": "Search"
 	},
 	"validation": {

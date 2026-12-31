@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchBookingById } from '../../api/bookings/bookingsService';
 import AccommodationImage from '../../components/AccommodationImage';
+import BookingGuests from '../../components/booking/BookingGuests';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import StatusSelect from '../../components/selects/StatusSelect';
@@ -135,6 +136,7 @@ const AdminBookingDetails = () => {
 						<p>
 							<strong>{t('booking.checkOutDate')}:</strong> {formatDay(booking.checkOutDate)}
 						</p>
+						<BookingGuests booking={booking} />
 						<p>
 							<strong>{t('booking.totalPrice')}:</strong> {formatMoney(booking.totalPrice)}
 						</p>

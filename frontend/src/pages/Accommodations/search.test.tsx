@@ -1,9 +1,9 @@
-import '../../i18n';
 import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
+import i18n from '../../i18n';
 import { loadAdminAccommodations } from '../../store/slices/accommodationsSlice';
 import { store } from '../../store/store';
 import { watchTexts } from '../../test/watchTexts';
@@ -95,7 +95,7 @@ describe('the address owns the search', () => {
 			size: 10,
 			status: 'PERMITTED',
 		});
-		expect(screen.getByRole('button', { name: 'City' })).toHaveTextContent('Lviv');
+		expect(screen.getByRole('button', { name: 'Where' })).toHaveTextContent('Lviv');
 		expect(screen.getByRole('button', { name: 'Type' })).toHaveTextContent('Cottage');
 	});
 
@@ -116,15 +116,34 @@ describe('the address owns the search', () => {
 		const router = open('/accommodations?city=Kyiv');
 		await screen.findByText('Kyiv 1');
 
+		// Scrolled a moment earlier, the first page would be remembered at its heading
+		let cardOfOldPage: HTMLElement | null | undefined;
+		scrollIntoView.mockImplementationOnce(() => {
+			cardOfOldPage = screen.queryByText('Kyiv 1');
+		});
 		press('Next');
 		expect(await screen.findByText('Kyiv 2')).toBeInTheDocument();
 		expect(addressOf(router)).toBe('/accommodations?city=Kyiv&page=2');
+		expect(cardOfOldPage).toBeNull();
 		expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('heading', { level: 2 })]);
 
 		await act(() => router.navigate(-1));
 		expect(await screen.findByText('Kyiv 1')).toBeInTheDocument();
 		await act(() => router.navigate(1));
 		expect(await screen.findByText('Kyiv 2')).toBeInTheDocument();
+		expect(scrollIntoView).toHaveBeenCalledTimes(1);
+	});
+
+	it('comes back to the same place of the list, which scrolls next to the map', async () => {
+		const router = open('/accommodations');
+		await screen.findByText('Any 1');
+		const list = () => document.querySelector('.accommodations-list-wrapper') as HTMLElement;
+		list().scrollTop = 700;
+		fireEvent.scroll(list());
+
+		await act(() => router.navigate('/away'));
+		await act(() => router.navigate(-1));
+		expect(list().scrollTop).toBe(700);
 	});
 
 	it('returns to the first page with a new filter; a removed filter leaves the request', async () => {
@@ -132,7 +151,7 @@ describe('the address owns the search', () => {
 		await screen.findByText('Any 2');
 
 		choose('Type', 'Any');
-		choose('City', 'Odesa');
+		choose('Where', 'Odesa');
 		press('Apply');
 		expect(await screen.findByText('Odesa 1')).toBeInTheDocument();
 		expect(addressOf(router)).toBe('/accommodations?city=Odesa');
@@ -188,10 +207,207 @@ describe('the address owns the search', () => {
 		expect(lastQuery()).toEqual({ page: 0, size: 3, status: 'PERMITTED' });
 
 		choose('Where', 'Kharkiv');
-		fireEvent.change(screen.getByLabelText('Min price'), { target: { value: '50' } });
+		fireEvent.change(screen.getByLabelText('Guests'), { target: { value: '3' } });
 		press('Search');
 		expect(await screen.findByText('Kharkiv 1')).toBeInTheDocument();
-		expect(addressOf(router)).toBe('/accommodations?city=Kharkiv&minDailyRate=50');
+		expect(addressOf(router)).toBe('/accommodations?city=Kharkiv&guests=3');
+	});
+});
+
+describe('dates, guests and bedrooms', () => {
+	const DATES = 'checkIn=2027-02-01&checkOut=2027-02-04';
+	const pick = (label: string, day: string) => {
+		const field = screen.getByLabelText(label);
+		fireEvent.change(field, { target: { value: day } });
+		fireEvent.blur(field);
+	};
+	const answerWith = (listing: object | null) =>
+		get.mockImplementation(async (_, config) => {
+			const { data } = answer((config as Sent).params, listing ? 1 : 0);
+			return { data: { ...data, content: listing ? [{ ...data.content[0], ...listing }] : [] } };
+		});
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-10T10:00:00Z') });
+	});
+	afterEach(async () => {
+		vi.useRealTimers();
+		await i18n.changeLanguage('en');
+	});
+
+	it('come from the address to the request and to the fields, also after a reload', async () => {
+		open(`/accommodations?${DATES}&guests=2&bedrooms=1`);
+		await screen.findByText('Any 1');
+
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(lastQuery()).toEqual({
+			checkIn: '2027-02-01',
+			checkOut: '2027-02-04',
+			guests: '2',
+			bedrooms: '1',
+			page: 0,
+			size: 10,
+			status: 'PERMITTED',
+		});
+		expect(screen.getByLabelText('Check-in')).toHaveValue('01 Feb 2027');
+		expect(screen.getByLabelText('Check-out')).toHaveValue('04 Feb 2027');
+		expect(screen.getByLabelText('Guests')).toHaveValue(2);
+		expect(screen.getByLabelText('Bedrooms from')).toHaveValue(1);
+	});
+
+	it('are chosen on the home page and lead to the list', async () => {
+		const router = open('/');
+		await screen.findByText('Any 1');
+		pick('Check-in', '01 Feb 2027');
+		pick('Check-out', '04 Feb 2027');
+		press('Search');
+		await waitFor(() => expect(addressOf(router)).toBe(`/accommodations?${DATES}`));
+	});
+
+	it.each([
+		['Check-in', '01 Feb 2027', 'Choose a check-out date too.'],
+		['Check-out', '04 Feb 2027', 'Choose a check-in date too.'],
+	])('only %s: the form asks for the other and does not search', async (label, day, hint) => {
+		const router = open('/accommodations');
+		await screen.findByText('Any 1');
+		pick(label, day);
+		press('Apply');
+
+		expect(screen.getByRole('alert')).toHaveTextContent(hint);
+		const other = label === 'Check-in' ? 'Check-out' : 'Check-in';
+		expect(screen.getByLabelText(other)).toHaveAccessibleDescription(hint);
+		expect(screen.getByLabelText(other)).toBeInvalid();
+		expect(screen.getByLabelText(label)).toBeValid();
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(addressOf(router)).toBe('/accommodations');
+
+		pick(label, '');
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		'05.02.2027',
+		'5.2.2027',
+		'05/02/2027',
+		'05-02-2027',
+		'05 02 2027',
+		'2027-02-05',
+		'05 Feb 2027',
+	])('%s is typed: 5 February', async (day) => {
+		open('/accommodations');
+		await screen.findByText('Any 1');
+		pick('Check-in', day);
+		expect(screen.getByLabelText('Check-in')).toHaveValue('05 Feb 2027');
+	});
+
+	it('wrong ones leave the address before the only request', async () => {
+		const router = open('/accommodations?checkIn=2027-02-30&checkOut=2027-03-02&guests=0');
+		await screen.findByText('Any 1');
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(lastQuery()).toEqual({ page: 0, size: 10, status: 'PERMITTED' });
+		await waitFor(() => expect(addressOf(router)).toBe('/accommodations'));
+	});
+
+	it.each([
+		['Check-in', '09 Jan 2027'],
+		['Check-in', '11 Jan 2028'],
+		['Check-out', '10 Jan 2027'],
+		['Check-out', '11 Mar 2028'],
+	])('%s does not take %s, a day outside the limits', async (label, day) => {
+		open('/accommodations');
+		await screen.findByText('Any 1');
+		pick(label, day);
+		expect(screen.getByLabelText(label)).toHaveValue('');
+	});
+
+	it('check-out is at most 60 nights after check-in', async () => {
+		open('/accommodations');
+		await screen.findByText('Any 1');
+		pick('Check-in', '01 Feb 2027');
+		pick('Check-out', '03 Apr 2027');
+		expect(screen.getByLabelText('Check-out')).toHaveValue('');
+		pick('Check-out', '02 Apr 2027');
+		expect(screen.getByLabelText('Check-out')).toHaveValue('02 Apr 2027');
+	});
+
+	it('Reset empties a date that was never searched, and its message', async () => {
+		open('/accommodations');
+		await screen.findByText('Any 1');
+		pick('Check-in', '01 Feb 2027');
+		press('Apply');
+		press('Reset');
+		expect(screen.getByLabelText('Check-in')).toHaveValue('');
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+		expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+	});
+
+	it('are shown in the language of the page', async () => {
+		await i18n.changeLanguage('uk');
+		open(`/accommodations?${DATES}`);
+		expect(await screen.findByLabelText('Заїзд')).toHaveValue('01 лют. 2027');
+	});
+
+	it('come back with the browser', async () => {
+		const router = open(`/accommodations?${DATES}&guests=2`);
+		await screen.findByText('Any 1');
+		press('Reset');
+		await waitFor(() => expect(addressOf(router)).toBe('/accommodations'));
+		expect(screen.getByLabelText('Check-in')).toHaveValue('');
+
+		await act(() => router.navigate(-1));
+		await waitFor(() => expect(lastQuery()).toMatchObject({ checkIn: '2027-02-01', guests: '2' }));
+		expect(screen.getByLabelText('Check-in')).toHaveValue('01 Feb 2027');
+		expect(screen.getByLabelText('Check-out')).toHaveValue('04 Feb 2027');
+		expect(screen.getByLabelText('Guests')).toHaveValue(2);
+	});
+
+	it('a new check-in after the check-out clears the check-out', async () => {
+		open(`/accommodations?${DATES}`);
+		await screen.findByText('Any 1');
+		pick('Check-in', '02 Feb 2027');
+		expect(screen.getByLabelText('Check-out')).toHaveValue('04 Feb 2027');
+		pick('Check-in', '10 Feb 2027');
+		expect(screen.getByLabelText('Check-out')).toHaveValue('');
+	});
+
+	it('the card shows the total of the API and keeps the dates and the guests in its link', async () => {
+		// Not 3 × 200: the page must not count by itself
+		answerWith({ dailyRate: 200, stay: { nights: 3, total: 599.97 } });
+		open(`/accommodations?city=Kyiv&${DATES}&guests=2`);
+
+		const total = (await screen.findByText(/^599\.97/)).parentElement;
+		expect(total).toHaveTextContent('599.97 UAH for 3 nights');
+		expect(screen.getByText('Free cancellation until 31 Jan 2027, inclusive.')).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'More details' })).toHaveAttribute(
+			'href',
+			`/accommodations/1?${DATES}&guests=2`,
+		);
+		await act(() => i18n.changeLanguage('uk'));
+		expect(total).toHaveTextContent('599,97 грн за 3 ночі');
+	});
+
+	it('nothing free: says so, and a button clears the filters', async () => {
+		answerWith(null);
+		const router = open(`/accommodations?${DATES}`);
+		expect(await screen.findByText(/^No places are available for these dates/)).toBeInTheDocument();
+		press('Clear filters');
+		expect(await screen.findByText('No accommodations found')).toBeInTheDocument();
+		expect(addressOf(router)).toBe('/accommodations');
+		expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+		expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+	});
+
+	it('the other filters are hidden until asked for, or open when the address has them', async () => {
+		const router = open('/accommodations');
+		await screen.findByText('Any 1');
+		expect(screen.queryByLabelText('Bedrooms from')).not.toBeInTheDocument();
+		press('More filters');
+		fireEvent.change(screen.getByLabelText('Bedrooms from'), { target: { value: '2' } });
+		press('Apply');
+		await waitFor(() => expect(addressOf(router)).toBe('/accommodations?bedrooms=2'));
+		press('Hide filters');
+		expect(screen.getByRole('button', { name: 'More filters (1)' })).toBeInTheDocument();
+		expect(screen.queryByLabelText('Bedrooms from')).not.toBeInTheDocument();
 	});
 });
 

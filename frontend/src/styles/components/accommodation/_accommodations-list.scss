@@ -36,3 +36,10 @@
     }
   }
 }
+
+.search-nothing {
+  display: grid;
+  gap: $spacer-sm;
+  justify-items: center;
+  text-align: center;
+}

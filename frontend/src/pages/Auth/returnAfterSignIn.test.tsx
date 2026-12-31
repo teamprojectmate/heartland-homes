@@ -1,12 +1,16 @@
 import '../../i18n';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { addDays, format } from 'date-fns';
 import { Provider } from 'react-redux';
-import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
 import Header from '../../components/Header';
 import { setUser } from '../../store/slices/authSlice';
 import { store } from '../../store/store';
+import { toDateKey } from '../../utils/bookingDates';
+import { formatDay } from '../../utils/dateCalc';
 import AccommodationDetails from '../Accommodations/AccommodationDetails';
 import Accommodations from '../Accommodations/Accommodations';
 import Login from './Login';
@@ -23,49 +27,63 @@ vi.mock('../../components/BaseMap', () => ({
 		renderPopup: (item: { id: number }) => React.ReactNode;
 	}) => <section aria-label="map">{items.map((item) => renderPopup(item))}</section>,
 }));
-vi.mock('../../components/booking', () => ({ BookingForm: () => <p>Booking form</p> }));
 
-const LISTING = { id: 7, name: 'House', type: 'HOUSE', city: 'Kyiv', latitude: 50, longitude: 30 };
+const LISTING = {
+	id: 7,
+	name: 'House',
+	type: 'HOUSE',
+	city: 'Kyiv',
+	latitude: 50,
+	longitude: 30,
+	dailyRate: 100,
+	maxGuests: 4,
+};
+const day = (daysAhead: number) => addDays(new Date(), daysAhead);
+const DATES = `checkIn=${toDateKey(day(40))}&checkOut=${toDateKey(day(43))}`;
 
 let role = 'CUSTOMER';
 const get = vi.spyOn(api, 'get');
 const post = vi.spyOn(api, 'post');
 
+const routers: { dispose: () => void }[] = [];
+afterEach(() => {
+	for (const router of routers.splice(0)) router.dispose();
+});
+
 const open = (address: string) => {
-	const router = createMemoryRouter(
-		[
-			{
-				element: (
-					<>
-						<Header />
-						<Outlet />
-					</>
-				),
-				children: [
-					{ path: '/accommodations', element: <Accommodations /> },
-					{ path: '/accommodations/:id', element: <AccommodationDetails /> },
-					{ path: '/login', element: <Login /> },
-					{ path: '/register', element: <Register /> },
-					{
-						path: '/admin/users',
-						element: (
-							<ProtectedRoute>
-								<p>Users</p>
-							</ProtectedRoute>
-						),
-					},
-					{ path: '/', element: <p>Home</p> },
-				],
-			},
-		],
-		{ initialEntries: [address] },
-	);
+	window.history.replaceState(null, '', address);
+	const router = createBrowserRouter([
+		{
+			element: (
+				<>
+					<Header />
+					<Outlet />
+				</>
+			),
+			children: [
+				{ path: '/accommodations', element: <Accommodations /> },
+				{ path: '/accommodations/:id', element: <AccommodationDetails /> },
+				{ path: '/login', element: <Login /> },
+				{ path: '/register', element: <Register /> },
+				{
+					path: '/admin/users',
+					element: (
+						<ProtectedRoute>
+							<p>Users</p>
+						</ProtectedRoute>
+					),
+				},
+				{ path: '/', element: <p>Home</p> },
+			],
+		},
+	]);
 	const { container } = render(
 		<Provider store={store}>
 			<RouterProvider router={router} />
 		</Provider>,
 	);
 	const page = within(container);
+	routers.push(router);
 	const addressNow = () => router.state.location.pathname + router.state.location.search;
 	return { container, page, addressNow };
 };
@@ -87,6 +105,29 @@ const linkInPage = (name: string, className: string) => {
 	return link as HTMLElement;
 };
 
+const findBookButton = () => screen.findByRole('button', { name: 'Book Now' });
+
+/** What the form holds: check-in, check-out, guests. */
+const chosen = () =>
+	['Check-in date', 'Check-out date', /^Guests/].map(
+		(label) => screen.getByLabelText<HTMLInputElement>(label).value,
+	);
+const shown = (daysAhead: number) => format(day(daysAhead), 'dd MMM yyyy');
+/** The same day in a text of the page: there September is "Sept", in a field it is "Sep". */
+const inText = (daysAhead: number) => formatDay(toDateKey(day(daysAhead)));
+
+const choose = async (form: HTMLElement) => {
+	for (const [label, daysAhead] of [
+		['Check-in date', 40],
+		['Check-out date', 43],
+	] as const) {
+		const field = within(form).getByLabelText(label);
+		fireEvent.change(field, { target: { value: shown(daysAhead) } });
+		fireEvent.blur(field);
+	}
+	await userEvent.selectOptions(within(form).getByLabelText(/^Guests/), '3');
+};
+
 beforeEach(() => {
 	role = 'CUSTOMER';
 	localStorage.setItem('theme', 'light'); // without it the header asks matchMedia, which jsdom lacks
@@ -94,6 +135,7 @@ beforeEach(() => {
 	Element.prototype.scrollIntoView = vi.fn(); // jsdom does not scroll
 	get.mockReset().mockImplementation(async (url) => {
 		if (url === '/accommodations/7') return { data: LISTING };
+		if (url === '/accommodations/7/booked-dates') return { data: [] };
 		return { data: { content: [LISTING], totalPages: 1, totalElements: 1 } };
 	});
 	post
@@ -103,17 +145,17 @@ beforeEach(() => {
 
 describe('after sign-in', () => {
 	it.each([
-		['the button next to the price', '.btn'],
-		['the header', '.nav-desktop *'],
-		['the menu on a phone', '.drawer *'],
-	])('the visitor returns to the same listing with its query: %s', async (_, link) => {
+		['the link in the form', 'Sign in to book', '.btn'],
+		['the header', 'Sign In', '.nav-desktop *'],
+		['the menu on a phone', 'Sign In', '.drawer *'],
+	])('the visitor returns to the same listing with its query: %s', async (_, name, link) => {
 		const { container, addressNow } = open('/accommodations/7?from=mail');
 		await screen.findByRole('heading', { name: 'House' });
 
-		fireEvent.click(linkInPage('Sign In', link));
+		fireEvent.click(linkInPage(name, link));
 		await signIn(container);
 
-		expect(await screen.findByText('Booking form')).toBeInTheDocument();
+		expect(await findBookButton()).toBeInTheDocument();
 		expect(addressNow()).toBe('/accommodations/7?from=mail');
 	});
 
@@ -123,7 +165,7 @@ describe('after sign-in', () => {
 	])('registration on the way does not lose the listing: %s', async (_, link) => {
 		const { container, addressNow } = open('/accommodations/7?from=mail');
 		await screen.findByRole('heading', { name: 'House' });
-		fireEvent.click(linkInPage('Sign In', '.btn'));
+		fireEvent.click(linkInPage('Sign in to book', '.btn'));
 		await screen.findByPlaceholderText('Password');
 
 		fireEvent.click(linkInPage('Sign Up', link));
@@ -141,23 +183,116 @@ describe('after sign-in', () => {
 		expect(addressNow()).toBe('/login');
 		await signIn(container);
 
-		expect(await screen.findByText('Booking form')).toBeInTheDocument();
+		expect(await findBookButton()).toBeInTheDocument();
 		expect(addressNow()).toBe('/accommodations/7?from=mail');
 	});
 
-	it('the visitor of the window on the map gets the page of that listing', async () => {
-		const { container, addressNow } = open('/accommodations?city=Kyiv');
-		const map = await screen.findByRole('region', { name: 'map' });
-		fireEvent.click(await within(map).findByRole('img'));
-		const dialog = await waitFor(
-			() => container.querySelector('.accommodation-modal-content') as HTMLElement,
-		);
+	it.each([
+		['the form', 'Sign in to book', '.btn'],
+		['the header', 'Sign In', '.nav-desktop *'],
+	])('the chosen dates and guests are still there: a link in %s', async (_, name, link) => {
+		const { container, addressNow } = open('/accommodations/7?from=mail');
+		await screen.findByRole('heading', { name: 'House' });
+		const steps = window.history.length;
+		await choose(container);
+		expect(window.history.length).toBe(steps);
+		expect(screen.getByText(`Free cancellation until ${inText(39)}, inclusive.`)).toBeVisible();
+		const address = `/accommodations/7?from=mail&guests=3&${DATES}`;
+		expect(addressNow()).toBe(address);
 
-		fireEvent.click(await within(dialog).findByRole('link', { name: 'Sign In' }));
+		fireEvent.click(linkInPage(name, link));
 		await signIn(container);
 
-		expect(await screen.findByText('Booking form')).toBeInTheDocument();
-		expect(addressNow()).toBe('/accommodations/7');
+		await findBookButton();
+		expect(addressNow()).toBe(address);
+		expect(chosen()).toEqual([shown(40), shown(43), '3']);
+		expect(post.mock.calls.map(([url]) => url)).toEqual(['/auth/login']); // nothing booked by itself
+	});
+
+	it('a late answer about taken dates does not pull back a visitor who is leaving', async () => {
+		let answer = () => {};
+		const taken = { checkInDate: toDateKey(day(40)), checkOutDate: toDateKey(day(41)) };
+		get.mockImplementation(async (url) => {
+			if (url === '/accommodations/7') return { data: LISTING };
+			return new Promise((resolve) => {
+				answer = () => resolve({ data: [taken] });
+			});
+		});
+		open(`/accommodations/7?${DATES}&guests=2`);
+		await screen.findByRole('heading', { name: 'House' });
+
+		// The address has changed, the next page is still loading
+		window.history.pushState(null, '', '/faq');
+		await act(async () => answer());
+
+		expect(screen.getByText(/already taken/)).toBeInTheDocument();
+		expect(window.location.pathname).toBe('/faq');
+	});
+
+	it('dates that somebody has taken leave the address', async () => {
+		const taken = { checkInDate: toDateKey(day(40)), checkOutDate: toDateKey(day(41)) };
+		get.mockImplementation(async (url) => ({
+			data: url === '/accommodations/7' ? LISTING : [taken],
+		}));
+		const { addressNow } = open(`/accommodations/7?${DATES}&guests=2`);
+
+		await screen.findByText(
+			`${inText(40)} – ${inText(43)}: already taken. Please choose other dates.`,
+		);
+		expect(addressNow()).toBe('/accommodations/7?guests=2');
+	});
+
+	it('the demo button keeps the dates and guests too', async () => {
+		open(`/accommodations/7?${DATES}&guests=2`);
+		fireEvent.click(await screen.findByRole('link', { name: 'Sign in to book' }));
+		fireEvent.click(await screen.findByRole('button', { name: 'Try as guest' }));
+
+		await findBookButton();
+		expect(chosen()).toEqual([shown(40), shown(43), '2']);
+	});
+
+	describe('from the window on the map', () => {
+		const openWindow = async (address: string) => {
+			const opened = open(address);
+			const map = await screen.findByRole('region', { name: 'map' });
+			fireEvent.click(await within(map).findByRole('img'));
+			const dialog = await waitFor(
+				() => opened.container.querySelector('.accommodation-modal-content') as HTMLElement,
+			);
+			await within(dialog).findByRole('link', { name: 'Sign in to book' });
+			return { ...opened, dialog };
+		};
+		const goOn = async (container: HTMLElement, dialog: HTMLElement) => {
+			fireEvent.click(within(dialog).getByRole('link', { name: 'Sign in to book' }));
+			await signIn(container);
+			await findBookButton();
+		};
+
+		it('the visitor gets the page of that listing', async () => {
+			const { container, dialog, addressNow } = await openWindow('/accommodations?city=Kyiv');
+			await goOn(container, dialog);
+			expect(addressNow()).toBe('/accommodations/7');
+		});
+
+		it('with the dates and guests of the search', async () => {
+			const { container, dialog, addressNow } = await openWindow(
+				`/accommodations?city=Kyiv&${DATES}&guests=2`,
+			);
+			await goOn(container, dialog);
+			expect(addressNow()).toBe(`/accommodations/7?${DATES}&guests=2`);
+		});
+
+		it('with the ones chosen in the window, which leave the search as it was', async () => {
+			const { container, dialog, addressNow } = await openWindow('/accommodations?city=Kyiv');
+			await choose(dialog);
+			expect(
+				within(dialog).getByText(`Free cancellation until ${inText(39)}, inclusive.`),
+			).toBeInTheDocument();
+			expect(addressNow()).toBe('/accommodations?city=Kyiv');
+			await goOn(container, dialog);
+			expect(addressNow()).toBe(`/accommodations/7?${DATES}&guests=3`);
+			expect(chosen()).toEqual([shown(40), shown(43), '3']);
+		});
 	});
 
 	it.each([

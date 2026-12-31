@@ -1,0 +1,7 @@
+@use '../../abstract/variables' as *;
+
+.cancellation-rule {
+  margin: 0.75rem 0;
+  font-size: $font-size-sm;
+  color: var(--text-muted);
+}
