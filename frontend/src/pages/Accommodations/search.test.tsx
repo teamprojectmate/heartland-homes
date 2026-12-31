@@ -116,15 +116,34 @@ describe('the address owns the search', () => {
 		const router = open('/accommodations?city=Kyiv');
 		await screen.findByText('Kyiv 1');
 
+		// Scrolled a moment earlier, the first page would be remembered at its heading
+		let cardOfOldPage: HTMLElement | null | undefined;
+		scrollIntoView.mockImplementationOnce(() => {
+			cardOfOldPage = screen.queryByText('Kyiv 1');
+		});
 		press('Next');
 		expect(await screen.findByText('Kyiv 2')).toBeInTheDocument();
 		expect(addressOf(router)).toBe('/accommodations?city=Kyiv&page=2');
+		expect(cardOfOldPage).toBeNull();
 		expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('heading', { level: 2 })]);
 
 		await act(() => router.navigate(-1));
 		expect(await screen.findByText('Kyiv 1')).toBeInTheDocument();
 		await act(() => router.navigate(1));
 		expect(await screen.findByText('Kyiv 2')).toBeInTheDocument();
+		expect(scrollIntoView).toHaveBeenCalledTimes(1);
+	});
+
+	it('comes back to the same place of the list, which scrolls next to the map', async () => {
+		const router = open('/accommodations');
+		await screen.findByText('Any 1');
+		const list = () => document.querySelector('.accommodations-list-wrapper') as HTMLElement;
+		list().scrollTop = 700;
+		fireEvent.scroll(list());
+
+		await act(() => router.navigate('/away'));
+		await act(() => router.navigate(-1));
+		expect(list().scrollTop).toBe(700);
 	});
 
 	it('returns to the first page with a new filter; a removed filter leaves the request', async () => {
