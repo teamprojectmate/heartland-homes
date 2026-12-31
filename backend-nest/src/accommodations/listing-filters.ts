@@ -14,6 +14,7 @@ export const listingFilters = ({
 	maxDailyRate,
 	guests,
 	bedrooms,
+	amenities,
 	checkIn,
 	checkOut,
 }: SearchAccommodationDto): Prisma.AccommodationWhereInput => ({
@@ -24,5 +25,7 @@ export const listingFilters = ({
 	dailyRate: { gte: minDailyRate, lte: maxDailyRate },
 	maxGuests: { gte: guests },
 	bedrooms: { gte: bedrooms },
+	// Unlike the numbers above, a list that is undefined is an error for Prisma
+	...(amenities && { amenities: { hasEvery: amenities } }),
 	...(checkIn && checkOut && { bookings: { none: takesNightsOf(checkIn, checkOut) } }),
 });

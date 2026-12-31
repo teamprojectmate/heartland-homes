@@ -14,6 +14,7 @@ const REQUIRED_TOTAL = '20261230150000_required_total_and_demo_history';
 const FREE_DEMO_DATES = '20261230200000_free_unpaid_demo_dates';
 const GUESTS = '20261231150000_guests_of_a_listing';
 const BOOKING_GUESTS = '20261231180000_guests_of_a_booking';
+const PHOTOS = '20261231210000_photos_and_descriptions';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -514,4 +515,15 @@ it('old bookings stay without a number of guests, and are not changed', async ()
 	await old.query(readMigration(BOOKING_GUESTS));
 
 	expect(await read()).toEqual(before.map((booking) => ({ ...booking, guests: null })));
+});
+
+it('old listings get an empty list of photos and no descriptions, and are not changed', async () => {
+	const read = async () => (await old.query('SELECT * FROM accommodations ORDER BY id')).rows;
+	const before = await read();
+	expect(before).toHaveLength(2);
+
+	await old.query(readMigration(PHOTOS));
+
+	const added = { images: [], description: null, descriptionUk: null };
+	expect(await read()).toEqual(before.map((listing) => ({ ...listing, ...added })));
 });

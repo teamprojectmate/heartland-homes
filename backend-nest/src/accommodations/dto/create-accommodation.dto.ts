@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import {
 	ArrayMaxSize,
 	ArrayNotEmpty,
+	ArrayUnique,
 	IsArray,
 	IsEnum,
 	IsInt,
@@ -17,10 +18,12 @@ import {
 } from 'class-validator';
 import { INPUT_LIMITS } from '../../common/input-limits';
 import { IsPrice } from '../../common/is-price.decorator';
+import { MayBeMissing } from '../../common/may-be-missing.decorator';
 import { formNumber, trimString, trimStrings } from '../../common/transforms';
 
 /** The forms have the same rule. An empty address removes the picture. */
 const HTTPS_OR_EMPTY = /^(https:\/\/[^\s/?#]\S*)?$/i;
+const HTTPS = /^https:\/\/[^\s/?#]\S*$/i;
 
 export class CreateAccommodationDto {
 	@Transform(trimString)
@@ -107,4 +110,27 @@ export class CreateAccommodationDto {
 	@IsOptional()
 	@MaxLength(INPUT_LIMITS.image)
 	image?: string | null;
+
+	/** Shown after `image`, which stays the cover. */
+	@Transform(trimStrings)
+	@MayBeMissing()
+	@IsArray()
+	@ArrayMaxSize(INPUT_LIMITS.morePhotos)
+	@ArrayUnique()
+	@Matches(HTTPS, { each: true, message: 'each of images must be an https address' })
+	@MaxLength(INPUT_LIMITS.image, { each: true })
+	images?: string[];
+
+	/** Plain text, never HTML. */
+	@Transform(trimString)
+	@IsString()
+	@IsOptional()
+	@MaxLength(INPUT_LIMITS.description)
+	description?: string | null;
+
+	@Transform(trimString)
+	@IsString()
+	@IsOptional()
+	@MaxLength(INPUT_LIMITS.description)
+	descriptionUk?: string | null;
 }

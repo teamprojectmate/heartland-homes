@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { CreateAccommodationDto } from './dto/create-accommodation.dto';
 import type { SearchAccommodationDto } from './dto/search-accommodation.dto';
 import type { UpdateAccommodationDto } from './dto/update-accommodation.dto';
+import { NOT_IN_LISTS } from './listing-fields';
 import { listingFilters } from './listing-filters';
 
 const ACCOMMODATION_INCLUDE = {
@@ -78,6 +79,7 @@ export class AccommodationsService {
 				skip: skipOf(dto),
 				take: dto.size,
 				orderBy,
+				omit: NOT_IN_LISTS,
 				include: ACCOMMODATION_INCLUDE,
 			}),
 			this.prisma.accommodation.count({ where }),
@@ -98,6 +100,7 @@ export class AccommodationsService {
 				skip: skipOf(dto),
 				take: dto.size,
 				orderBy: DEFAULT_ORDER,
+				omit: NOT_IN_LISTS,
 				include: ACCOMMODATION_INCLUDE,
 			}),
 			this.prisma.accommodation.count({ where }),
@@ -110,6 +113,7 @@ export class AccommodationsService {
 		return this.prisma.accommodation.findMany({
 			where: { userId },
 			orderBy: DEFAULT_ORDER,
+			omit: NOT_IN_LISTS,
 		});
 	}
 

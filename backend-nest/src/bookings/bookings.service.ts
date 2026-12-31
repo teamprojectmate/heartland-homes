@@ -6,6 +6,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import type { Accommodation, BookingStatus, Prisma, Role, User } from '@prisma/client';
+import { NOT_IN_LISTS } from '../accommodations/listing-fields';
 import { kyivDay } from '../common/calendar';
 import { PaginatedResponse, skipOf } from '../common/dto/pagination.dto';
 import { stayTotal } from '../common/money';
@@ -31,7 +32,7 @@ import type { UpdateBookingDto } from './dto/update-booking.dto';
 import { lockBooking } from './lock-booking';
 
 const BOOKING_INCLUDE = {
-	accommodation: true,
+	accommodation: { omit: NOT_IN_LISTS },
 	user: { select: { id: true, firstName: true, lastName: true, email: true } },
 	payment: true,
 } as const;

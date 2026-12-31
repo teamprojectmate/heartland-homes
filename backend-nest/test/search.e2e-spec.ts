@@ -191,14 +191,41 @@ describe('Search by guests and bedrooms (e2e)', () => {
 		expect(await found('')).toEqual([five, four, unknown]);
 	});
 
+	it('amenities: all of them, compared exactly', async () => {
+		const both = await list({ amenities: ['WiFi', 'Parking', 'Shared Kitchen'] });
+		const one = await list({ amenities: ['WiFi', 'Kitchen'] });
+		await list({ amenities: [] });
+
+		expect(await found('amenities=WiFi')).toEqual([one, both]);
+		expect(await found('amenities=Parking,%20WiFi')).toEqual([both]);
+		expect(await found('amenities=WiFi,WiFi')).toEqual([one, both]);
+		expect(await found('amenities=Kitchen')).toEqual([one]);
+		expect(await found('amenities=Kitchen,Parking')).toEqual([]);
+		for (const nothing of ['wifi', 'Wi', '%25', "WiFi'%20OR%201=1--"]) {
+			expect(await found(`amenities=${nothing}`)).toEqual([]);
+		}
+	});
+
 	it('all filters work together', async () => {
-		const wanted = { city: 'Lviv', maxGuests: 4, bedrooms: 2, dailyRate: 300 };
+		const wanted = {
+			city: 'Lviv',
+			maxGuests: 4,
+			bedrooms: 2,
+			dailyRate: 300,
+			amenities: ['Parking', 'WiFi'],
+		};
 		const id = await list(wanted);
 		await book(await list(wanted));
-		for (const other of [{ city: 'Kyiv' }, { maxGuests: 3 }, { bedrooms: 1 }, { dailyRate: 301 }]) {
+		for (const other of [
+			{ city: 'Kyiv' },
+			{ maxGuests: 3 },
+			{ bedrooms: 1 },
+			{ dailyRate: 301 },
+			{ amenities: ['WiFi'] },
+		]) {
 			await list({ ...wanted, ...other });
 		}
-		const query = `city=lviv&guests=4&bedrooms=2&maxDailyRate=300&type=HOTEL&${dates(10, 13)}`;
+		const query = `city=lviv&guests=4&bedrooms=2&maxDailyRate=300&type=HOTEL&amenities=WiFi,Parking&${dates(10, 13)}`;
 		expect(await found(query)).toEqual([id]);
 	});
 
@@ -234,6 +261,12 @@ describe('Values that a search refuses (e2e)', () => {
 			),
 		),
 		'guests=1&guests=2',
+		'amenities=a&amenities=b',
+		...['=', '=%20', '=,', '=a,,b', '=a,', '=%00', '[a]=1', '[]=a', '[0]=a', '[length]=1'].map(
+			(rest) => `amenities${rest}`,
+		),
+		`amenities=${'a'.repeat(51)}`,
+		`amenities=${Array(11).fill('a')}`,
 		'bedrooms=1&bedrooms=2',
 	])('%s: 400', async (query) => {
 		await ask(query).expect(400);

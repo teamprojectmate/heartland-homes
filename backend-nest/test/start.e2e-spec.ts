@@ -68,7 +68,7 @@ describe('A started API', () => {
 
 		it('describes a listing with its coordinates', () => {
 			const { properties, required } = schema('CreateAccommodationDto');
-			expect(Object.keys(properties)).toHaveLength(14);
+			expect(Object.keys(properties)).toHaveLength(17);
 			expect(properties).toMatchObject({
 				latitude: { type: 'number', minimum: -90, maximum: 90, nullable: true },
 				longitude: { type: 'number', minimum: -180, maximum: 180, nullable: true },
@@ -88,9 +88,15 @@ describe('A started API', () => {
 
 		it('lets listings be searched without dates and guests', () => {
 			const parameters = api.paths['/accommodations/search']?.get?.parameters;
-			for (const name of ['checkIn', 'checkOut', 'guests', 'bedrooms']) {
+			for (const name of ['checkIn', 'checkOut', 'guests', 'bedrooms', 'amenities']) {
 				expect(parameters).toContainEqual(expect.objectContaining({ name, required: false }));
 			}
+			expect(parameters).toContainEqual(
+				expect.objectContaining({
+					name: 'amenities',
+					schema: expect.objectContaining({ type: 'string', maxLength: 509 }),
+				}),
+			);
 		});
 
 		it('describes a day as a date without time', () => {

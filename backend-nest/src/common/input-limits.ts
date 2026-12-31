@@ -18,6 +18,10 @@ export const INPUT_LIMITS = {
 	amenities: 30,
 	amenity: 50,
 	image: 2048,
+	/** The cover is not counted. */
+	morePhotos: 7,
+	description: 1000,
+	searchAmenities: 10,
 	latitude: 90,
 	/** Named: the plugin of Swagger loses a field with a limit like `-INPUT_LIMITS.latitude`. */
 	latitudeMin: -90,
