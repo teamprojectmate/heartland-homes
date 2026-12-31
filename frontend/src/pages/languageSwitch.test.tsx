@@ -14,7 +14,7 @@ import AdminEditAccommodation from './Admin/AdminEditAccommodation';
 vi.mock('../components/BaseMap', () => ({ default: () => null }));
 vi.mock('../components/MapPicker', () => ({ default: () => null }));
 vi.mock('../components/booking', () => ({
-	BookingForm: () => <input aria-label="dates" defaultValue="Saved" />,
+	BookingBox: () => <input aria-label="dates" defaultValue="Saved" />,
 }));
 
 const LISTING = {

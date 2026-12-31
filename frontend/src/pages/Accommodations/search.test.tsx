@@ -358,6 +358,7 @@ describe('dates, guests and bedrooms', () => {
 
 		const total = (await screen.findByText(/^599\.97/)).parentElement;
 		expect(total).toHaveTextContent('599.97 UAH for 3 nights');
+		expect(screen.getByText('Free cancellation until 31 Jan 2027, inclusive.')).toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'More details' })).toHaveAttribute(
 			'href',
 			`/accommodations/1?${DATES}&guests=2`,

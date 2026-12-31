@@ -40,10 +40,20 @@ export const readStay = (params: URLSearchParams): Stay =>
 		guests: params.get('guests') ?? '',
 	});
 
+/** These dates and guests in an address. Its other parameters stay as they are. */
+export const writeStay = (stay: Stay, params = new URLSearchParams()): URLSearchParams => {
+	const next = new URLSearchParams(params);
+	for (const [name, value] of Object.entries(stay)) {
+		if (value) next.set(name, value);
+		else next.delete(name);
+	}
+	return next;
+};
+
 /** The page of a listing with the dates and the guests of this address. */
 export const listingPath = (id: number, params: URLSearchParams): string => {
-	const chosen = Object.entries(readStay(params)).filter(([, value]) => value);
-	return `/accommodations/${id}${chosen.length ? `?${new URLSearchParams(chosen)}` : ''}`;
+	const chosen = writeStay(readStay(params)).toString();
+	return `/accommodations/${id}${chosen && `?${chosen}`}`;
 };
 
 /** The guests from an address: a bigger number becomes the maximum, anything else becomes one. */

@@ -4,16 +4,12 @@ import { Link, useParams } from 'react-router-dom';
 import { getAccommodationById } from '../../api/accommodations/accommodationService';
 import AccommodationImage from '../../components/AccommodationImage';
 import BaseMap from '../../components/BaseMap';
-import { BookingForm } from '../../components/booking';
+import { BookingBox } from '../../components/booking';
 import ErrorState from '../../components/ErrorState';
 import IconBadge from '../../components/IconBadge';
 import { FormSkeleton } from '../../components/skeletons';
 import { useLoadById } from '../../hooks/useLoadById';
-import { useSignInState } from '../../hooks/useSignInState';
-import { useAppSelector } from '../../store/hooks';
-import { selectIsSignedIn } from '../../store/slices/authSlice';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
-import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapAmenity, mapCity, mapType } from '../../utils/translations';
 import AccommodationGallery from './AccommodationGallery';
 
@@ -27,11 +23,6 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 	const id = propId || routeId;
 
 	const { data: accommodation, loading, error, load } = useLoadById(getAccommodationById, id);
-
-	const isAuthenticated = useAppSelector(selectIsSignedIn);
-	const pageState = useSignInState();
-	// The window on the map has no address of its own: return to the page of the listing
-	const signInState = propId ? { from: { pathname: `/accommodations/${propId}` } } : pageState;
 
 	if (loading) return <FormSkeleton />;
 	if (error || !accommodation)
@@ -116,25 +107,7 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 				</div>
 
 				<div className="right-column">
-					<div className="booking-details-card">
-						<h5 className="booking-title">{t('accommodations.book')}</h5>
-
-						<div className="booking-price">
-							<div className="price">{formatMoney(accommodation?.dailyRate)}</div>
-							<div className="per-night">{t('common.perNight')}</div>
-						</div>
-
-						{isAuthenticated ? (
-							<BookingForm accommodation={accommodation} />
-						) : (
-							<div className="text-center">
-								<p className="text-muted mb-2">{t('accommodations.loginToBook')}</p>
-								<Link to="/login" state={signInState} className="btn btn-primary w-100">
-									{t('nav.login')}
-								</Link>
-							</div>
-						)}
-					</div>
+					<BookingBox accommodation={accommodation} isWindow={Boolean(propId)} />
 				</div>
 			</div>
 

@@ -22,6 +22,20 @@
     background-position: right 1rem center;
     background-size: 1rem;
   }
+
+  // Its own smallest width is wider than the card on a small phone
+  .notification {
+    min-width: 0;
+    margin-bottom: $spacer-sm;
+  }
+
+  // The Ukrainian text of the link takes one line at 320px, and two in the window on the map
+  .btn-primary {
+    width: 100%;
+    padding-inline: 1rem;
+    line-height: 1.25;
+    text-align: center;
+  }
 }
 
 .total-price {

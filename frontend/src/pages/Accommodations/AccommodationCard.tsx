@@ -3,10 +3,11 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import AccommodationImage from '../../components/AccommodationImage';
+import CancellationRule from '../../components/CancellationRule';
 import IconBadge from '../../components/IconBadge';
 import type { Accommodation } from '../../types';
 import { formatMoney } from '../../utils/formatMoney';
-import { listingPath } from '../../utils/stay';
+import { listingPath, readStay } from '../../utils/stay';
 import { localized, mapCity, mapType } from '../../utils/translations/index';
 
 const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) => {
@@ -59,6 +60,7 @@ const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) 
 						{t('accommodations.forNights', { count: stay.nights })}
 					</p>
 				)}
+				<CancellationRule checkIn={readStay(address).checkIn} />
 
 				<Link to={listingPath(accommodation.id, address)} className="btn btn-primary w-100">
 					{t('accommodations.moreDetails')}
