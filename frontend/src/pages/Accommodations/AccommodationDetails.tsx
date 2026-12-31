@@ -38,6 +38,11 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 			</div>
 		);
 
+	const name =
+		localized(accommodation.name, accommodation.nameUk, lang) || t('accommodations.noName');
+	const description =
+		localized(accommodation.description, accommodation.descriptionUk, lang) ||
+		accommodation.descriptionUk;
 	const { label: typeLabel, icon: typeIcon } = mapType(accommodation.type, t);
 
 	return (
@@ -45,10 +50,7 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 			<div className="page-header">
 				<h2 className="page-title">{t('accommodations.detailsTitle')}</h2>
 				<h3 className="page-subtitle">
-					<strong>
-						{localized(accommodation?.name, accommodation?.nameUk, lang) ||
-							t('accommodations.noName')}
-					</strong>
+					<strong>{name}</strong>
 				</h3>
 				<p className="page-subtitle">
 					{mapCity(accommodation?.city ?? '', t)},{' '}
@@ -60,17 +62,19 @@ const AccommodationDetails = ({ id: propId }: { id?: number | string }) => {
 				<div className="left-column">
 					<div className="gallery-wrapper">
 						<AccommodationGallery
-							images={
-								accommodation.images?.length
-									? accommodation.images
-									: accommodation.image
-										? [accommodation.image]
-										: []
-							}
+							cover={accommodation.image}
+							images={accommodation.images}
+							name={name}
 						/>
 					</div>
 
 					<div className="details-card">
+						{description && (
+							<>
+								<h4 className="details-section-title">{t('accommodations.description')}</h4>
+								<p className="listing-description">{description}</p>
+							</>
+						)}
 						<h4 className="details-section-title">{t('accommodations.information')}</h4>
 
 						<div className="characteristics-inline">

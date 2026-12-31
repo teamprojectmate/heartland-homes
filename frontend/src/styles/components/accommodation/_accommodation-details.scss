@@ -29,15 +29,14 @@
     align-items: flex-start;
 
     @media (max-width: $breakpoint-lg) {
-      grid-template-columns: 1fr;
+      // A gallery is as wide as all its photos: without the zero the column grows with it
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
   .gallery-wrapper {
     width: 100%;
     margin-bottom: $spacer;
-    overflow: hidden;
-    border-radius: $radius;
 
     img {
       width: 100%;
@@ -59,6 +58,13 @@
     @include heading($font-size-lg, 600, var(--text-heading));
 
     margin-bottom: $spacer-md;
+  }
+
+  .listing-description {
+    margin-bottom: $spacer;
+    line-height: 1.6;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
   }
 
   .characteristics-inline {

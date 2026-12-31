@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Info, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -49,7 +49,7 @@ const AdminAccommodations = () => {
 	const isManager = user?.cleanRole === 'MANAGER';
 
 	const isMobile = useIsMobile();
-	const { isDemoManager, canChangeListing } = useDemoRules();
+	const { canChangeListing } = useDemoRules();
 
 	useEffect(() => {
 		if (!isManager) navigate('/');
@@ -132,26 +132,36 @@ const AdminAccommodations = () => {
 		[handleStatusChange, t, lang],
 	);
 
-	const renderActions = (acc: Record<string, unknown>) =>
-		canChangeListing(acc) && (
-			<div className="action-buttons">
-				<Link
-					to={`/admin/accommodations/edit/${acc.id}`}
-					className="btn-icon btn-secondary"
-					title={t('common.edit')}
-				>
-					<Pencil />
-				</Link>
-				<button
-					type="button"
-					className="btn-icon btn-danger"
-					onClick={() => handleDelete(acc.id as number)}
-					title={t('common.delete')}
-				>
-					<Trash2 />
-				</button>
-			</div>
-		);
+	const renderActions = (acc: Record<string, unknown>) => (
+		<div className="action-buttons">
+			<Link
+				to={`/accommodations/${acc.id}`}
+				className="btn-icon btn-secondary"
+				title={t('common.details')}
+			>
+				<Info />
+			</Link>
+			{canChangeListing(acc) && (
+				<>
+					<Link
+						to={`/admin/accommodations/edit/${acc.id}`}
+						className="btn-icon btn-secondary"
+						title={t('common.edit')}
+					>
+						<Pencil />
+					</Link>
+					<button
+						type="button"
+						className="btn-icon btn-danger"
+						onClick={() => handleDelete(acc.id as number)}
+						title={t('common.delete')}
+					>
+						<Trash2 />
+					</button>
+				</>
+			)}
+		</div>
+	);
 
 	if (loading) return <TableSkeleton rows={5} columns={6} />;
 	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
@@ -188,11 +198,7 @@ const AdminAccommodations = () => {
 							))}
 						</div>
 					) : (
-						<AdminTable
-							columns={columns}
-							data={accommodations}
-							actions={isDemoManager ? undefined : renderActions}
-						/>
+						<AdminTable columns={columns} data={accommodations} actions={renderActions} />
 					)}
 
 					<Pagination

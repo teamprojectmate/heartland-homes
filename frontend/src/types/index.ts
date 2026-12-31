@@ -37,7 +37,9 @@ export type Accommodation = {
 	amenities: string[];
 	imageUrl: string;
 	image?: string;
-	description?: string;
+	/** Only in the answer with one listing, as `images` */
+	description?: string | null;
+	descriptionUk?: string | null;
 	userId?: number;
 	size?: number;
 	location?: string;

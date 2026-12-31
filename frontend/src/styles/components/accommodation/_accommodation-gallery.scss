@@ -30,13 +30,79 @@
     }
   }
 
+  // A photo can be dark or light, so the arrows and dots have their own background
   .swiper-button-prev,
   .swiper-button-next {
+    padding: 0.75rem;
     color: var(--color-primary);
+    background: var(--bg-surface);
+    border-radius: 50%;
   }
 
+  .swiper-pagination {
+    left: 50%;
+    display: flex;
+    width: auto;
+    background: var(--bg-surface);
+    border-radius: $radius;
+    transform: translateX(-50%);
+  }
+
+  // The dot is small, the place to press is not
   .swiper-pagination-bullet {
-    background: var(--color-primary);
+    @include flex-center;
+
+    width: 1.5rem;
+    height: 1.5rem;
+    background: none;
+    opacity: 1;
+
+    &::before {
+      width: 0.5rem;
+      height: 0.5rem;
+      content: '';
+      background: var(--color-primary);
+      border-radius: $radius-sm;
+      opacity: 0.6;
+    }
+  }
+
+  // Swiper sets the margin with three classes
+  .swiper-pagination-bullets .swiper-pagination-bullet {
+    margin: 0;
+  }
+
+  .swiper-pagination-bullet-active::before {
+    width: 1rem;
+    opacity: 1;
+  }
+}
+
+.photo-place {
+  @include sr-only;
+}
+
+.photo-author {
+  display: flex;
+  justify-content: flex-end;
+
+  // The line of a photo without an author is empty: its place stays, so the page does not jump
+  min-height: 1.5em;
+  margin: 0.5rem - $spacer 0 0;
+  font-size: $font-size-sm;
+  line-height: 1.5;
+  color: var(--text-muted);
+  white-space: pre;
+
+  a {
+    color: inherit;
+  }
+
+  // A long name is cut, so that the line stays one
+  a:first-of-type {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
