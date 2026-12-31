@@ -23,6 +23,16 @@ export const PRACTICE_LISTING = {
 	dailyRate: 2200,
 	amenities: ['WiFi', 'Kitchen', 'Washing Machine'],
 	image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800',
+	description:
+		'A 48 m² apartment for two on Virmenska Street in Lviv. It has one bedroom, a kitchen and a washing machine.',
+	descriptionUk:
+		'Квартира для двох гостей, 48 м², на вулиці Вірменській у Львові. Є одна спальня, кухня й пральна машина.',
+	images: [
+		'https://images.unsplash.com/photo-1713832140683-127683601a67?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8MTZ8fGFwYXJ0bWVudCUyMGRpbmluZyUyMHRhYmxlfGVufDF8MHx8fDE3OTg3NDEyNDh8MA&ixlib=rb-4.1.0&w=800',
+		'https://images.unsplash.com/photo-1609266117579-5bb972860d27?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8OHx8c21hbGwlMjBhcGFydG1lbnQlMjBraXRjaGVufGVufDF8MHx8fDE3OTg3NDEyODZ8MA&ixlib=rb-4.1.0&w=800',
+		'https://images.unsplash.com/photo-1720430499911-e9561ba73fa3?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8Mnx8d2FzaGluZyUyMG1hY2hpbmUlMjBpbiUyMGJhdGhyb29tfGVufDF8MHx8fDE3OTg3NDM2Njl8MA&ixlib=rb-4.1.0&w=800',
+		'https://images.unsplash.com/photo-1720430499886-8943f89990e1?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8MXx8d2FzaGluZyUyMG1hY2hpbmUlMjBpbiUyMGJhdGhyb29tfGVufDF8MHx8fDE3OTg3NDM2Njl8MA&ixlib=rb-4.1.0&w=800',
+	],
 } satisfies Partial<Prisma.AccommodationUncheckedCreateInput>;
 
 /** `firstDay` is counted from today. No completed one: the seeded stays show it, and they are paid. */

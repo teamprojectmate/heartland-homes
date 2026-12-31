@@ -1,4 +1,5 @@
 import { AccommodationType } from '@prisma/client';
+import { photosAndTexts } from './seed-photos-and-texts';
 
 // 23 items → 3 pages
 export const seedListings = [
@@ -16,8 +17,9 @@ export const seedListings = [
 		bedrooms: 2,
 		maxGuests: 4,
 		dailyRate: 2800,
-		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'Washing Machine'],
+		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'Washing Machine', 'Shelter'],
 		image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800',
+		...photosAndTexts['Cozy Apartment on Khreshchatyk'],
 	},
 	{
 		name: 'Royal Palace Hotel',
@@ -32,8 +34,10 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 4600,
-		amenities: ['WiFi', 'Pool', 'Spa', 'Restaurant', 'Room Service', 'Gym'],
-		image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800',
+		amenities: ['WiFi', 'Pool', 'Spa', 'Restaurant', 'Room Service', 'Gym', 'Shelter', 'Generator'],
+		image:
+			'https://images.unsplash.com/photo-1672055290450-0fbc026c5b21?w=800&h=533&fit=crop&crop=focalpoint&fp-x=.5&fp-y=.40',
+		...photosAndTexts['Royal Palace Hotel'],
 	},
 	{
 		name: 'Family House in Obolon',
@@ -48,8 +52,10 @@ export const seedListings = [
 		bedrooms: 4,
 		maxGuests: 8,
 		dailyRate: 3500,
-		amenities: ['WiFi', 'Kitchen', 'Parking', 'Garden', 'BBQ'],
-		image: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800',
+		amenities: ['WiFi', 'Kitchen', 'Parking', 'Garden', 'BBQ', 'Generator'],
+		image:
+			'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Stone_house_with_dormers_and_a_flower_garden_on_the_%C3%8Ele_d%27Orl%C3%A9ans.jpg/960px-Stone_house_with_dormers_and_a_flower_garden_on_the_%C3%8Ele_d%27Orl%C3%A9ans.jpg',
+		...photosAndTexts['Family House in Obolon'],
 	},
 	{
 		name: 'Podil Hostel',
@@ -64,8 +70,9 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 1600,
-		amenities: ['WiFi', 'Shared Kitchen', 'Laundry'],
+		amenities: ['WiFi', 'Shared Kitchen', 'Laundry', 'Shelter'],
 		image: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=800',
+		...photosAndTexts['Podil Hostel'],
 	},
 	{
 		name: 'Riverside Loft',
@@ -82,6 +89,7 @@ export const seedListings = [
 		dailyRate: 2300,
 		amenities: ['WiFi', 'Kitchen', 'Balcony', 'River View'],
 		image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
+		...photosAndTexts['Riverside Loft'],
 	},
 	{
 		name: 'Studio near Golden Gate',
@@ -96,8 +104,9 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 2500,
-		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'City Center'],
+		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'City Center', 'Shelter'],
 		image: 'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?w=800',
+		...photosAndTexts['Studio near Golden Gate'],
 	},
 	{
 		name: 'Pechersk Penthouse',
@@ -112,8 +121,10 @@ export const seedListings = [
 		bedrooms: 3,
 		maxGuests: 6,
 		dailyRate: 6000,
-		amenities: ['WiFi', 'Kitchen', 'Parking', 'Terrace', 'Panoramic View', 'Gym'],
-		image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+		amenities: ['WiFi', 'Kitchen', 'Parking', 'Terrace', 'Panoramic View', 'Gym', 'Shelter'],
+		image:
+			'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Dakterras_Amsterdam.jpg/960px-Dakterras_Amsterdam.jpg',
+		...photosAndTexts['Pechersk Penthouse'],
 	},
 
 	// ── Lviv (5) ──
@@ -130,8 +141,9 @@ export const seedListings = [
 		bedrooms: 2,
 		maxGuests: 4,
 		dailyRate: 3200,
-		amenities: ['WiFi', 'Kitchen', 'Garden', 'Historic Center'],
+		amenities: ['WiFi', 'Kitchen', 'Garden', 'Historic Center', 'Shelter'],
 		image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800',
+		...photosAndTexts['Rynok Square Apartment'],
 	},
 	{
 		name: 'Forest Cabin near Lviv',
@@ -148,6 +160,7 @@ export const seedListings = [
 		dailyRate: 2600,
 		amenities: ['WiFi', 'Fireplace', 'Kitchen', 'Parking', 'Forest View'],
 		image: 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?w=800',
+		...photosAndTexts['Forest Cabin near Lviv'],
 	},
 	{
 		name: 'Grand Hotel Lviv',
@@ -162,8 +175,10 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 4200,
-		amenities: ['WiFi', 'Restaurant', 'Spa', 'Gym', 'Concierge'],
-		image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=800',
+		amenities: ['WiFi', 'Restaurant', 'Spa', 'Gym', 'Concierge', 'Shelter', 'Generator'],
+		image:
+			'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/H%C3%B4tel_de_ville_de_Strasbourg_en_octobre_2013.jpg/960px-H%C3%B4tel_de_ville_de_Strasbourg_en_octobre_2013.jpg',
+		...photosAndTexts['Grand Hotel Lviv'],
 	},
 	{
 		name: 'Lviv City Center Hostel',
@@ -178,8 +193,9 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 1500,
-		amenities: ['WiFi', 'Shared Kitchen', 'Lounge', 'City Center'],
+		amenities: ['WiFi', 'Shared Kitchen', 'Lounge', 'City Center', 'Shelter'],
 		image: 'https://images.unsplash.com/photo-1520277739336-7bf67edfa768?w=800',
+		...photosAndTexts['Lviv City Center Hostel'],
 	},
 	{
 		name: 'Garden Villa in Lviv',
@@ -194,8 +210,9 @@ export const seedListings = [
 		bedrooms: 4,
 		maxGuests: 8,
 		dailyRate: 4500,
-		amenities: ['WiFi', 'Kitchen', 'Parking', 'Garden', 'BBQ', 'Sauna'],
+		amenities: ['WiFi', 'Kitchen', 'Parking', 'Garden', 'BBQ', 'Sauna', 'Generator'],
 		image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
+		...photosAndTexts['Garden Villa in Lviv'],
 	},
 
 	// ── Odesa (4) ──
@@ -212,8 +229,9 @@ export const seedListings = [
 		bedrooms: 5,
 		maxGuests: 10,
 		dailyRate: 5300,
-		amenities: ['WiFi', 'Pool', 'Kitchen', 'Parking', 'Sea View', 'BBQ'],
+		amenities: ['WiFi', 'Pool', 'Kitchen', 'Parking', 'Sea View', 'BBQ', 'Generator'],
 		image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800',
+		...photosAndTexts['Seaside Villa in Arcadia'],
 	},
 	{
 		name: 'Deribasivska Street Apartment',
@@ -230,6 +248,7 @@ export const seedListings = [
 		dailyRate: 2500,
 		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'City Center'],
 		image: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800',
+		...photosAndTexts['Deribasivska Street Apartment'],
 	},
 	{
 		name: 'Lanzheron Beach Hostel',
@@ -245,7 +264,9 @@ export const seedListings = [
 		maxGuests: 2,
 		dailyRate: 1600,
 		amenities: ['WiFi', 'Shared Kitchen', 'Beach Access'],
-		image: 'https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?w=800',
+		image:
+			'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Iceland-hotel-bedroom-hostel_%2824244295651%29.jpg/960px-Iceland-hotel-bedroom-hostel_%2824244295651%29.jpg',
+		...photosAndTexts['Lanzheron Beach Hostel'],
 	},
 	{
 		name: 'Sea View Apartment',
@@ -262,12 +283,13 @@ export const seedListings = [
 		dailyRate: 3500,
 		amenities: ['WiFi', 'Kitchen', 'Balcony', 'Sea View', 'Parking'],
 		image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+		...photosAndTexts['Sea View Apartment'],
 	},
 
 	// ── Bukovel (3) ──
 	{
 		name: 'Bukovel Mountain Lodge',
-		nameUk: 'Гірський шале в Буковелі',
+		nameUk: 'Гірське шале в Буковелі',
 		type: AccommodationType.VACATION_HOME,
 		city: 'Bukovel',
 		location: 'Ski Resort Area, 1',
@@ -278,8 +300,17 @@ export const seedListings = [
 		bedrooms: 3,
 		maxGuests: 6,
 		dailyRate: 3900,
-		amenities: ['WiFi', 'Fireplace', 'Ski Storage', 'Kitchen', 'Mountain View', 'Sauna'],
+		amenities: [
+			'WiFi',
+			'Fireplace',
+			'Ski Storage',
+			'Kitchen',
+			'Mountain View',
+			'Sauna',
+			'Generator',
+		],
 		image: 'https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=800',
+		...photosAndTexts['Bukovel Mountain Lodge'],
 	},
 	{
 		name: 'Carpathian Cottage',
@@ -294,8 +325,9 @@ export const seedListings = [
 		bedrooms: 2,
 		maxGuests: 4,
 		dailyRate: 3000,
-		amenities: ['WiFi', 'Fireplace', 'Kitchen', 'Parking', 'Hiking Trails'],
+		amenities: ['WiFi', 'Fireplace', 'Kitchen', 'Parking', 'Hiking Trails', 'Generator'],
 		image: 'https://images.unsplash.com/photo-1510798831971-661eb04b3739?w=800',
+		...photosAndTexts['Carpathian Cottage'],
 	},
 	{
 		name: 'Ski Lift Hotel',
@@ -310,8 +342,9 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 3800,
-		amenities: ['WiFi', 'Restaurant', 'Spa', 'Ski Storage', 'Shuttle'],
-		image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800',
+		amenities: ['WiFi', 'Restaurant', 'Spa', 'Ski Storage', 'Shuttle', 'Generator'],
+		image: 'https://images.unsplash.com/photo-1546593064-053d21199be1?w=800',
+		...photosAndTexts['Ski Lift Hotel'],
 	},
 
 	// ── Dnipro (2) ──
@@ -328,8 +361,9 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 2100,
-		amenities: ['WiFi', 'Kitchen', 'Balcony', 'River View'],
+		amenities: ['WiFi', 'Kitchen', 'Balcony', 'River View', 'Shelter'],
 		image: 'https://images.unsplash.com/photo-1560185893-a55cbc8c57e8?w=800',
+		...photosAndTexts['Dnipro River Apartment'],
 	},
 	{
 		name: 'Modern Loft in Dnipro Center',
@@ -344,8 +378,9 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 2300,
-		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'Smart TV'],
+		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'Smart TV', 'Shelter'],
 		image: 'https://images.unsplash.com/photo-1600607687644-c7171b42498f?w=800',
+		...photosAndTexts['Modern Loft in Dnipro Center'],
 	},
 
 	// ── Kharkiv (2) ──
@@ -362,8 +397,10 @@ export const seedListings = [
 		bedrooms: 2,
 		maxGuests: 4,
 		dailyRate: 2300,
-		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'City Center'],
-		image: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800',
+		amenities: ['WiFi', 'Kitchen', 'Air Conditioning', 'City Center', 'Shelter'],
+		image:
+			'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Cat_with_window_in_wooster_%28Unsplash%29.jpg/960px-Cat_with_window_in_wooster_%28Unsplash%29.jpg',
+		...photosAndTexts['Freedom Square Apartment'],
 	},
 	{
 		name: 'Kharkiv Palace Hotel',
@@ -378,7 +415,8 @@ export const seedListings = [
 		bedrooms: 1,
 		maxGuests: 2,
 		dailyRate: 3300,
-		amenities: ['WiFi', 'Restaurant', 'Gym', 'Room Service', 'Concierge'],
+		amenities: ['WiFi', 'Restaurant', 'Gym', 'Room Service', 'Concierge', 'Shelter', 'Generator'],
 		image: 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=800',
+		...photosAndTexts['Kharkiv Palace Hotel'],
 	},
 ];
