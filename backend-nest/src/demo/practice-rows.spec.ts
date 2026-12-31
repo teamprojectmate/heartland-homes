@@ -1,4 +1,5 @@
-import { findFreeStay } from './practice-rows';
+import { seedListings } from '../../prisma/seed-listings';
+import { findFreeStay, PRACTICE_GUESTS } from './practice-rows';
 
 const day = (date: string) => new Date(date);
 const stay = (accommodationId: number, from: string, to: string) => ({
@@ -32,4 +33,10 @@ describe('findFreeStay', () => {
 		const taken = [stay(1, '2027-01-01', '2099-01-01')];
 		expect(findFreeStay([1], taken, TODAY, 7)).toBeUndefined();
 	});
+});
+
+it('the guests of a practice booking fit in every listing of the demo', () => {
+	for (const { name, maxGuests } of seedListings) {
+		expect([name, maxGuests >= PRACTICE_GUESTS]).toEqual([name, true]);
+	}
 });

@@ -3,6 +3,8 @@ import { addDays } from '../common/calendar';
 
 const PRACTICE_NIGHTS = 3;
 const SEARCH_DAYS = 60;
+/** Every listing of the demo takes at least so many. */
+export const PRACTICE_GUESTS = 2;
 
 export type Stay = Pick<Booking, 'accommodationId' | 'checkInDate' | 'checkOutDate'>;
 

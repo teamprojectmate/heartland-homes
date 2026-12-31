@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays } from 'date-fns';
-import { useEffect, useMemo, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBookedNights } from '../../hooks/useBookedNights';
+import { useIsOpenRef } from '../../hooks/useIsOpenRef';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectIsSignedIn } from '../../store/slices/authSlice';
 import { clearBookingsError, createBooking } from '../../store/slices/bookingsSlice';
@@ -14,29 +14,29 @@ import { fromDateKey } from '../../utils/bookingDates';
 import { checkInLimits, lastCheckOut, MAX_NIGHTS } from '../../utils/bookingRules';
 import { calcNights } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
+import { guestsFrom } from '../../utils/stay';
+import { INPUT_LIMITS } from '../../validation/limits';
 import { type BookingFormData, bookingSchema } from '../../validation/schemas';
 import Notification from '../Notification';
 import BookingDateField from './BookingDateField';
+import GuestsField from './GuestsField';
 
 const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
+	const [address] = useSearchParams();
 	const { createStatus } = useAppSelector((state) => state.bookings);
 	const isAuthenticated = useAppSelector(selectIsSignedIn);
 
-	const { bookedNights, failed: bookedDatesFailed } = useBookedNights(accommodation.id);
-	const isOpenRef = useRef(false);
+	const { maxGuests } = accommodation;
 
-	useEffect(() => {
-		isOpenRef.current = true;
-		return () => {
-			isOpenRef.current = false;
-		};
-	}, []);
+	const { bookedNights, failed: bookedDatesFailed } = useBookedNights(accommodation.id);
+	const isOpenRef = useIsOpenRef();
 
 	const {
 		control,
+		register,
 		handleSubmit,
 		setError,
 		clearErrors,
@@ -44,7 +44,11 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 		formState: { errors },
 	} = useForm<BookingFormData>({
 		resolver: zodResolver(bookingSchema),
-		defaultValues: { checkInDate: '', checkOutDate: '' },
+		defaultValues: {
+			checkInDate: '',
+			checkOutDate: '',
+			guests: guestsFrom(address.get('guests'), maxGuests ?? INPUT_LIMITS.guests),
+		},
 	});
 
 	const checkInDate = useWatch({ control, name: 'checkInDate' });
@@ -62,10 +66,8 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 		}
 	};
 
-	const totalPrice = useMemo(() => {
-		if (!checkInDate || !checkOutDate) return 0;
-		return calcNights(checkInDate, checkOutDate) * accommodation.dailyRate;
-	}, [checkInDate, checkOutDate, accommodation.dailyRate]);
+	const nights = checkInDate && checkOutDate ? calcNights(checkInDate, checkOutDate) : 0;
+	const totalPrice = nights * accommodation.dailyRate;
 
 	const onSubmit = async (data: BookingFormData) => {
 		if (!isAuthenticated) {
@@ -78,6 +80,8 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 				accommodationId: accommodation.id,
 				checkInDate: data.checkInDate,
 				checkOutDate: data.checkOutDate,
+				// The API of the previous version does not send the key, and refuses a booking with guests
+				...(maxGuests !== undefined && { guests: data.guests }),
 			}),
 		);
 
@@ -117,6 +121,8 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 				minDate={addDays(checkInDay ?? first, 1)}
 				maxDate={checkInDay ? lastCheckOut(checkInDay, bookedNights) : addDays(last, MAX_NIGHTS)}
 			/>
+
+			<GuestsField maxGuests={maxGuests} field={register('guests', { valueAsNumber: true })} />
 
 			{totalPrice > 0 && (
 				<p className="total-price">

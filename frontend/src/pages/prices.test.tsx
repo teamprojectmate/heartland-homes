@@ -222,3 +222,32 @@ describe('checkout', () => {
 		expect(await amount({ totalPrice: null })).toBe('—');
 	});
 });
+
+describe('guests of a booking', () => {
+	const pages: [string, () => ReactElement | null, boolean][] = [
+		['own bookings', MyBookings, false],
+		['booking', BookingDetails, false],
+		['bookings of the manager on a phone', AdminBookings, true],
+		['booking of the manager', AdminBookingDetails, false],
+	];
+	const openWith = async (Page: () => ReactElement | null, phone: boolean, guests: unknown) => {
+		vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
+		const saved = { ...booking, guests };
+		vi.mocked(api.get).mockImplementation(async (url) => ({
+			data: url === '/bookings/1' ? saved : page([saved]),
+		}));
+		const opened = open(<Page />);
+		await waitFor(() => expect(textsIn(opened)).toContain(STAY.en));
+		return opened;
+	};
+
+	it.each(pages)('%s: the number is written', async (_, Page, phone) => {
+		expect(await openWith(Page, phone, 3)).toHaveTextContent('Guests: 3');
+		await act(() => i18n.changeLanguage('uk'));
+		expect(document.body).toHaveTextContent('Гості: 3');
+	});
+
+	it.each(pages)('%s: an old booking has no line about guests', async (_, Page, phone) => {
+		expect(await openWith(Page, phone, null)).not.toHaveTextContent('Guests');
+	});
+});

@@ -4,6 +4,8 @@
 		"detailsTitle": "Деталі бронювання",
 		"checkInDate": "Дата заїзду",
 		"checkOutDate": "Дата виїзду",
+		"guests": "Гості",
+		"guestsUpTo": "Гості (не більше {{max}})",
 		"status": "Статус",
 		"bookingStatus": "Статус бронювання",
 		"payment": "Оплата",

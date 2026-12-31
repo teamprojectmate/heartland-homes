@@ -13,6 +13,7 @@ const STRIPE_PAGES = '20261230100000_stripe_pages';
 const REQUIRED_TOTAL = '20261230150000_required_total_and_demo_history';
 const FREE_DEMO_DATES = '20261230200000_free_unpaid_demo_dates';
 const GUESTS = '20261231150000_guests_of_a_listing';
+const BOOKING_GUESTS = '20261231180000_guests_of_a_booking';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -502,4 +503,15 @@ describe('Guests of a listing, on rows of the previous version', () => {
 			expect(guests.get(name)).toBeNull();
 		}
 	});
+});
+
+it('old bookings stay without a number of guests, and are not changed', async () => {
+	await saveBooking(1, 'PENDING', '2027-02-01', '2027-02-03');
+	await saveBooking(2, 'CANCELED', '2027-02-01', '2027-02-03');
+	const read = async () => (await old.query('SELECT * FROM bookings ORDER BY id')).rows;
+	const before = await read();
+
+	await old.query(readMigration(BOOKING_GUESTS));
+
+	expect(await read()).toEqual(before.map((booking) => ({ ...booking, guests: null })));
 });

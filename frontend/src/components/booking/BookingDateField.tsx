@@ -11,7 +11,7 @@ registerLocale('uk', uk);
 
 interface BookingDateFieldProps {
 	id: string;
-	name: keyof BookingFormData;
+	name: 'checkInDate' | 'checkOutDate';
 	control: Control<BookingFormData>;
 	label: string;
 	className: string;

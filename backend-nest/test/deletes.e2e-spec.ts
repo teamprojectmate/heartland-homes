@@ -256,5 +256,8 @@ describe('Rules that PostgreSQL holds alone (e2e)', () => {
 		expect(await codeOf(createAccommodation(app, people.owner.id, { bedrooms: -1 }))).toBe('23514');
 		expect(await codeOf(createAccommodation(app, people.owner.id, { bedrooms: 0 }))).toBe('saved');
 		expect(await codeOf(createAccommodation(app, people.owner.id, { maxGuests: 0 }))).toBe('23514');
+		expect(await codeOf(prisma.booking.update({ where: { id }, data: { guests: 0 } }))).toBe(
+			'23514',
+		);
 	});
 });

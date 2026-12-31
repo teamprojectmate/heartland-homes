@@ -200,6 +200,8 @@ export const bookingSchema = z
 	.object({
 		checkInDate: z.string().min(1, V.checkInRequired),
 		checkOutDate: z.string().min(1, V.checkOutRequired),
+		// Chosen from a list, so a wrong number cannot be entered
+		guests: z.number(),
 	})
 	.refine((data) => new Date(data.checkOutDate) > new Date(data.checkInDate), {
 		message: V.checkOutAfterCheckIn,

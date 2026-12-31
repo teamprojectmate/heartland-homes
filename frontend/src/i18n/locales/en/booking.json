@@ -4,6 +4,8 @@
 		"detailsTitle": "Booking Details",
 		"checkInDate": "Check-in date",
 		"checkOutDate": "Check-out date",
+		"guests": "Guests",
+		"guestsUpTo": "Guests (up to {{max}})",
 		"status": "Status",
 		"bookingStatus": "Booking status",
 		"payment": "Payment",

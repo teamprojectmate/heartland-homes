@@ -5,7 +5,12 @@ import { describeError } from '../common/describe-error';
 import { stayTotal } from '../common/money';
 import { PrismaService } from '../prisma/prisma.service';
 import { DemoService } from './demo.service';
-import { findFreeStay, PRACTICE_BOOKINGS, PRACTICE_LISTING } from './practice-rows';
+import {
+	findFreeStay,
+	PRACTICE_BOOKINGS,
+	PRACTICE_GUESTS,
+	PRACTICE_LISTING,
+} from './practice-rows';
 
 /** Brings the practice rows of the demo back, so that every day has something to approve. */
 @Injectable()
@@ -124,6 +129,7 @@ export class DemoRestoreService {
 					...stay,
 					status,
 					totalPrice: stayTotal(stay.checkInDate, stay.checkOutDate, dailyRate),
+					guests: PRACTICE_GUESTS,
 					userId: guestId,
 					isPractice: true,
 					// Lists are sorted by this field: equal values would mix the pages

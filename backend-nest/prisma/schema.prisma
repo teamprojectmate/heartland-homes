@@ -131,6 +131,7 @@ model Booking {
   checkOutDate    DateTime      @db.Date
   status          BookingStatus @default(PENDING)
   totalPrice      Decimal       @db.Decimal(12, 2)
+  guests          Int?
   isPractice      Boolean       @default(false)
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(3)

@@ -97,6 +97,7 @@ describe('A started API', () => {
 			const day = { type: 'string', format: 'date' };
 			const days = { checkInDate: day, checkOutDate: day };
 			expect(schema('CreateBookingDto').properties).toMatchObject(days);
+			expect(schema('CreateBookingDto').properties).toHaveProperty('guests');
 			expect(schema('CreateBookingDto').required).toHaveLength(3);
 			expect(schema('UpdateBookingDto').properties).toMatchObject(days);
 			expect(schema('UpdateBookingDto').required).toBeUndefined();

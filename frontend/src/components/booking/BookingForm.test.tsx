@@ -37,7 +37,7 @@ vi.mock('../../api/bookings/bookingsService', () => ({
 
 const accommodation = { id: 7, dailyRate: 100 } as Accommodation;
 
-const renderForm = (listing = accommodation) => {
+const renderForm = (listing = accommodation, address = '/') => {
 	const store = configureStore({
 		reducer: { auth: authReducer, bookings: bookingsReducer },
 		preloadedState: {
@@ -46,7 +46,7 @@ const renderForm = (listing = accommodation) => {
 	});
 	const view = render(
 		<Provider store={store}>
-			<MemoryRouter>
+			<MemoryRouter initialEntries={[address]}>
 				<BookingForm accommodation={listing} />
 			</MemoryRouter>
 		</Provider>,
@@ -132,6 +132,57 @@ describe('BookingForm', () => {
 			}),
 		);
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith('/my-bookings'));
+	});
+
+	describe('guests', () => {
+		const guests = () => screen.getByLabelText<HTMLSelectElement>(/^booking\.guests/);
+		const sent = () => vi.mocked(bookingsService.createBooking).mock.calls[0]?.[0];
+
+		beforeEach(() => {
+			vi.mocked(getBookedDates).mockResolvedValue([]);
+			vi.mocked(bookingsService.createBooking).mockResolvedValue({ id: 1 } as never);
+		});
+
+		it('are asked from 1 to what the listing takes, and sent as a number', async () => {
+			renderForm({ ...accommodation, maxGuests: 4 });
+			expect(guests()).toHaveValue('1');
+			expect(screen.getByText('booking.guestsUpTo')).toBeInTheDocument();
+			expect([...guests().options].map(({ value }) => value)).toEqual(['1', '2', '3', '4']);
+
+			await userEvent.selectOptions(guests(), '3');
+			await book();
+
+			await waitFor(() => expect(sent()).toMatchObject({ guests: 3 }));
+		});
+
+		it('are up to 50 when the listing has no number, and no maximum is promised', async () => {
+			renderForm({ ...accommodation, maxGuests: null });
+			expect(guests().options).toHaveLength(50);
+			expect(screen.getByText('booking.guests')).toBeInTheDocument();
+
+			await userEvent.selectOptions(guests(), '50');
+			await book();
+			await waitFor(() => expect(sent()).toMatchObject({ guests: 50 }));
+		});
+
+		it.each([
+			['3', '3'],
+			['9', '4'],
+			['abc', '1'],
+		])('start with the number from the address: %s is %s', async (inAddress, expected) => {
+			renderForm({ ...accommodation, maxGuests: 4 }, `/?guests=${inAddress}`);
+			expect(guests()).toHaveValue(expected);
+			await book();
+			await waitFor(() => expect(sent()).toMatchObject({ guests: Number(expected) }));
+		});
+
+		it('are neither asked nor sent while the API does not know them', async () => {
+			renderForm(accommodation, '/?guests=3');
+			expect(screen.queryByLabelText(/^booking\.guests/)).not.toBeInTheDocument();
+			await book();
+			await waitFor(() => expect(sent()).toBeDefined());
+			expect(sent()).not.toHaveProperty('guests');
+		});
 	});
 
 	it.each([

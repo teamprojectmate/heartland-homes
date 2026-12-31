@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AccommodationImage from '../../components/AccommodationImage';
+import BookingGuests from '../../components/booking/BookingGuests';
 import StatusSelect from '../../components/selects/StatusSelect';
 import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
@@ -82,6 +83,8 @@ const AdminBookingCard = ({ booking, onDelete, onStatusChange }: AdminBookingCar
 						<strong>{t('booking.dates')}:</strong> {formatDay(booking.checkInDate)} →{' '}
 						{formatDay(booking.checkOutDate)}
 					</p>
+
+					<BookingGuests booking={booking} />
 
 					<p className="price">
 						<strong>{t('booking.totalPrice')}:</strong> {formatMoney(booking.totalPrice)}

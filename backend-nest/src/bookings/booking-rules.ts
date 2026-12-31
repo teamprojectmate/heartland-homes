@@ -40,6 +40,7 @@ export const BOOKING_MESSAGES = {
 	stayOver: 'Cannot pay for a stay that is over',
 	notAvailable: 'Accommodation is not available for booking',
 	payTimeOver: 'The time to pay for this booking is over',
+	tooManyGuests: 'This accommodation does not take so many guests',
 	tooManyUnpaid: `You already have ${MAX_UNPAID} unpaid bookings, pay for one or cancel it first`,
 } as const;
 
