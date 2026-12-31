@@ -43,6 +43,8 @@ export type Accommodation = {
 	location?: string;
 	locationUk?: string;
 	images?: string[];
+	/** Only in the answer to a search with dates */
+	stay?: { nights: number; total: number };
 	/** Set only for the listings of the public demo */
 	demoKind?: 'SEED' | 'PRACTICE' | null;
 };

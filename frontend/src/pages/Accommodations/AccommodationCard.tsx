@@ -1,16 +1,19 @@
 import { BedDouble, Ruler } from 'lucide-react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AccommodationImage from '../../components/AccommodationImage';
 import IconBadge from '../../components/IconBadge';
 import type { Accommodation } from '../../types';
 import { formatMoney } from '../../utils/formatMoney';
+import { listingPath } from '../../utils/stay';
 import { localized, mapCity, mapType } from '../../utils/translations/index';
 
 const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
+	const [address] = useSearchParams();
+	const { stay } = accommodation;
 
 	const { label, icon } = mapType(accommodation.type, t);
 
@@ -50,8 +53,14 @@ const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) 
 				<p className="card-price">
 					{formatMoney(accommodation.dailyRate)} {t('common.perNight')}
 				</p>
+				{stay && (
+					<p className="card-total">
+						<strong>{formatMoney(stay.total)}</strong>{' '}
+						{t('accommodations.forNights', { count: stay.nights })}
+					</p>
+				)}
 
-				<Link to={`/accommodations/${accommodation.id}`} className="btn btn-primary w-100">
+				<Link to={listingPath(accommodation.id, address)} className="btn btn-primary w-100">
 					{t('accommodations.moreDetails')}
 				</Link>
 			</div>

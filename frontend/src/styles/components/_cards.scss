@@ -98,6 +98,11 @@
   color: var(--color-primary);
 }
 
+.card-total {
+  font-size: $font-size-md;
+  color: var(--text-primary);
+}
+
 .card-badges {
   display: flex;
   flex-wrap: wrap;

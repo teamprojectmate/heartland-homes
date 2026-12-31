@@ -2,6 +2,12 @@
 	"accommodations": {
 		"title": "Доступні помешкання",
 		"notFound": "Помешкань не знайдено",
+		"nothingFree": "На ці дати вільних помешкань немає. Спробуйте інші дати або менше фільтрів.",
+		"clearFilters": "Очистити фільтри",
+		"forNights_one": "за {{count}} ніч",
+		"forNights_few": "за {{count}} ночі",
+		"forNights_many": "за {{count}} ночей",
+		"forNights_other": "за {{count}} ночі",
 		"accommodation": "Помешкання",
 		"noName": "Без назви",
 		"imageAlt": "Зображення житла",

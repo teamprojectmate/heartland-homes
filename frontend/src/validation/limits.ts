@@ -12,6 +12,7 @@ export const INPUT_LIMITS = {
 	amenity: 50,
 	image: 2048,
 	guests: 50,
+	bedrooms: 50,
 	latitude: 90,
 	longitude: 180,
 } as const;

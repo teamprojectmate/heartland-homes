@@ -11,7 +11,12 @@ import { clearBookingsError, createBooking } from '../../store/slices/bookingsSl
 import '../../styles/components/booking/_booking-form.scss';
 import type { Accommodation } from '../../types';
 import { fromDateKey } from '../../utils/bookingDates';
-import { checkInLimits, lastCheckOut, MAX_NIGHTS } from '../../utils/bookingRules';
+import {
+	checkInLimits,
+	isPossibleCheckOut,
+	lastCheckOut,
+	MAX_NIGHTS,
+} from '../../utils/bookingRules';
 import { calcNights } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { guestsFrom } from '../../utils/stay';
@@ -59,9 +64,7 @@ const BookingForm = ({ accommodation }: { accommodation: Accommodation }) => {
 
 	const clearImpossibleCheckOut = (newCheckIn: string) => {
 		if (!newCheckIn || !checkOutDate) return;
-		const arrival = fromDateKey(newCheckIn);
-		const departure = fromDateKey(checkOutDate);
-		if (departure <= arrival || departure > lastCheckOut(arrival, bookedNights)) {
+		if (!isPossibleCheckOut(newCheckIn, checkOutDate, bookedNights)) {
 			setValue('checkOutDate', '');
 		}
 	};

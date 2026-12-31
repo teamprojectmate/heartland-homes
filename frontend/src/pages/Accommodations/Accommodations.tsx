@@ -7,6 +7,7 @@ import Pagination from '../../components/Pagination';
 import { CardSkeleton } from '../../components/skeletons';
 import { useAccommodationSearch } from '../../hooks/useAccommodationSearch';
 import type { Accommodation } from '../../types';
+import { NO_FILTERS, type SearchFilters } from '../../utils/accommodationSearch';
 import { localized, mapCity } from '../../utils/translations';
 import AccommodationDetails from './AccommodationDetails';
 import AccommodationFilters from './AccommodationFilters';
@@ -41,13 +42,14 @@ const MapPopup = ({ acc, onOpen }: { acc: Accommodation; onOpen: () => void }) =
 
 type SearchResultsProps = {
 	search: ReturnType<typeof useAccommodationSearch>;
+	onApply: (filters: SearchFilters) => void;
 	onPageChange: (page: number) => void;
 	onCardHover: (id: number | null) => void;
 };
 
-const SearchResults = ({ search, onPageChange, onCardHover }: SearchResultsProps) => {
+const SearchResults = ({ search, onApply, onPageChange, onCardHover }: SearchResultsProps) => {
 	const { t } = useTranslation();
-	const { items, page, totalPages, loading, loadError, reload } = search;
+	const { items, filters, page, totalPages, loading, loadError, reload } = search;
 
 	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
 	if (loading) {
@@ -59,7 +61,18 @@ const SearchResults = ({ search, onPageChange, onCardHover }: SearchResultsProps
 			</div>
 		);
 	}
-	if (items.length === 0) return <p className="text-center">{t('accommodations.notFound')}</p>;
+	if (items.length === 0) {
+		return (
+			<div className="search-nothing" role="status">
+				<p>{t(filters.checkIn ? 'accommodations.nothingFree' : 'accommodations.notFound')}</p>
+				{Object.values(filters).some(Boolean) && (
+					<button type="button" className="btn btn-secondary" onClick={() => onApply(NO_FILTERS)}>
+						{t('accommodations.clearFilters')}
+					</button>
+				)}
+			</div>
+		);
+	}
 
 	return (
 		<>
@@ -86,16 +99,23 @@ const Accommodations = () => {
 		headingRef.current?.scrollIntoView();
 	};
 
+	const handleApply = (filters: SearchFilters) => {
+		search.applyFilters(filters);
+		// The button that cleared the filters is gone: without this the keyboard starts from the top
+		if (!Object.values(filters).some(Boolean)) headingRef.current?.focus();
+	};
+
 	return (
 		<div className="accommodations-page-container accommodations-list-page">
 			<div className="accommodations-list-wrapper">
 				<div className="container mt-4">
-					<h2 ref={headingRef} className="section-heading mt-5">
+					<h2 ref={headingRef} tabIndex={-1} className="section-heading mt-5">
 						{t('accommodations.title')}
 					</h2>
-					<AccommodationFilters applied={search.filters} onApply={search.applyFilters} />
+					<AccommodationFilters applied={search.filters} onApply={handleApply} />
 					<SearchResults
 						search={search}
+						onApply={handleApply}
 						onPageChange={handlePageChange}
 						onCardHover={setHighlightedId}
 					/>

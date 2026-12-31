@@ -89,3 +89,11 @@ export const lastCheckOut = (checkIn: Date, bookedNights: Date[]): Date => {
 	const nextGuest = firstBookedNightAfter(checkIn, bookedNights);
 	return nextGuest && nextGuest < longest ? nextGuest : longest;
 };
+
+/** Both days are written as yyyy-MM-dd. */
+export const isPossibleCheckOut = (
+	checkIn: string,
+	checkOut: string,
+	bookedNights: Date[] = [],
+): boolean =>
+	checkOut > checkIn && fromDateKey(checkOut) <= lastCheckOut(fromDateKey(checkIn), bookedNights);

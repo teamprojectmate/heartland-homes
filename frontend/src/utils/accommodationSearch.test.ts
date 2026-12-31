@@ -5,8 +5,18 @@ const read = (query: string) => readSearch(new URLSearchParams(query));
 
 describe('reading the address', () => {
 	it('takes every filter and the page', () => {
-		expect(read('city=Lviv&type=COTTAGE&minDailyRate=100&maxDailyRate=99.5&page=3')).toEqual({
-			filters: { city: 'Lviv', type: 'COTTAGE', minDailyRate: '100', maxDailyRate: '99.5' },
+		expect(
+			read('city=Lviv&type=COTTAGE&minDailyRate=100&maxDailyRate=99.5&guests=4&bedrooms=2&page=3'),
+		).toEqual({
+			filters: {
+				...NO_FILTERS,
+				city: 'Lviv',
+				type: 'COTTAGE',
+				minDailyRate: '100',
+				maxDailyRate: '99.5',
+				guests: '4',
+				bedrooms: '2',
+			},
 			page: 3,
 		});
 	});
@@ -20,6 +30,13 @@ describe('reading the address', () => {
 		'minDailyRate=-1',
 		'maxDailyRate=Infinity',
 		'maxDailyRate=%20',
+		'guests=0',
+		'guests=51',
+		'guests=2.5',
+		'guests=abc',
+		'guests=1e1',
+		'bedrooms=0',
+		'bedrooms=51',
 		'page=0',
 		'page=-1',
 		'page=abc',
