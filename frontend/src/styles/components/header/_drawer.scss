@@ -46,7 +46,9 @@
   flex-direction: column;
   width: 100%;
   max-width: 320px;
-  height: 100vh;
+
+  // Not 100vh: on a phone it also counts the part of the page under the browser's bar
+  height: 100%;
   padding: $spacer $spacer-sm;
   overflow-y: auto;
   background: var(--drawer-bg);
@@ -114,6 +116,7 @@
 .drawer-close {
   position: relative;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   align-self: flex-end;
   justify-content: center;
