@@ -17,6 +17,7 @@ export const PRACTICE_LISTING = {
 	longitude: 24.0304,
 	size: '48m²',
 	bedrooms: 1,
+	maxGuests: 2,
 	dailyRate: 2200,
 	amenities: ['WiFi', 'Kitchen', 'Washing Machine'],
 	image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800',

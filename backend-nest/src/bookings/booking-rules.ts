@@ -58,6 +58,13 @@ export const notOver = (today: Date): Prisma.BookingWhereInput => ({
 	checkOutDate: { gt: today },
 });
 
+/** The day of check-out is free for the next guest. The database has the same rule. */
+export const takesNightsOf = (checkIn: Date, checkOut: Date): Prisma.BookingWhereInput => ({
+	status: { not: 'CANCELED' },
+	checkInDate: { lt: checkOut },
+	checkOutDate: { gt: checkIn },
+});
+
 /** A practice booking is not one of them: the demo restores it every day. */
 export const WAITS_FOR_PAYMENT: Prisma.BookingWhereInput = {
 	status: 'PENDING',

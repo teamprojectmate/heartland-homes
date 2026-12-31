@@ -82,6 +82,13 @@ export class CreateAccommodationDto {
 	@Max(INPUT_LIMITS.bedrooms)
 	bedrooms?: number | null;
 
+	@Transform(formNumber)
+	@IsInt()
+	@IsOptional()
+	@Min(1)
+	@Max(INPUT_LIMITS.guests)
+	maxGuests?: number | null;
+
 	@IsPrice()
 	dailyRate!: number;
 

@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { assertTestDatabase } from '../prisma/local-database';
+import { seedListings } from '../prisma/seed-listings';
+import { PRACTICE_LISTING } from '../src/demo/practice-rows';
 
 /** Its own database: the other tests need theirs with all migrations. */
 const OLD_DATABASE = 'heartland_old_rows_test';
@@ -10,6 +12,7 @@ const BOOKING_RULES = '20261229150000_booking_rules_in_database';
 const STRIPE_PAGES = '20261230100000_stripe_pages';
 const REQUIRED_TOTAL = '20261230150000_required_total_and_demo_history';
 const FREE_DEMO_DATES = '20261230200000_free_unpaid_demo_dates';
+const GUESTS = '20261231150000_guests_of_a_listing';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -457,5 +460,46 @@ describe('Dates that unpaid demo bookings hold, on rows of the previous version'
 	])('bookings %s are left alone', async (_name, change) => {
 		await old.query(change);
 		expect(await migrated()).toEqual(ROWS.map(([, booking]) => booking));
+	});
+});
+
+describe('Guests of a listing, on rows of the previous version', () => {
+	const save = (name: string, bedrooms: number | null, demoKind: string | null) =>
+		old.query(
+			`INSERT INTO accommodations (name, type, city, bedrooms, "demoKind", "dailyRate", "userId", "updatedAt")
+				VALUES ($1, 'HOUSE', 'Kyiv', $2, $3::"DemoKind", 1, 1, now())`,
+			[name, bedrooms, demoKind],
+		);
+	const guestsByName = async () => {
+		await old.query(readMigration(GUESTS));
+		const { rows } = await old.query('SELECT name, "maxGuests" FROM accommodations');
+		return new Map(rows.map((row) => [row.name, row.maxGuests]));
+	};
+
+	beforeEach(() => old.query('DELETE FROM accommodations'));
+
+	it('the listings of the demo get the same numbers as in a new seed', async () => {
+		for (const { name, bedrooms } of seedListings) {
+			await save(name, bedrooms, 'SEED');
+		}
+		await save(PRACTICE_LISTING.name, PRACTICE_LISTING.bedrooms, 'PRACTICE');
+
+		const guests = await guestsByName();
+
+		for (const { name, maxGuests } of [...seedListings, PRACTICE_LISTING]) {
+			expect([name, guests.get(name)]).toEqual([name, maxGuests]);
+		}
+	});
+
+	it('a listing of a person, or one without bedrooms, stays without a number', async () => {
+		await save('Of a person', 3, null);
+		await save('Not known', null, 'SEED');
+		await save('No bedrooms', 0, 'SEED');
+
+		const guests = await guestsByName();
+
+		for (const name of ['Of a person', 'Not known', 'No bedrooms']) {
+			expect(guests.get(name)).toBeNull();
+		}
 	});
 });

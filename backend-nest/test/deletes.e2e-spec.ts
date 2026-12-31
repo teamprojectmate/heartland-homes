@@ -243,7 +243,7 @@ describe('Rules that PostgreSQL holds alone (e2e)', () => {
 		});
 	});
 
-	it('no sums of zero or less, no bedrooms below zero', async () => {
+	it('no sums of zero or less, no bedrooms below zero, no place for zero guests', async () => {
 		const { id } = await saveBooking();
 		for (const sum of [0, -1]) {
 			const writes = [
@@ -255,5 +255,6 @@ describe('Rules that PostgreSQL holds alone (e2e)', () => {
 		}
 		expect(await codeOf(createAccommodation(app, people.owner.id, { bedrooms: -1 }))).toBe('23514');
 		expect(await codeOf(createAccommodation(app, people.owner.id, { bedrooms: 0 }))).toBe('saved');
+		expect(await codeOf(createAccommodation(app, people.owner.id, { maxGuests: 0 }))).toBe('23514');
 	});
 });

@@ -22,6 +22,7 @@ import {
 	refuseNewDates,
 	refuseStatus,
 	refuseStay,
+	takesNightsOf,
 	WAITS_FOR_PAYMENT,
 } from './booking-rules';
 import type { CreateBookingDto } from './dto/create-booking.dto';
@@ -345,9 +346,7 @@ export class BookingsService {
 	): Promise<void> {
 		const where: Prisma.BookingWhereInput = {
 			accommodationId,
-			status: { not: 'CANCELED' },
-			checkInDate: { lt: checkOut },
-			checkOutDate: { gt: checkIn },
+			...takesNightsOf(checkIn, checkOut),
 		};
 
 		if (excludeBookingId) {
