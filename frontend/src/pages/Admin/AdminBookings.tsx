@@ -60,7 +60,6 @@ const AdminBookings = () => {
 		if (isOver || !canSetBookingStatus(booking)) return <StatusBadge status={status} />;
 		return (
 			<StatusSelect
-				type="booking"
 				label={t('admin.statusOf', { name: `№${booking.id}` })}
 				value={status}
 				onChange={(next) => handleStatusChange(booking, next)}

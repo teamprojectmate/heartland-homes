@@ -201,6 +201,52 @@ describe('bookings', () => {
 		);
 	});
 
+	it('a list on its way does not bring back the status from before', async () => {
+		rows = bookings(12);
+		open('/admin/bookings?status=PENDING');
+		const confirm = async (id: number) =>
+			fireEvent.change(within(await rowOf(`Stay ${id}`)).getByRole('combobox'), {
+				target: { value: 'CONFIRMED' },
+			});
+		await screen.findByText('Stay 2');
+		const old = answer('/bookings', { page: 0, size: SIZE });
+		let finish = () => {};
+		vi.mocked(api.get).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finish = () => resolve(old);
+				}),
+		);
+		await confirm(1);
+		await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+		await confirm(2);
+		expect(await screen.findByText('Stay 12')).toBeVisible();
+		await act(async () => finish());
+		expect(screen.queryByText('Stay 1')).not.toBeInTheDocument();
+		expect(screen.queryByText('Stay 2')).not.toBeInTheDocument();
+	});
+
+	it('a refused status is named, and the select keeps the old one', async () => {
+		rows = bookings(1);
+		vi.mocked(api.put).mockRejectedValue(refusal('Refused'));
+		open('/admin/bookings');
+		const select = within(await rowOf('Stay 1')).getByRole('combobox');
+		fireEvent.change(select, { target: { value: 'CONFIRMED' } });
+		expect(await screen.findByRole('alert')).toHaveTextContent('Refused');
+		expect(select).toHaveValue('PENDING');
+	});
+
+	it('a saved status changes only its own row', async () => {
+		rows = bookings(2);
+		open('/admin/bookings');
+		const select = within(await rowOf('Stay 2')).getByRole('combobox');
+		select.focus();
+		fireEvent.change(select, { target: { value: 'CONFIRMED' } });
+		await waitFor(() => expect(select).toHaveValue('CONFIRMED'));
+		expect(select).toHaveFocus();
+		expect(within(await rowOf('Stay 1')).getByRole('combobox')).toHaveValue('PENDING');
+	});
+
 	it('a button of one booking cannot be pressed twice', async () => {
 		rows = bookings(1);
 		vi.mocked(api.put).mockReturnValue(new Promise(() => {}));
@@ -266,38 +312,6 @@ it('a row that looks like a card is still a row of a table for a screen reader',
 });
 
 describe('listings', () => {
-	it('a list on its way does not bring back the status from before', async () => {
-		rows = listings(2, 'REQUIRES_VERIFICATION');
-		open('/admin/accommodations');
-		await screen.findByText('Listing 2');
-		const old = answer('/accommodations/search', { page: 0, size: SIZE });
-		let finish = () => {};
-		vi.mocked(api.get).mockImplementationOnce(
-			() =>
-				new Promise((resolve) => {
-					finish = () => resolve(old);
-				}),
-		);
-		await askToDelete('Listing 1');
-		await answerQuestion('yes');
-		const select = screen.getByRole('combobox', { name: 'Status: Listing 2' });
-		fireEvent.change(select, { target: { value: 'PERMITTED' } });
-		await waitFor(() => expect(select).toHaveValue('PERMITTED'));
-		await act(async () => finish());
-		expect(select).toHaveValue('PERMITTED');
-		expect(screen.queryByText('Listing 1')).not.toBeInTheDocument();
-	});
-
-	it('a refused status is named, and the select keeps the old one', async () => {
-		rows = listings(1);
-		vi.mocked(api.patch).mockRejectedValue(refusal('Refused'));
-		open('/admin/accommodations');
-		const select = await screen.findByRole('combobox', { name: 'Status: Listing 1' });
-		fireEvent.change(select, { target: { value: 'REJECTED' } });
-		expect(await screen.findByRole('alert')).toHaveTextContent('Refused');
-		expect(select).toHaveValue('PERMITTED');
-	});
-
 	it('are filtered by the API and return from the form to the same page', async () => {
 		rows = [...listings(2, 'REJECTED'), ...listings(14).slice(2)];
 		open('/admin/accommodations?status=PERMITTED&page=2');
@@ -312,20 +326,6 @@ describe('listings', () => {
 		await press('Save');
 		await screen.findByText('Listing 14');
 		expect(address()).toBe('/admin/accommodations?status=PERMITTED&page=2');
-	});
-
-	it('a saved status changes only the badge of its row', async () => {
-		rows = listings(2, 'REQUIRES_VERIFICATION');
-		open('/admin/accommodations');
-		const select = await screen.findByRole('combobox', { name: 'Status: Listing 2' });
-		select.focus();
-		fireEvent.change(select, { target: { value: 'PERMITTED' } });
-		await waitFor(() => expect(select).toHaveValue('PERMITTED'));
-		expect(select).toHaveFocus();
-		expect(screen.getByRole('combobox', { name: 'Status: Listing 1' })).toHaveValue(
-			'REQUIRES_VERIFICATION',
-		);
-		expect(screen.getByText('Listing 2')).toBeVisible();
 	});
 });
 

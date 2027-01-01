@@ -52,14 +52,6 @@ export const getBookingStatusLabels = (t: TFunction) =>
 		]),
 	);
 
-export const getAccommodationStatusLabels = (t: TFunction) =>
-	Object.fromEntries(
-		Object.entries(accommodationStatusKeys).map(([key, val]) => [
-			key,
-			{ text: t(val.i18nKey), className: val.className },
-		]),
-	);
-
 export const getStatusLabel = (
 	status: string,
 	t: TFunction,

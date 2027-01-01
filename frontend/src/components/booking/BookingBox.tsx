@@ -19,16 +19,16 @@ const BookingBox = ({ accommodation, isWindow }: BookingBoxProps) => {
 	const [address, setAddress] = useSearchParams();
 	const [stay, setStay] = useState(() => readStay(address));
 	const pageState = useSignInState();
-	const { pathname } = useLocation();
+	const { pathname, state } = useLocation();
 
 	const handleStayChange = useCallback(
 		(next: Stay) => {
 			setStay(next);
 			// While the next page loads this one is still here, and must not pull the visitor back
 			const isLeaving = window.location.pathname !== pathname;
-			if (!isWindow && !isLeaving) setAddress(writeStay(next, address), { replace: true });
+			if (!isWindow && !isLeaving) setAddress(writeStay(next, address), { replace: true, state });
 		},
-		[isWindow, pathname, address, setAddress],
+		[isWindow, pathname, state, address, setAddress],
 	);
 
 	return (

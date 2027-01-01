@@ -4,25 +4,24 @@ import { Link } from 'react-router-dom';
 import {
 	deleteAccommodation,
 	fetchAccommodations,
-	updateAccommodationStatus,
 } from '../../api/accommodations/accommodationService';
 import AccommodationImage from '../../components/AccommodationImage';
+import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { PAGE_SIZE, useListPage } from '../../hooks/useListPage';
 import { useListState } from '../../hooks/useListPath';
 import { useQuestion } from '../../hooks/useQuestion';
+import { useRecountWaiting } from '../../hooks/useWaitingCount';
 import type { Accommodation, AccommodationStatus } from '../../types';
 import { formatMoney } from '../../utils/formatMoney';
 import { deleteListingQuestion } from '../../utils/questions';
 import { localized, mapCity } from '../../utils/translations';
 import AdminList from './AdminList';
-import AdminListingStatus from './AdminListingStatus';
 import type { Column } from './AdminTable';
 
 const STATUSES: AccommodationStatus[] = ['REQUIRES_VERIFICATION', 'PERMITTED', 'REJECTED'];
 const FAILED = {
 	load: 'Failed to load accommodations',
-	action: 'Failed to update accommodation status',
 	remove: 'Failed to delete accommodation',
 };
 
@@ -40,19 +39,15 @@ const AdminAccommodations = () => {
 		statuses: STATUSES,
 	});
 	const listState = useListState();
+	const recount = useRecountWaiting();
 
 	const nameOf = ({ name, nameUk }: Accommodation) =>
 		localized(name, nameUk, i18n.language) || t('accommodations.noName');
 
-	const handleStatusChange = ({ id }: Accommodation, next: string) =>
-		list.change(id, async () => {
-			const { status } = await updateAccommodationStatus(id, next);
-			return { status };
-		});
-
 	const handleDelete = async (listing: Accommodation) => {
-		if (await ask(deleteListingQuestion(listing, t)))
-			list.remove(listing.id, () => deleteAccommodation(listing.id));
+		if (!(await ask(deleteListingQuestion(listing, t)))) return;
+		await list.remove(listing.id, () => deleteAccommodation(listing.id));
+		recount();
 	};
 
 	const columns: Column<Accommodation>[] = [
@@ -66,7 +61,11 @@ const AdminAccommodations = () => {
 			key: 'name',
 			label: t('admin.name'),
 			kind: 'title',
-			render: (listing) => <Link to={`/accommodations/${listing.id}`}>{nameOf(listing)}</Link>,
+			render: (listing) => (
+				<Link to={`/admin/accommodations/${listing.id}`} state={listState}>
+					{nameOf(listing)}
+				</Link>
+			),
 		},
 		{ key: 'city', label: t('admin.city'), render: ({ city }) => mapCity(city, t) },
 		{
@@ -78,13 +77,7 @@ const AdminAccommodations = () => {
 		{
 			key: 'status',
 			label: t('admin.status'),
-			render: (listing) => (
-				<AdminListingStatus
-					listing={listing}
-					label={t('admin.statusOf', { name: nameOf(listing) })}
-					onChange={(next) => handleStatusChange(listing, next)}
-				/>
-			),
+			render: ({ status }) => <StatusBadge status={status} context="accommodation" />,
 		},
 	];
 

@@ -29,6 +29,8 @@ const EditMyAccommodation = lazy(() => import('../pages/Accommodations/EditMyAcc
 
 // Admin (MANAGER only)
 const AdminLayout = lazy(() => import('../components/AdminLayout'));
+const AdminReview = lazy(() => import('../pages/Admin/AdminReview'));
+const AdminListing = lazy(() => import('../pages/Admin/AdminListing'));
 const AdminAccommodations = lazy(() => import('../pages/Admin/AdminAccommodations'));
 const AdminEditAccommodation = lazy(() => import('../pages/Admin/AdminEditAccommodation'));
 const AdminBookings = lazy(() => import('../pages/Admin/AdminBookings'));
@@ -99,7 +101,10 @@ const CUSTOMER_AND_MANAGER_PAGES: PageRoute[] = [
 ];
 
 const MANAGER_PAGES: PageRoute[] = [
+	{ path: 'review', title: 'admin.waiting', Page: AdminReview },
+	{ path: 'review/:id', title: 'pages.accommodationDetails', Page: AdminListing },
 	{ path: 'accommodations', title: 'admin.accommodations', Page: AdminAccommodations },
+	{ path: 'accommodations/:id', title: 'pages.accommodationDetails', Page: AdminListing },
 	{
 		path: 'accommodations/edit/:id',
 		title: 'accommodations.adminEditTitle',
@@ -155,7 +160,7 @@ const AppRoutes = () => {
 					</ProtectedRoute>
 				}
 			>
-				<Route index element={<Navigate to="accommodations" replace />} />
+				<Route index element={<Navigate to="review" replace />} />
 				{MANAGER_PAGES.map((route) => (
 					<Route key={route.path} path={route.path} element={renderPage(route)} />
 				))}

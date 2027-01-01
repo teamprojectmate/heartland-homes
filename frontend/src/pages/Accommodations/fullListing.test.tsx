@@ -12,6 +12,7 @@ import authReducer from '../../store/slices/authSlice';
 import bookingsReducer from '../../store/slices/bookingsSlice';
 import { NO_IMAGE } from '../../utils/getSafeImageUrl';
 import AdminAccommodations from '../Admin/AdminAccommodations';
+import AdminListing from '../Admin/AdminListing';
 import AccommodationDetails from './AccommodationDetails';
 import { getPhotoAuthor } from './photoAuthors';
 
@@ -82,6 +83,7 @@ const open = async (address = '/accommodations/1', isDemo = false) => {
 				<Link to="/accommodations/2">another listing</Link>
 				<Routes>
 					<Route path="/admin/accommodations" element={<AdminAccommodations />} />
+					<Route path="/admin/accommodations/:id" element={<AdminListing />} />
 					<Route path="/accommodations/:id" element={<AccommodationDetails />} />
 				</Routes>
 			</MemoryRouter>
@@ -327,7 +329,7 @@ describe('A manager before approving', () => {
 		for (const [index, row] of rows.entries()) {
 			const links = within(row).getAllByRole('link');
 			expect(links.map((link) => link.getAttribute('href'))).toEqual([
-				`/accommodations/${[1, 25][index]}`,
+				`/admin/accommodations/${[1, 25][index]}`,
 			]);
 			expect(within(row).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 		}

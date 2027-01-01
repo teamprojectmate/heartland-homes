@@ -60,7 +60,7 @@ describe('My accommodations', () => {
 
 		expect(await screen.findByText('Old house')).toBeInTheDocument();
 		expect(screen.getByText('New house')).toBeInTheDocument();
-		expect(screen.getAllByText('Permitted')).toHaveLength(2);
+		expect(screen.getAllByText('Approved')).toHaveLength(2);
 		expect(get.mock.calls[0][0]).toBe('/accommodations/me');
 	});
 

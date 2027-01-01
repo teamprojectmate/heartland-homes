@@ -1,4 +1,4 @@
-import type { Accommodation, PaginatedResponse } from '../../types';
+import type { Accommodation, AccommodationStatus, PaginatedResponse } from '../../types';
 import api from '../axios';
 
 const pick = (obj: Record<string, unknown>, keys: string[]) =>
@@ -78,11 +78,15 @@ export const deleteAccommodation = async (id: number): Promise<void> => {
 	await api.delete(`/accommodations/${id}`);
 };
 
+/** `updatedAt` is the version the manager has seen: the API answers 409 when it is not the saved one. */
 export const updateAccommodationStatus = async (
-	id: number,
-	status: string,
+	{ id, updatedAt }: Pick<Accommodation, 'id' | 'updatedAt'>,
+	status: AccommodationStatus,
 ): Promise<Accommodation> => {
-	const response = await api.patch<Accommodation>(`/accommodations/${id}/status`, { status });
+	const response = await api.patch<Accommodation>(`/accommodations/${id}/status`, {
+		status,
+		updatedAt,
+	});
 	return response.data;
 };
 

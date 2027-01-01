@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -13,6 +13,7 @@ import bookingsReducer from '../store/slices/bookingsSlice';
 import paymentsReducer from '../store/slices/paymentsSlice';
 import userReducer from '../store/slices/userSlice';
 import { answerQuestion } from '../test/answerQuestion';
+import AccommodationDetails from './Accommodations/AccommodationDetails';
 import MyAccommodations from './Accommodations/MyAccommodations';
 import AdminAccommodations from './Admin/AdminAccommodations';
 import AdminBookingDetails from './Admin/AdminBookingDetails';
@@ -38,6 +39,7 @@ const listing = (id: number, name: string, demoKind: string | null) => ({
 	city: 'Kyiv',
 	dailyRate: 100,
 	status: 'REQUIRES_VERIFICATION',
+	updatedAt: '2026-12-30T10:00:00.000Z',
 });
 const LISTINGS = [
 	listing(1, 'Seeded house', 'SEED'),
@@ -68,6 +70,9 @@ const page = <T,>(content: T[]) => ({ content, page: 0, totalPages: 1, totalElem
 const answers: Record<string, unknown> = {
 	'/accommodations/search': page(LISTINGS),
 	'/accommodations/me': LISTINGS,
+	'/accommodations/1': LISTINGS[0],
+	'/accommodations/2': LISTINGS[1],
+	'/accommodations/3': LISTINGS[2],
 	'/bookings': page(BOOKINGS),
 	'/bookings/my': page(BOOKINGS),
 	'/bookings/1': BOOKINGS[0],
@@ -112,7 +117,8 @@ const rowOf = async (text: string) =>
 const controlsIn = (row: HTMLElement) => ({
 	status:
 		within(row).queryByRole('combobox') !== null ||
-		within(row).queryByText('Confirm the booking') !== null,
+		within(row).queryByText('Confirm the booking') !== null ||
+		within(row).queryByText('Approve') !== null,
 	remove: within(row).queryByRole('button', { name: /^Delete/ }) !== null,
 	edit: row.querySelector('a[href*="/edit/"]') !== null,
 });
@@ -133,11 +139,17 @@ describe('the manager pages', () => {
 		['manager', 'Practice house', { status: true, remove: false, edit: false }],
 		['manager', 'Visitor house', { status: true, remove: true, edit: true }],
 	] as const)('%s: %s', async (who, name, expected) => {
-		open(who, <AdminAccommodations />);
+		const list = open(who, <AdminAccommodations />);
 		const row = await rowOf(name);
-		expect(controlsIn(row)).toEqual(expected);
-		// Without the control the status is still readable
-		if (!expected.status) expect(within(row).getByText('Requires verification')).toBeVisible();
+		// The status is decided on the page of the listing, in the list it is only read
+		expect(controlsIn(row)).toEqual({ ...expected, status: false });
+		expect(within(row).getByText('Waiting for review')).toBeVisible();
+		list.unmount();
+
+		const id = LISTINGS.find((known) => known.name === name)?.id;
+		const { container } = open(who, <AccommodationDetails />, id);
+		await screen.findByText(name);
+		expect(controlsIn(container)).toEqual({ ...expected, remove: false });
 	});
 
 	it.each([
@@ -243,21 +255,6 @@ it.each([
 	fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 	await answerQuestion('yes');
 	expect(await screen.findByText(reason)).toBeVisible();
-});
-
-it('a practice listing can be approved or rejected, not sent back to wait', async () => {
-	const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { status: 'PERMITTED' } });
-	open('demoManager', <AdminAccommodations />);
-	const select = within(await rowOf('Practice house')).getByRole('combobox');
-
-	const options = within(select).getAllByRole<HTMLOptionElement>('option');
-	expect(options.filter(({ disabled }) => !disabled).map(({ value }) => value)).toEqual([
-		'PERMITTED',
-		'REJECTED',
-	]);
-	fireEvent.change(select, { target: { value: 'PERMITTED' } });
-	await waitFor(() => expect(select).toHaveValue('PERMITTED'));
-	expect(patch).toHaveBeenCalledWith('/accommodations/2/status', { status: 'PERMITTED' });
 });
 
 it.each([

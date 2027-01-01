@@ -47,6 +47,19 @@
   }
 }
 
+.admin-tabs-count {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.4rem;
+  margin-left: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tone-warning-text);
+  text-align: center;
+  background: var(--tone-warning-bg);
+  border-radius: $radius-md;
+}
+
 .admin-page {
   @extend %admin-width;
 
@@ -67,6 +80,16 @@
     text-transform: none;
     letter-spacing: normal;
     border-radius: $radius-sm;
+  }
+
+  // It stands inside the margins of this page
+  .accommodation-details-page {
+    max-width: none;
+    padding: 0;
+
+    .page-header {
+      text-align: left;
+    }
   }
 
   // The page has its own margins

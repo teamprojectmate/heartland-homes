@@ -1,6 +1,12 @@
 {
 	"admin": {
 		"panelTitle": "Admin Panel",
+		"review": "To review",
+		"waiting": "Waiting for review",
+		"nothingWaits": "All listings are reviewed",
+		"look": "Review",
+		"owner": "Owner",
+		"added": "Added",
 		"accommodations": "Accommodations",
 		"bookings": "Bookings",
 		"payments": "Payments",

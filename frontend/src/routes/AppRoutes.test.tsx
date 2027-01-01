@@ -57,8 +57,11 @@ const PAGES: [url: string, page: string, title: string, access: Access][] = [
 		'customer or manager',
 	],
 
-	['/admin', 'Admin/AdminAccommodations', 'Accommodations', 'manager'],
+	['/admin', 'Admin/AdminReview', 'Waiting for review', 'manager'],
+	['/admin/review', 'Admin/AdminReview', 'Waiting for review', 'manager'],
+	['/admin/review/1', 'Admin/AdminListing', 'Accommodation Details', 'manager'],
 	['/admin/accommodations', 'Admin/AdminAccommodations', 'Accommodations', 'manager'],
+	['/admin/accommodations/1', 'Admin/AdminListing', 'Accommodation Details', 'manager'],
 	['/admin/accommodations/edit/1', 'Admin/AdminEditAccommodation', 'Edit Accommodation', 'manager'],
 	['/admin/bookings', 'Admin/AdminBookings', 'Bookings', 'manager'],
 	['/admin/bookings/1', 'Admin/AdminBookingDetails', 'Booking Details', 'manager'],
