@@ -78,7 +78,7 @@ export const photosAndTexts = {
 		descriptionUk:
 			'Пентхаус площею 95 м² на Печерську в Києві: три спальні, до шести гостей. З тераси відкривається панорамний краєвид. Є кухня, спортзал, місце для авто й укриття.',
 		images: [
-			'https://images.unsplash.com/photo-1493246318656-5bfd4cfb29b8?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8MXx8dGVycmFjZSUyMGZ1cm5pdHVyZSUyMGNpdHklMjB2aWV3fGVufDF8MHx8fDE3OTg3NDI4NTh8MA&ixlib=rb-4.1.0&w=800',
+			'https://images.unsplash.com/photo-1784878654582-a5836f1ff110?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8NXx8dGVycmFjZSUyMGZ1cm5pdHVyZSUyMGNpdHklMjB2aWV3fGVufDF8MHx8fDE3OTg3NDI4NTh8MA&ixlib=rb-4.1.0&w=800',
 			'https://images.unsplash.com/photo-1654506012740-09321c969dc2?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8MTV8fGFwYXJ0bWVudCUyMGxpdmluZyUyMHJvb218ZW58MXwwfHx8MTc5ODc0MTI4Mnww&ixlib=rb-4.1.0&w=800',
 			'https://images.unsplash.com/photo-1620086464194-5127366b51ea?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8MTZ8fGhvdXNlJTIwa2l0Y2hlbiUyMGludGVyaW9yfGVufDF8MHx8fDE3OTg3NDEzMDZ8MA&ixlib=rb-4.1.0&w=800',
 			'https://images.unsplash.com/photo-1761971976282-b2bb051a5474?ixid=M3wxMTgxNjQ0fDB8MXxzZWFyY2h8MTF8fGd5bSUyMGludGVyaW9yJTIwZW1wdHl8ZW58MXwwfHx8MTc5ODc0MTI5Nnww&ixlib=rb-4.1.0&w=800',

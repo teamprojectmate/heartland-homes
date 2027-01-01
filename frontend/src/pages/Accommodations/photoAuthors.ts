@@ -25,7 +25,7 @@ const AUTHORS = new Map(
 		'1677100091551-748c921e6609': ['Nubelson Fernandes', 'nublson'],
 		'1702014861736-d62834317c5e': ['Aquilion Property', 'aquilionproperty'],
 		'1702014859028-c773f15029db': ['Aquilion Property', 'aquilionproperty'],
-		'1493246318656-5bfd4cfb29b8': ['garrett parker', 'garrettpsystems'],
+		'1784878654582-a5836f1ff110': ['HANS-Y', 'hansyvienna'],
 		'1654506012740-09321c969dc2': ['Parth Savani', 'iparthsavani'],
 		'1620086464194-5127366b51ea': ['Lotus Design N Print', 'lotusdnp'],
 		'1761971976282-b2bb051a5474': ['eran design', 'erandesign'],
