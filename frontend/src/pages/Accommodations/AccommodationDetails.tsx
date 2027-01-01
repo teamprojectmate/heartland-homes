@@ -26,6 +26,8 @@ import '../../styles/components/accommodation/_accommodation-gallery.scss';
 type ListingProps = {
 	accommodation: Accommodation;
 	headingRef: RefObject<HTMLHeadingElement | null>;
+	/** The window on the map: the page under it has its own main heading */
+	isWindow: boolean;
 	/** A manager looks at it: with the status */
 	isManager: boolean;
 	/** Nobody can book it yet, and both languages are read */
@@ -34,10 +36,12 @@ type ListingProps = {
 	children: ReactNode;
 };
 
-const Listing = ({ accommodation, headingRef, isManager, isForReview, children }: ListingProps) => {
+const Listing = (props: ListingProps) => {
+	const { accommodation, headingRef, isWindow, isManager, isForReview, children } = props;
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 
+	const Heading = isWindow ? 'h2' : 'h1';
 	const name =
 		localized(accommodation.name, accommodation.nameUk, lang) || t('accommodations.noName');
 	const description =
@@ -48,10 +52,10 @@ const Listing = ({ accommodation, headingRef, isManager, isForReview, children }
 	return (
 		<div className="accommodation-details-page">
 			<div className="page-header">
-				<h2 className="page-title">{t('accommodations.detailsTitle')}</h2>
-				<h3 className="page-subtitle" ref={headingRef} tabIndex={-1}>
+				<p className="page-title">{t('accommodations.detailsTitle')}</p>
+				<Heading className="page-subtitle" ref={headingRef} tabIndex={-1}>
 					<strong>{name}</strong>
-				</h3>
+				</Heading>
 				{isManager && (
 					<p role="status" className="listing-status">
 						<StatusBadge status={accommodation.status} context="accommodation" />
@@ -76,12 +80,12 @@ const Listing = ({ accommodation, headingRef, isManager, isForReview, children }
 					<div className="details-card">
 						{description && (
 							<>
-								<h4 className="details-section-title">{t('accommodations.description')}</h4>
+								<h2 className="details-section-title">{t('accommodations.description')}</h2>
 								<p className="listing-description">{description}</p>
 							</>
 						)}
 						{isForReview && <OtherLanguage listing={accommodation} />}
-						<h4 className="details-section-title">{t('accommodations.information')}</h4>
+						<h2 className="details-section-title">{t('accommodations.information')}</h2>
 
 						<div className="characteristics-inline">
 							<IconBadge icon={typeIcon}>{typeLabel}</IconBadge>
@@ -121,7 +125,7 @@ const Listing = ({ accommodation, headingRef, isManager, isForReview, children }
 
 			{accommodation?.latitude && accommodation?.longitude && (
 				<div className="location-map-full">
-					<h4 className="details-section-title">{t('accommodations.location')}</h4>
+					<h2 className="details-section-title">{t('accommodations.location')}</h2>
 					<BaseMap
 						items={[accommodation]}
 						renderPopup={(acc) => (
@@ -192,6 +196,7 @@ const AccommodationDetails = ({ id: propId, isUnderTabs }: AccommodationDetailsP
 			<Listing
 				accommodation={accommodation}
 				headingRef={headingRef}
+				isWindow={Boolean(propId)}
 				isManager={isManager}
 				isForReview={isForReview}
 			>

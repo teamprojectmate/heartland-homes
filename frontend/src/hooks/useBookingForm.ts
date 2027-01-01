@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import type { Accommodation } from '../types';
 import { isPossibleCheckOut, isStayFree } from '../utils/bookingRules';
-import { cleanStay, guestsFrom, readStay, type Stay } from '../utils/stay';
+import { cleanChoice, guestsFrom, readChoice, type Stay } from '../utils/stay';
 import { INPUT_LIMITS } from '../validation/limits';
 import { type BookingFormData, bookingSchema } from '../validation/schemas';
 import { useBookedNights } from './useBookedNights';
@@ -21,8 +21,8 @@ export const useBookingForm = (
 	const form = useForm<BookingFormData>({
 		resolver: zodResolver(bookingSchema),
 		defaultValues: {
-			checkInDate: readStay(address).checkIn,
-			checkOutDate: readStay(address).checkOut,
+			checkInDate: readChoice(address).checkIn,
+			checkOutDate: readChoice(address).checkOut,
 			guests: guestsFrom(address.get('guests'), maxGuests ?? INPUT_LIMITS.guests),
 		},
 	});
@@ -31,7 +31,7 @@ export const useBookingForm = (
 	useEffect(() => {
 		const { unsubscribe } = watch(({ checkInDate = '', checkOutDate = '', guests }) =>
 			onStayChange(
-				cleanStay({ checkIn: checkInDate, checkOut: checkOutDate, guests: String(guests) }),
+				cleanChoice({ checkIn: checkInDate, checkOut: checkOutDate, guests: String(guests) }),
 			),
 		);
 		return unsubscribe;

@@ -22,7 +22,7 @@ type Options<Row, Status> = {
 	statuses?: readonly Status[];
 };
 
-/** One page of a manager's list: what the address names, its loading, its error and its actions. */
+/** One page of a list: what the address names, its loading, its error and its actions. */
 export const useListPage = <Row extends { id: number }, Status extends string = never>({
 	fetchPage,
 	failed,
@@ -88,7 +88,11 @@ export const useListPage = <Row extends { id: number }, Status extends string = 
 		/** The rows are shown, and may be old */
 		reloadError: loaded ? loadError : null,
 		...actions,
-		reload,
+		/** «Try again»: the pressed button goes away, the heading takes the keyboard */
+		retry: () => {
+			reload();
+			goToHeading();
+		},
 		openStatus,
 		openPage: (next: number) => {
 			openPage(next);

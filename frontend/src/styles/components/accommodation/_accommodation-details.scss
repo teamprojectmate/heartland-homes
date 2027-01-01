@@ -21,7 +21,7 @@
       @include heading($font-size-lg, 500, var(--text-primary));
     }
 
-    h3 {
+    :is(h1, h2) {
       scroll-margin-block: 6rem; // the header stays over the page, and the status is under the name
     }
 
@@ -113,6 +113,7 @@
     position: sticky;
     top: $spacer;
     padding: $spacer;
+    scroll-margin-block: 6rem 1rem; // the header stays over the page
     background: var(--bg-surface);
     border-radius: $radius;
 

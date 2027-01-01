@@ -76,6 +76,7 @@ describe('Photos and descriptions of a listing (e2e)', () => {
 			['/accommodations/search'],
 			[`/accommodations/search?checkIn=${dayIn(20)}&checkOut=${dayIn(22)}`],
 			['/accommodations/me', owner],
+			['/accommodations/me?page=0', owner],
 			['/bookings', manager],
 			['/bookings/my', guest],
 			['/payments', manager],

@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -7,25 +6,23 @@ import {
 	updateBookingStatus,
 } from '../../api/bookings/bookingsService';
 import AccommodationImage from '../../components/AccommodationImage';
+import BookingBadges from '../../components/booking/BookingBadges';
 import BookingGuests from '../../components/booking/BookingGuests';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { FormSkeleton } from '../../components/skeletons';
-import StatusBadge from '../../components/status/StatusBadge';
-import { useKeptFocus } from '../../hooks/useKeptFocus';
 import { useListPath } from '../../hooks/useListPath';
-import { useLoadById, useOpenId } from '../../hooks/useLoadById';
+import { useLoadById } from '../../hooks/useLoadById';
+import { usePageAction } from '../../hooks/usePageAction';
 import { useQuestion } from '../../hooks/useQuestion';
 import type { Booking } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
-import { paymentState, shownStatus } from '../../utils/bookingRules';
+import { paymentState } from '../../utils/bookingRules';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { deleteBookingQuestion, statusQuestion } from '../../utils/questions';
 import { localized, mapCity } from '../../utils/translations';
 import AdminBookingActions from './AdminBookingActions';
-
-import '../../styles/components/booking/_booking-details.scss';
 
 const BookingCard = ({ booking }: { booking: Booking }) => {
 	const { t, i18n } = useTranslation();
@@ -40,10 +37,7 @@ const BookingCard = ({ booking }: { booking: Booking }) => {
 			</div>
 
 			<h2>{name || t('accommodations.noName')}</h2>
-			<div className="badge-group">
-				<StatusBadge status={shownStatus(booking, new Date())} />
-				<StatusBadge status={payment} context="payment" />
-			</div>
+			<BookingBadges booking={booking} />
 			<p className="booking-location">
 				{mapCity(accommodation?.city, t)},{' '}
 				{localized(accommodation?.location, accommodation?.locationUk, i18n.language)}
@@ -79,32 +73,7 @@ const AdminBookingDetails = () => {
 		error,
 		load,
 	} = useLoadById<Booking>(fetchBookingById, id);
-	const openIdRef = useOpenId(id);
-
-	const [isSaving, setIsSaving] = useState(false);
-	const [actionError, setActionError] = useState<{ id?: string; message: string } | null>(null);
-	const headingRef = useRef<HTMLHeadingElement>(null);
-	const keepFocus = useKeptFocus(headingRef, isSaving);
-
-	/** An answer that comes when another booking is open, or none, changes nothing here. */
-	const run = async <Answer,>(
-		action: () => Promise<Answer>,
-		onDone: (answer: Answer) => void,
-		fallback: string,
-	) => {
-		const isHere = () => openIdRef.current === id;
-		setActionError(null);
-		setIsSaving(true);
-		try {
-			const answer = await action();
-			if (isHere()) onDone(answer);
-		} catch (err: unknown) {
-			if (isHere()) setActionError({ id, message: getApiErrorMessage(err, fallback) });
-		} finally {
-			setIsSaving(false);
-			keepFocus();
-		}
-	};
+	const { run, isSaving, headingRef, notice, closeNotice } = usePageAction(id);
 
 	const handleStatusChange = async (shown: Booking, next: string) => {
 		const question = statusQuestion(shown, next, t);
@@ -146,15 +115,15 @@ const AdminBookingDetails = () => {
 
 	return (
 		<div className="admin-booking">
-			{actionError && actionError.id === id && (
+			{notice && (
 				<Notification
-					message={actionError.message}
-					type="danger"
-					onClose={() => setActionError(null)}
+					message={notice.message}
+					type={notice.type}
+					onClose={closeNotice}
 					scrollIntoView
 				/>
 			)}
-			<Link to={listPath} className="admin-back">
+			<Link to={listPath} className="back-link">
 				← {t('booking.backToList')}
 			</Link>
 			<div className="admin-heading">

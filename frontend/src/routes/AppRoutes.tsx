@@ -114,6 +114,7 @@ const MANAGER_PAGES: PageRoute[] = [
 	{ path: 'bookings/:id', title: 'pages.bookingDetails', Page: AdminBookingDetails },
 	{ path: 'users', title: 'admin.users', Page: AdminUsers },
 	{ path: 'payments', title: 'admin.payments', Page: AdminPayments },
+	{ path: '*', title: 'pages.notFound', Page: NotFound },
 ];
 
 const AppRoutes = () => {

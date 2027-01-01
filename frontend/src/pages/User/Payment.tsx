@@ -52,7 +52,7 @@ const Payment = () => {
 			{isPaid && <p className="payment-subtitle">{t('payment.paidDescription')}</p>}
 			{canPay && <p className="payment-subtitle">{t('payment.subtitle')}</p>}
 			<PaymentDetails booking={booking} />
-			<HeldUntil booking={booking} className="payment-subtitle" />
+			<HeldUntil booking={booking} className="booking-deadline" />
 
 			{isPaid && (
 				<Link to="/my-payments" className="payment-button">

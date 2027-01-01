@@ -10,7 +10,6 @@ import i18n from '../i18n';
 import { store } from '../store/store';
 import { answerQuestion } from '../test/answerQuestion';
 import BookingDetails from './BookingDetails';
-import MyBookings from './User/MyBookings';
 import PaymentCancel from './User/PaymentCancel';
 import PaymentSuccess from './User/PaymentSuccess';
 
@@ -144,7 +143,7 @@ describe('back from Stripe after a payment', () => {
 			'CANCELED',
 			{ status: 'PAID', refundFailedAt: minutes(-1) },
 			'This booking is canceled',
-			/returned another way/,
+			/returns the money another way/,
 		],
 		['PENDING', { status: 'FAILED' }, 'Payment is not finished', /did not go through/],
 		['PENDING', { status: 'CANCELED' }, 'Payment is not finished', /did not go through/],
@@ -238,12 +237,21 @@ describe('back from Stripe without a payment', () => {
 	});
 
 	it.each([
-		['the page of Stripe closes later', { ...WAITING, expiresAt: minutes(25) }, '01 May, 12:25'],
-		['the first 30 minutes end later', { ...WAITING, expiresAt: minutes(5) }, '01 May, 12:20'],
+		[
+			'the page of Stripe closes later',
+			{ ...WAITING, expiresAt: minutes(25) },
+			'01\u00a0May,\u00a012:25',
+		],
+		[
+			'the first 30 minutes end later',
+			{ ...WAITING, expiresAt: minutes(5) },
+			'01\u00a0May,\u00a012:20',
+		],
 	])('says until when the booking is held: %s', async (_, payment, time) => {
 		await openWith(stay('PENDING', payment));
 		expect(title()).toBe('Payment is not finished');
-		expect(document.body).toHaveTextContent(`We hold your booking until ${time}.`);
+		// The date and the hour stay on one line
+		expect(document.body.textContent).toContain(`Pay by ${time}, or the dates become free again.`);
 		expect(screen.getByRole('link', { name: 'Pay' })).toHaveAttribute('href', '/payment/1');
 		expect(screen.getByRole('link', { name: /my bookings/ })).toHaveAttribute(
 			'href',
@@ -253,7 +261,7 @@ describe('back from Stripe without a payment', () => {
 
 	it('says the time in Ukrainian too', async () => {
 		await openWith(stay('PENDING', { ...WAITING, expiresAt: minutes(25) }), 'uk');
-		expect(document.body).toHaveTextContent(/Тримаємо ваше бронювання до 01 трав\., 12:25/);
+		expect(document.body).toHaveTextContent(/Оплатіть до 01 трав\., 12:25, інакше/);
 	});
 
 	it('a confirmed booking has no end time', async () => {
@@ -270,7 +278,7 @@ describe('back from Stripe without a payment', () => {
 	])('%s: no "Pay" and no promise to hold the dates', async (_, booking, text) => {
 		await openWith(booking);
 		expect(document.body).toHaveTextContent(text);
-		expect(document.body).not.toHaveTextContent(/We hold|is not finished/);
+		expect(document.body).not.toHaveTextContent(/Pay by|is not finished/);
 		expect(screen.queryByRole('link', { name: 'Pay' })).not.toBeInTheDocument();
 	});
 
@@ -293,17 +301,16 @@ describe('back from Stripe without a payment', () => {
 });
 
 it.each([
-	['own bookings', <MyBookings key="page" />, 'Cancel', 'CONFIRMED'],
-	['the booking', <BookingDetails key="page" />, 'Repeat the refund', 'CANCELED'],
-])('%s: "the refund is not finished" stays until it is closed', async (_, page, name, status) => {
+	['a cancel', 'Cancel the booking', 'CONFIRMED'],
+	['a repeated refund', 'Repeat the refund', 'CANCELED'],
+])('%s: "the refund is not finished" stays until it is closed', async (_, name, status) => {
 	store.dispatch({ type: 'auth/setUser', payload: { id: 1, cleanRole: 'CUSTOMER' } });
-	const booking = stay(status, { status: 'PAID' });
-	vi.mocked(api.get).mockResolvedValue({ data: { ...booking, content: [booking], totalPages: 1 } });
+	vi.mocked(api.get).mockResolvedValue({ data: stay(status, { status: 'PAID' }) });
 	vi.mocked(api.put).mockResolvedValue({ data: stay('CANCELED', { status: 'PAID' }) });
-	open(page, '/1');
+	open(<BookingDetails />, '/1');
 	await pass(0);
 	fireEvent.click(screen.getByRole('button', { name }));
-	if (name === 'Cancel') await answerQuestion('yes');
+	if (status === 'CONFIRMED') await answerQuestion('yes');
 	await pass(LONG_AFTER_MS);
 
 	const notice = screen.getByRole('alert');

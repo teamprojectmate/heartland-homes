@@ -4,6 +4,16 @@ import { cleanFilters, NO_FILTERS, type SearchFilters } from '../utils/accommoda
 import { isPossibleCheckOut } from '../utils/bookingRules';
 import { CITIES, typeTranslations } from '../utils/translations';
 
+/** What has to be corrected before the search: the field without a date, or the two prices. */
+export type SearchProblem = 'checkIn' | 'checkOut' | 'price';
+
+const findProblem = (draft: SearchFilters): SearchProblem | null => {
+	const { checkIn, checkOut, minDailyRate, maxDailyRate } = draft;
+	if (Boolean(checkIn) !== Boolean(checkOut)) return checkIn ? 'checkOut' : 'checkIn';
+	const isMixedUp = minDailyRate && maxDailyRate && Number(minDailyRate) > Number(maxDailyRate);
+	return isMixedUp ? 'price' : null;
+};
+
 /** What the visitor chooses before pressing the button. Follows `applied` when the address changes. */
 export const useSearchForm = (
 	onSearch: (filters: SearchFilters) => void,
@@ -11,14 +21,14 @@ export const useSearchForm = (
 ) => {
 	const { t } = useTranslation();
 	const [draft, setDraft] = useState(applied);
-	const [missingDate, setMissingDate] = useState<'checkIn' | 'checkOut' | null>(null);
+	const [problem, setProblem] = useState<SearchProblem | null>(null);
 	useEffect(() => {
 		setDraft(applied);
-		setMissingDate(null);
+		setProblem(null);
 	}, [applied]);
 
 	const change = (name: keyof SearchFilters, value: string) => {
-		setMissingDate(null);
+		setProblem(null);
 		setDraft((prev) => {
 			const next = { ...prev, [name]: value };
 			const { checkIn, checkOut } = next;
@@ -30,18 +40,21 @@ export const useSearchForm = (
 	const search = (filters: SearchFilters) => {
 		const clean = cleanFilters(filters);
 		setDraft(clean);
-		setMissingDate(null);
+		setProblem(null);
 		onSearch(clean);
 	};
 
 	return {
 		draft,
 		change,
-		missingDate,
-		submit: (e: FormEvent) => {
+		problem,
+		/** Returns what has stopped the search. */
+		submit: (e: FormEvent): SearchProblem | null => {
 			e.preventDefault();
-			if (Boolean(draft.checkIn) === Boolean(draft.checkOut)) search(draft);
-			else setMissingDate(draft.checkIn ? 'checkOut' : 'checkIn');
+			const found = findProblem(draft);
+			if (found) setProblem(found);
+			else search(draft);
+			return found;
 		},
 		reset: () => search(NO_FILTERS),
 		cityOptions: CITIES.map(({ value, i18nKey }) => ({ value, label: t(i18nKey) })),

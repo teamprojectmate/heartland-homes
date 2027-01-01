@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useModalWindow } from '../hooks/useModalWindow';
 import type { Question } from '../utils/questions';
 
 type QuestionWindowProps = {
@@ -11,27 +12,17 @@ type QuestionWindowProps = {
 const QuestionWindow = ({ question, onAnswer }: QuestionWindowProps) => {
 	const { t } = useTranslation();
 	const id = useId();
-	const windowRef = useRef<HTMLDialogElement>(null);
 	const safeRef = useRef<HTMLButtonElement>(null);
 
-	// Closed before React removes it: only then the browser gives the focus back to the pressed button
-	useLayoutEffect(() => {
-		const dialog = windowRef.current;
-		dialog?.showModal();
-		safeRef.current?.focus();
-		return () => dialog?.close();
-	}, []);
+	const modal = useModalWindow(() => onAnswer(false));
+	useLayoutEffect(() => safeRef.current?.focus(), []);
 
 	return (
 		<dialog
-			ref={windowRef}
+			{...modal}
 			className="question-window"
 			aria-labelledby={`${id}-title`}
 			aria-describedby={`${id}-text`}
-			// The event comes late: by then the window may have been opened again
-			onClose={() => {
-				if (!windowRef.current?.open) onAnswer(false);
-			}}
 		>
 			<h2 id={`${id}-title`}>{question.title}</h2>
 			<p id={`${id}-text`}>{question.text}</p>

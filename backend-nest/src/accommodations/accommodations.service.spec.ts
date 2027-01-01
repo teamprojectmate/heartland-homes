@@ -43,6 +43,8 @@ const mockAccommodation = {
 	user: { id: 10, firstName: 'Jane', lastName: 'Smith' },
 };
 
+const SEEN_AT = mockAccommodation.updatedAt.toISOString();
+
 // The rules of the demo are tested on the real database
 const mockDemoService = {
 	checkListingChange: jest.fn(),
@@ -144,7 +146,12 @@ describe('AccommodationsService', () => {
 			const updated = { ...mockAccommodation, status: 'REJECTED' as const };
 			mockPrismaService.accommodation.update.mockResolvedValue(updated);
 
-			const result = await service.updateStatus(1, { status: 'REJECTED' }, 100, 'MANAGER');
+			const result = await service.updateStatus(
+				1,
+				{ status: 'REJECTED', updatedAt: SEEN_AT },
+				100,
+				'MANAGER',
+			);
 
 			expect(result.status).toBe('REJECTED');
 			expect(mockPrismaService.accommodation.update).toHaveBeenCalledWith({
@@ -157,7 +164,7 @@ describe('AccommodationsService', () => {
 			mockPrismaService.accommodation.findUnique.mockResolvedValue(null);
 
 			await expect(
-				service.updateStatus(999, { status: 'PERMITTED' }, 100, 'MANAGER'),
+				service.updateStatus(999, { status: 'PERMITTED', updatedAt: SEEN_AT }, 100, 'MANAGER'),
 			).rejects.toThrow(NotFoundException);
 		});
 	});

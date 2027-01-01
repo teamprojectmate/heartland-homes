@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { clearSignOutError, logout, selectIsSignedIn } from '../store/slices/authSlice';
+import { mayLeaveForm } from '../utils/unsavedForm';
 
 import '../styles/components/header/_index.scss';
 import '../styles/components/_buttons.scss';
@@ -18,6 +19,7 @@ const Header = () => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 
 	const isAuthenticated = useAppSelector(selectIsSignedIn);
 	const { user, isSigningOut, signOutError } = useAppSelector((s) => s.auth);
@@ -29,8 +31,14 @@ const Header = () => {
 
 	const handleLogout = async () => {
 		setOpen(false);
+		if (!(await mayLeaveForm())) return;
 		const result = await dispatch(logout());
 		if (logout.fulfilled.match(result)) navigate('/login');
+	};
+
+	/** The same page does not move by itself, and the logo would do nothing. */
+	const goToTop = () => {
+		if (pathname === '/') document.getElementById('root')?.scrollTo(0, 0);
 	};
 
 	const closeDrawer = () => {
@@ -57,7 +65,7 @@ const Header = () => {
 		<>
 			<header className="main-header">
 				<div className="container header-container">
-					<Link className="brand" to="/" aria-label="Heartland Homes">
+					<Link className="brand" to="/" aria-label="Heartland Homes" onClick={goToTop}>
 						<img src="/icon.svg" alt="" width="32" height="32" />
 						<span>Heartland Homes</span>
 					</Link>

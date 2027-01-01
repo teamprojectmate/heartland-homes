@@ -1,99 +1,70 @@
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
 
-.booking-details-page {
-  padding-top: $spacer-lg;
-  padding-bottom: $spacer-lg;
-
-  .section-heading {
-    margin-bottom: $spacer-lg;
-    font-size: $font-size-xxl;
-    font-weight: 700;
-    color: var(--text-heading);
-    text-align: center;
-  }
-}
-
-.details-grid {
+// The page of the guest
+.booking-columns {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: $spacer;
-  align-items: flex-start;
+  grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
+  gap: 1.75rem;
+  align-items: start;
 
-  @media (max-width: $breakpoint-md) {
-    grid-template-columns: 1fr;
+  // Two words of a button stay on one line
+  @media (width < #{$breakpoint-lg}) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: $spacer-md;
+  }
+
+  @media (width < #{$breakpoint-md}) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: $spacer-sm;
   }
 }
 
-.booking-info-card,
-.actions-card {
+.booking-summary {
+  display: grid;
+  gap: $spacer-sm;
+}
+
+.booking-summary-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: $radius;
+}
+
+.booking-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.625rem 1rem;
+  padding: $spacer-md;
+
+  dt {
+    color: var(--text-secondary);
+  }
+}
+
+.booking-side {
+  display: grid;
+  gap: 0.75rem;
+  padding: $spacer-md;
+
+  // The gap of the card is enough
+  .cancellation-rule {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+}
+
+// The page of the manager
+.booking-info-card {
   @include card-shadow;
 
   padding: $spacer;
   background-color: var(--bg-surface);
   border-radius: $radius;
-}
 
-.booking-info-card {
-  .booking-image {
-    width: 100%;
-    margin-bottom: $spacer-sm;
-    border-radius: $radius;
-  }
-
-  .card-title {
-    margin: 0 0 0.25rem;
-    font-size: $font-size-xl;
-    font-weight: 700;
-  }
-
-  .card-subtitle {
-    margin-bottom: $spacer;
-    font-size: $font-size-base;
-    color: var(--text-muted);
-  }
-
-  .booking-details-content {
-    p {
-      margin-bottom: 0.5rem;
-    }
-
-    .total-price {
-      margin-top: $spacer-sm;
-      font-size: $font-size-lg;
-      font-weight: 600;
-      color: var(--color-primary);
-    }
-  }
-}
-
-.actions-card {
-  display: flex;
-  flex-direction: column;
-  gap: $spacer-md;
-  align-items: center;
-
-  .booking-price {
-    margin-bottom: 1rem;
-
-    .label {
-      font-size: $font-size-base;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .price {
-      font-size: $font-size-xl;
-      font-weight: 700;
-      color: var(--color-primary);
-    }
-  }
-
-  .btn {
-    width: 100%;
-    padding: 0.75rem 1rem;
-    font-size: $font-size-base;
-    font-weight: 600;
-    border-radius: $radius-sm;
+  .booking-details-content p {
+    margin-bottom: 0.5rem;
   }
 }

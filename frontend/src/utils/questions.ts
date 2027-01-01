@@ -58,6 +58,13 @@ export const rejectListingQuestion = (listing: Accommodation, t: TFunction): Que
 	yes: t('accommodations.reject'),
 });
 
+export const leaveFormQuestion = (t: TFunction): Question => ({
+	title: t('listingForm.leaveTitle'),
+	text: t('listingForm.leaveText'),
+	yes: t('listingForm.leaveYes'),
+	no: t('listingForm.leaveNo'),
+});
+
 export const deleteUserQuestion = (person: User, t: TFunction): Question => ({
 	title: t('admin.deleteUserTitle'),
 	text: t('admin.deleteUserText', {

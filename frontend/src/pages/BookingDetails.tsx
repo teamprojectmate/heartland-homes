@@ -1,103 +1,108 @@
-import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
-import { cancelBooking, fetchBookingById } from '../api/bookings/bookingsService';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { cancelBooking, deleteBooking, fetchBookingById } from '../api/bookings/bookingsService';
 import BookingActions from '../components/booking/BookingActions';
+import BookingBadges from '../components/booking/BookingBadges';
 import BookingSummary from '../components/booking/BookingSummary';
-import ErrorState from '../components/ErrorState';
 import Notification from '../components/Notification';
+import PageState from '../components/PageState';
 import { FormSkeleton } from '../components/skeletons';
-import { useLoadById, useOpenId } from '../hooks/useLoadById';
+import { useListPath } from '../hooks/useListPath';
+import { useLoadById } from '../hooks/useLoadById';
+import { usePageAction } from '../hooks/usePageAction';
 import { useQuestion } from '../hooks/useQuestion';
-import { useAppDispatch } from '../store/hooks';
-import { deleteBooking } from '../store/slices/bookingsSlice';
 import type { Booking } from '../types';
 import { getApiErrorMessage } from '../utils/accommodationPayload';
 import { bookingActions } from '../utils/bookingRules';
 import { cancelQuestion, deleteBookingQuestion } from '../utils/questions';
-
-import '../styles/components/booking/_booking-card.scss';
-import '../styles/components/booking/_booking-details.scss';
-
-/** Shown over the booking to which it belongs. */
-type Notice = { id?: string; message: string; type?: string };
+import { localized } from '../utils/translations';
 
 const BookingDetails = () => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const dispatch = useAppDispatch();
+	const listPath = useListPath('/my-bookings');
 	const { ask, questionWindow } = useQuestion();
+	const { run, isSaving, headingRef, notice, tell, closeNotice } = usePageAction(id);
 
 	// The booking already includes its accommodation and payment
-	const {
-		data: booking,
-		setData: setBooking,
-		loading,
-		error: loadError,
-		load,
-	} = useLoadById(fetchBookingById, id);
-	const openIdRef = useOpenId(id);
-	const [notice, setNotice] = useState<Notice | null>(null);
-	const closeNotice = useCallback(() => setNotice(null), []);
+	const { data, setData, loading, error, load } = useLoadById<Booking>(fetchBookingById, id);
+	// While another booking loads, the old one is still here
+	const booking = loading || error ? null : data;
 
 	/** The same request also repeats a refund that did not go through. */
-	const sendCancel = async () => {
-		setNotice(null);
-		try {
-			const canceled = await cancelBooking(Number(id));
-			if (openIdRef.current !== id) return;
-			setBooking(canceled);
-			if (bookingActions(canceled, new Date()).canRepeatRefund) {
-				setNotice({ id, message: t('booking.refundWaiting'), type: 'info' });
-			}
-		} catch (err: unknown) {
-			setNotice({ id, message: getApiErrorMessage(err, t('booking.cancelError')) });
-		}
-	};
+	const sendCancel = (asked: Booking) =>
+		run(
+			() => cancelBooking(asked.id),
+			(canceled) => {
+				setData(canceled);
+				if (bookingActions(canceled, new Date()).canRepeatRefund) tell(t('booking.refundWaiting'));
+			},
+			t('booking.cancelError'),
+		);
 
 	const handleCancel = async (asked: Booking) => {
-		if (await ask(cancelQuestion(asked, t))) await sendCancel();
+		if (await ask(cancelQuestion(asked, t))) await sendCancel(asked);
 	};
 
 	const handleDelete = async (asked: Booking) => {
 		if (!(await ask(deleteBookingQuestion(asked, t)))) return;
-		setNotice(null);
-		const result = await dispatch(deleteBooking(asked.id));
-		if (deleteBooking.rejected.match(result)) {
-			setNotice({ id, message: result.payload ?? t('booking.deleteError') });
-		} else if (openIdRef.current === id) navigate('/my-bookings');
+		await run(
+			() => deleteBooking(asked.id),
+			// «Back» must not open a booking that is gone
+			() => navigate(listPath, { replace: true }),
+			t('booking.deleteError'),
+		);
 	};
 
-	if (loading) return <FormSkeleton />;
-	if (loadError)
-		return (
-			<ErrorState message={getApiErrorMessage(loadError, t('booking.loadError'))} onRetry={load} />
-		);
-	if (!booking) return <p className="text-center">{t('booking.notFoundError')}</p>;
+	const name = localized(
+		booking?.accommodation?.name,
+		booking?.accommodation?.nameUk,
+		i18n.language,
+	);
 
 	return (
-		<div className="container booking-details-page">
-			{notice && notice.id === id && (
+		<div className="account-page">
+			{notice && (
 				<Notification
 					key={notice.message}
 					message={notice.message}
-					type={notice.type ?? 'danger'}
+					type={notice.type}
 					onClose={closeNotice}
 					scrollIntoView
 				/>
 			)}
-			<h1 className="section-heading">{t('booking.detailsTitle')}</h1>
+			<Link to={listPath} className="back-link">
+				← {t('booking.backToList')}
+			</Link>
+			<h1 ref={headingRef} tabIndex={-1}>
+				{name || t('booking.detailsTitle')}
+			</h1>
 
-			<div className="details-grid">
-				<BookingSummary booking={booking} />
-				<BookingActions
-					booking={booking}
-					onCancel={() => handleCancel(booking)}
-					onRepeatRefund={sendCancel}
-					onDelete={() => handleDelete(booking)}
-				/>
-			</div>
+			<PageState
+				isLoading={loading}
+				error={error ? getApiErrorMessage(error, t('booking.loadError')) : null}
+				onRetry={load}
+				isEmpty={!booking}
+				skeleton={<FormSkeleton />}
+				empty={<p>{t('booking.notFoundError')}</p>}
+			>
+				{booking && (
+					<>
+						<BookingBadges booking={booking} />
+						<div className="booking-columns">
+							<BookingSummary booking={booking} />
+							<BookingActions
+								booking={booking}
+								isSaving={isSaving}
+								onCancel={() => handleCancel(booking)}
+								onRepeatRefund={() => sendCancel(booking)}
+								onDelete={() => handleDelete(booking)}
+							/>
+						</div>
+					</>
+				)}
+			</PageState>
 			{questionWindow}
 		</div>
 	);

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import setupLeaflet from '../utils/leafletConfig';
 import { localized, mapCity } from '../utils/translations';
+import MapControls from './MapControls';
 import 'leaflet/dist/leaflet.css';
 
 setupLeaflet();
@@ -32,8 +33,8 @@ const highlightedIcon = new L.Icon({
 
 type MapItem = {
 	id: number;
-	latitude: number;
-	longitude: number;
+	latitude: number | null;
+	longitude: number | null;
 	name?: string;
 	city?: string;
 	[key: string]: unknown;
@@ -85,11 +86,13 @@ const BaseMap = <T extends MapItem>({
 				center={defaultPosition}
 				zoom={6}
 				scrollWheelZoom={true}
+				zoomControl={false}
 				style={{ height: '100%', width: '100%' }}
 				ref={(mapInstance) => {
 					mapRef.current = mapInstance;
 				}}
 			>
+				<MapControls />
 				<TileLayer
 					url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 					attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -99,10 +102,13 @@ const BaseMap = <T extends MapItem>({
 					if (!acc.latitude || !acc.longitude) return null;
 
 					const isHighlighted = highlightedId && acc.id === highlightedId;
+					const name = localized(acc.name, acc.nameUk as string | undefined, lang);
 
 					return (
 						<Marker
-							key={acc.id}
+							// Leaflet reads the name of a pin only once
+							key={`${acc.id} ${name}`}
+							alt={name || t('accommodations.noName')}
 							position={[acc.latitude, acc.longitude]}
 							icon={isHighlighted ? highlightedIcon : defaultIcon}
 						>
@@ -111,7 +117,7 @@ const BaseMap = <T extends MapItem>({
 									renderPopup(acc)
 								) : (
 									<div>
-										<strong>{localized(acc.name, acc.nameUk as string | undefined, lang)}</strong>
+										<strong>{name}</strong>
 										<div>{mapCity(acc.city, t)}</div>
 									</div>
 								)}

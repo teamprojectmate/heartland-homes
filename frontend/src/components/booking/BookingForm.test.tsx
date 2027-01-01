@@ -6,7 +6,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBookedDates } from '../../api/accommodations/accommodationService';
-import bookingsService from '../../api/bookings/bookingsService';
+import { createBooking } from '../../api/bookings/bookingsService';
 import authReducer from '../../store/slices/authSlice';
 import bookingsReducer from '../../store/slices/bookingsSlice';
 import type { Accommodation } from '../../types';
@@ -33,7 +33,7 @@ vi.mock('../../api/accommodations/accommodationService', () => ({
 }));
 
 vi.mock('../../api/bookings/bookingsService', () => ({
-	default: { createBooking: vi.fn() },
+	createBooking: vi.fn(),
 }));
 
 const accommodation = { id: 7, dailyRate: 100 } as Accommodation;
@@ -129,13 +129,13 @@ describe('BookingForm', () => {
 
 	it('sends the selected calendar days without a time zone shift', async () => {
 		vi.mocked(getBookedDates).mockResolvedValue([]);
-		vi.mocked(bookingsService.createBooking).mockResolvedValue({ id: 1 } as never);
+		vi.mocked(createBooking).mockResolvedValue({ id: 1 } as never);
 
 		renderForm();
 		await book();
 
 		await waitFor(() =>
-			expect(bookingsService.createBooking).toHaveBeenCalledWith({
+			expect(createBooking).toHaveBeenCalledWith({
 				accommodationId: 7,
 				checkInDate: '2030-10-06',
 				checkOutDate: '2030-10-09',
@@ -151,11 +151,11 @@ describe('BookingForm', () => {
 
 	describe('guests', () => {
 		const guests = () => screen.getByLabelText<HTMLSelectElement>(/^booking\.guests/);
-		const sent = () => vi.mocked(bookingsService.createBooking).mock.calls[0]?.[0];
+		const sent = () => vi.mocked(createBooking).mock.calls[0]?.[0];
 
 		beforeEach(() => {
 			vi.mocked(getBookedDates).mockResolvedValue([]);
-			vi.mocked(bookingsService.createBooking).mockResolvedValue({ id: 1 } as never);
+			vi.mocked(createBooking).mockResolvedValue({ id: 1 } as never);
 		});
 
 		it('are asked from 1 to what the listing takes, and sent as a number', async () => {
@@ -360,7 +360,7 @@ describe('BookingForm', () => {
 
 		beforeEach(() => {
 			vi.mocked(getBookedDates).mockResolvedValue([]);
-			vi.mocked(bookingsService.createBooking).mockReturnValue(
+			vi.mocked(createBooking).mockReturnValue(
 				new Promise((_, reject) => {
 					failBooking = reject;
 				}),
@@ -378,7 +378,7 @@ describe('BookingForm', () => {
 
 		it('does not pull a visitor who has moved on to "My bookings"', async () => {
 			let finishBooking = (_: unknown) => {};
-			vi.mocked(bookingsService.createBooking).mockReturnValue(
+			vi.mocked(createBooking).mockReturnValue(
 				new Promise((resolve) => {
 					finishBooking = resolve as typeof finishBooking;
 				}),

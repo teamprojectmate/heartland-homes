@@ -34,6 +34,7 @@
     font-size: $font-size-sm;
     font-weight: 600;
     color: var(--tone-danger-text);
+    scroll-margin-block: 6rem 5rem; // between the header and the button under it
   }
 
   // With the other filters open the dates are far from the button: the hint stands next to it
@@ -169,6 +170,10 @@
 
   &:hover {
     background: var(--bg-surface-hover);
+  }
+
+  &:has([aria-invalid='true']) {
+    box-shadow: inset 0 0 0 1px var(--tone-danger-text);
   }
 
   &:focus-within {
@@ -388,6 +393,14 @@
   &:hover {
     background: var(--bg-surface-hover);
   }
+}
+
+// Something chosen behind the closed button is not applied yet
+.filter-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentcolor;
+  border-radius: 50%;
 }
 
 .btn-filter-reset {

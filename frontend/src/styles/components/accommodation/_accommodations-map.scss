@@ -28,6 +28,21 @@
     }
   }
 
+  .map-popup-open {
+    display: block;
+    width: 100%;
+    margin-bottom: 6px;
+    cursor: pointer;
+    background: none;
+    border: 0;
+
+    img {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+  }
+
   .accommodations-map-wrapper {
     flex: 1;
     height: 300px;

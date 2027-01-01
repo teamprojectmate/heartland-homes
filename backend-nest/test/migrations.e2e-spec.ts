@@ -15,6 +15,7 @@ const FREE_DEMO_DATES = '20261230200000_free_unpaid_demo_dates';
 const GUESTS = '20261231150000_guests_of_a_listing';
 const BOOKING_GUESTS = '20261231180000_guests_of_a_booking';
 const PHOTOS = '20261231210000_photos_and_descriptions';
+const DROP_REFRESH_TOKEN = '20270101120000_drop_refresh_token';
 const MIGRATIONS = join(__dirname, '../prisma/migrations');
 
 const addressOf = (database: string): string => {
@@ -526,4 +527,15 @@ it('old listings get an empty list of photos and no descriptions, and are not ch
 
 	const added = { images: [], description: null, descriptionUk: null };
 	expect(await read()).toEqual(before.map((listing) => ({ ...listing, ...added })));
+});
+
+it('people lose only the old refresh token', async () => {
+	await old.query(`UPDATE users SET "refreshToken" = 'old'`);
+	const read = async () => (await old.query('SELECT * FROM users ORDER BY id')).rows;
+	const [{ refreshToken, ...person }, ...others] = await read();
+	expect([refreshToken, others]).toEqual(['old', []]);
+
+	await old.query(readMigration(DROP_REFRESH_TOKEN));
+
+	expect(await read()).toEqual([person]);
 });

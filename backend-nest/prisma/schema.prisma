@@ -52,17 +52,15 @@ enum DemoKind {
 // ── Models ──
 
 model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  password     String
-  firstName    String
-  lastName     String
-  role         Role     @default(CUSTOMER)
-  /// Not used any more: the code does not know this column, and a later migration drops it
-  refreshToken String? @ignore
-  isDemo       Boolean  @default(false)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      Role     @default(CUSTOMER)
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   accommodations Accommodation[]
   bookings       Booking[]

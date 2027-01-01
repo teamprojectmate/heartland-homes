@@ -17,21 +17,6 @@
     border-color 0.2s ease;
 }
 
-// Grid
-.cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.5rem;
-  align-items: stretch;
-  max-width: $max-width-2xl;
-  padding-inline: clamp($container-pad-min, 3.5vw, $container-pad-max);
-  margin-inline: auto;
-
-  @media (max-width: $breakpoint-sm) {
-    grid-template-columns: 1fr;
-  }
-}
-
 // Variants
 .card-custom {
   @extend %card-base;

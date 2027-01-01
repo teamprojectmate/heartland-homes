@@ -191,7 +191,7 @@ describe('the list of what waits', () => {
 		fireEvent.click(screen.getAllByRole('link', { name: 'Review' })[1]);
 		fireEvent.click(await screen.findByRole('link', { name: 'Edit' }));
 		expect(address()).toBe('/admin/accommodations/edit/12');
-		fireEvent.click(await screen.findByRole('link', { name: /Back to list/ }));
+		fireEvent.click(await screen.findByRole('link', { name: 'Cancel' }));
 		expect(address()).toBe('/admin/review?page=2');
 	});
 

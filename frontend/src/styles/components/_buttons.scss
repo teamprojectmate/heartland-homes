@@ -98,14 +98,6 @@
 }
 
 // sizes
-.btn-sm {
-  @extend %btn;
-
-  min-height: clamp(36px, 5vw, 40px);
-  padding: 0.45rem 0.75rem;
-  font-size: 0.92rem;
-}
-
 .btn-lg {
   @extend %btn;
 

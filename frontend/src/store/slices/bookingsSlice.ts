@@ -1,153 +1,54 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import bookingsService from '../../api/bookings/bookingsService';
-import type { Booking, CreateBookingPayload, PaginatedResponse } from '../../types';
+import { createBooking as createBookingService } from '../../api/bookings/bookingsService';
+import type { Booking, CreateBookingPayload } from '../../types';
 import { getApiErrorMessage, MAY_BE_DONE } from '../../utils/accommodationPayload';
 
 type BookingsState = {
-	bookings: Booking[];
-	/** Loading of a list. */
-	status: string;
 	createStatus: string;
-	/** A failed load: stays on the page until the next try. */
-	loadError: string | null;
 	/** A failed action: shown over the page. */
 	error: string | null;
-	page: number;
-	totalPages: number;
-	totalElements: number;
 };
 
 const initialState: BookingsState = {
-	bookings: [],
-	status: 'idle',
 	createStatus: 'idle',
-	loadError: null,
 	error: null,
-	page: 0,
-	totalPages: 0,
-	totalElements: 0,
 };
 
-function updatePageState(state: BookingsState, payload: PaginatedResponse<Booking>) {
-	state.bookings = payload.content;
-	state.page = payload.page;
-	state.totalPages = payload.totalPages;
-	state.totalElements = payload.totalElements;
-}
-
-function replaceBooking(state: BookingsState, booking: Booking) {
-	state.bookings = state.bookings.map((b) => (b.id === booking.id ? booking : b));
-}
-
-function removeBooking(state: BookingsState, id: number) {
-	state.bookings = state.bookings.filter((b) => b.id !== id);
-	state.totalElements = Math.max(0, state.totalElements - 1);
-	state.totalPages = Math.ceil(state.totalElements / 5);
-}
-
-// Create booking
 export const createBooking = createAsyncThunk<
 	Booking,
 	CreateBookingPayload,
 	{ rejectValue: string }
 >('bookings/createBooking', async (bookingData, { rejectWithValue }) => {
 	try {
-		return await bookingsService.createBooking(bookingData);
+		return await createBookingService(bookingData);
 	} catch (err: unknown) {
 		return rejectWithValue(getApiErrorMessage(err, 'Failed to create booking', MAY_BE_DONE));
 	}
 });
 
-//  Fetch my bookings (current user)
-export const fetchMyBookings = createAsyncThunk(
-	'bookings/fetchMyBookings',
-	// biome-ignore lint/suspicious/noConfusingVoidType: RTK requires void for optional thunk args
-	async (args: { page?: number; size?: number } | void, { rejectWithValue }) => {
-		const { page = 0, size = 5 } = args || {};
-		try {
-			return await bookingsService.fetchMyBookings(page, size);
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to fetch my bookings'));
-		}
-	},
-);
-
-// Cancel booking (user)
-export const cancelBooking = createAsyncThunk<Booking, number, { rejectValue: string }>(
-	'bookings/cancelBooking',
-	async (id, { rejectWithValue }) => {
-		try {
-			return await bookingsService.cancelBooking(id);
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to cancel booking'));
-		}
-	},
-);
-
-//  Delete booking (admin)
-export const deleteBooking = createAsyncThunk<number, number, { rejectValue: string }>(
-	'bookings/deleteBooking',
-	async (id, { rejectWithValue }) => {
-		try {
-			await bookingsService.deleteBooking(id);
-			return id;
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to delete booking'));
-		}
-	},
-);
-
 const bookingsSlice = createSlice({
 	name: 'bookings',
 	initialState,
 	reducers: {
-		setPage: (state, action) => {
-			state.page = action.payload;
-		},
 		clearBookingsError: (state) => {
 			state.error = null;
 		},
 	},
 	extraReducers: (builder) => {
 		builder
-			// Create booking
 			.addCase(createBooking.pending, (state) => {
 				state.createStatus = 'loading';
 				state.error = null;
 			})
-			.addCase(createBooking.fulfilled, (state, action) => {
+			.addCase(createBooking.fulfilled, (state) => {
 				state.createStatus = 'succeeded';
-				state.bookings.push(action.payload);
-				state.totalElements += 1;
-				state.totalPages = Math.ceil(state.totalElements / 5);
 			})
 			.addCase(createBooking.rejected, (state, { payload }) => {
 				state.createStatus = 'failed';
-				state.error = (payload as string) ?? null;
-			})
-			// Fetch my bookings
-			.addCase(fetchMyBookings.pending, (state) => {
-				state.status = 'loading';
-				state.loadError = null;
-			})
-			.addCase(fetchMyBookings.fulfilled, (state, action) => {
-				state.status = 'succeeded';
-				updatePageState(state, action.payload);
-			})
-			.addCase(fetchMyBookings.rejected, (state, { payload }) => {
-				state.status = 'failed';
-				state.loadError = (payload as string) ?? null;
-			})
-			// Cancel booking: it stays in the list, with the new state of its payment
-			.addCase(cancelBooking.fulfilled, (state, action) => {
-				replaceBooking(state, action.payload);
-			})
-			// Delete booking — remove from list
-			.addCase(deleteBooking.fulfilled, (state, action) => {
-				removeBooking(state, action.payload);
+				state.error = payload ?? null;
 			});
 	},
 });
 
-export const { setPage, clearBookingsError } = bookingsSlice.actions;
+export const { clearBookingsError } = bookingsSlice.actions;
 export default bookingsSlice.reducer;

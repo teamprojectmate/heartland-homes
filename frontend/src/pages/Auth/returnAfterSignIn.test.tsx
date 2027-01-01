@@ -41,6 +41,10 @@ const LISTING = {
 const day = (daysAhead: number) => addDays(new Date(), daysAhead);
 const DATES = `checkIn=${toDateKey(day(40))}&checkOut=${toDateKey(day(43))}`;
 
+// jsdom does not scroll
+const scrollIntoView = vi.fn();
+Element.prototype.scrollIntoView = scrollIntoView;
+
 let role = 'CUSTOMER';
 const get = vi.spyOn(api, 'get');
 const post = vi.spyOn(api, 'post');
@@ -85,7 +89,7 @@ const open = (address: string) => {
 	const page = within(container);
 	routers.push(router);
 	const addressNow = () => router.state.location.pathname + router.state.location.search;
-	return { container, page, addressNow };
+	return { container, page, addressNow, router };
 };
 
 const fill = (placeholder: string, value: string) =>
@@ -132,7 +136,7 @@ beforeEach(() => {
 	role = 'CUSTOMER';
 	localStorage.setItem('theme', 'light'); // without it the header asks matchMedia, which jsdom lacks
 	store.dispatch(setUser(null));
-	Element.prototype.scrollIntoView = vi.fn(); // jsdom does not scroll
+	scrollIntoView.mockClear();
 	get.mockReset().mockImplementation(async (url) => {
 		if (url === '/accommodations/7') return { data: LISTING };
 		if (url === '/accommodations/7/booked-dates') return { data: [] };
@@ -197,7 +201,7 @@ describe('after sign-in', () => {
 		await choose(container);
 		expect(window.history.length).toBe(steps);
 		expect(screen.getByText(`Free cancellation until ${inText(39)}, inclusive.`)).toBeVisible();
-		const address = `/accommodations/7?from=mail&guests=3&${DATES}`;
+		const address = `/accommodations/7?from=mail&checkIn=${toDateKey(day(40))}&guests=3&checkOut=${toDateKey(day(43))}`;
 		expect(addressNow()).toBe(address);
 
 		fireEvent.click(linkInPage(name, link));
@@ -207,6 +211,79 @@ describe('after sign-in', () => {
 		expect(addressNow()).toBe(address);
 		expect(chosen()).toEqual([shown(40), shown(43), '3']);
 		expect(post.mock.calls.map(([url]) => url)).toEqual(['/auth/login']); // nothing booked by itself
+	});
+
+	it('a check-in without a check-out is still there too', async () => {
+		const { container, addressNow } = open('/accommodations/7');
+		await screen.findByRole('heading', { name: 'House' });
+		const field = screen.getByLabelText('Check-in date');
+		fireEvent.change(field, { target: { value: shown(40) } });
+		fireEvent.blur(field);
+		fireEvent.click(linkInPage('Sign in to book', '.btn'));
+		await signIn(container);
+
+		await findBookButton();
+		expect(chosen()).toEqual([shown(40), '', '1']);
+		expect(addressNow()).toBe(`/accommodations/7?checkIn=${toDateKey(day(40))}&guests=1`);
+	});
+
+	it('the filled form is on the screen, once', async () => {
+		const { container, router } = open(`/accommodations/7?${DATES}`);
+		await screen.findByRole('heading', { name: 'House' });
+		expect(scrollIntoView).not.toHaveBeenCalled();
+		fireEvent.click(linkInPage('Sign In', '.nav-desktop *'));
+		await signIn(container);
+
+		await findBookButton();
+		expect(scrollIntoView.mock.contexts).toEqual([
+			container.querySelector('.booking-details-card'),
+		]);
+		// «Back» to this page must not move it again
+		await waitFor(() => expect(router.state.location.state).toBeNull());
+		expect(router.state.location.search).toBe(`?${DATES}`);
+	});
+
+	it('a form with nothing chosen does not move the page', async () => {
+		const { container } = open('/accommodations/7');
+		await screen.findByRole('heading', { name: 'House' });
+		fireEvent.click(linkInPage('Sign In', '.nav-desktop *'));
+		await signIn(container);
+		await findBookButton();
+		expect(scrollIntoView).not.toHaveBeenCalled();
+	});
+
+	it('dates chosen later stay in the address and do not move the page', async () => {
+		const { container, addressNow } = open('/accommodations/7');
+		await screen.findByRole('heading', { level: 1, name: 'House' });
+		fireEvent.click(linkInPage('Sign in to book', '.btn'));
+		await signIn(container);
+		await findBookButton();
+
+		await choose(container);
+		await waitFor(() => expect(addressNow()).toContain('checkOut='));
+		expect(addressNow()).toContain('checkIn=');
+		expect(addressNow()).toContain('guests=3');
+		expect(scrollIntoView).not.toHaveBeenCalled();
+	});
+
+	it('a late answer to a booking does not take away a visitor who is leaving', async () => {
+		let answer = () => {};
+		store.dispatch(setUser({ id: 1, cleanRole: 'CUSTOMER' }));
+		post.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = () => resolve({ data: { id: 1 } });
+				}),
+		);
+		const { addressNow } = open(`/accommodations/7?${DATES}&guests=2`);
+		fireEvent.click(await findBookButton());
+		await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+
+		// The address has changed, the next page is still loading
+		window.history.pushState(null, '', '/faq');
+		await act(async () => answer());
+		expect(window.location.pathname).toBe('/faq');
+		expect(addressNow()).not.toContain('/my-bookings');
 	});
 
 	it('a late answer about taken dates does not pull back a visitor who is leaving', async () => {
@@ -267,6 +344,30 @@ describe('after sign-in', () => {
 			await signIn(container);
 			await findBookButton();
 		};
+
+		it('which closes with Escape, its button and a press beside it, not inside it', async () => {
+			const { container, dialog } = await openWindow('/accommodations');
+			const shownWindow = () => container.querySelector('dialog');
+			expect(shownWindow()).toHaveAccessibleName('Accommodation Details');
+			expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+			fireEvent.click(dialog);
+			expect(shownWindow()).toBeInTheDocument();
+
+			const openAgain = () =>
+				fireEvent.click(within(screen.getByRole('region', { name: 'map' })).getByRole('button'));
+			// The browser closes it by itself on Escape
+			await act(async () => shownWindow()?.close());
+			expect(shownWindow()).not.toBeInTheDocument();
+			openAgain();
+			// Closed before it is removed: only then the browser gives the focus back
+			const close = vi.spyOn(shownWindow() as HTMLDialogElement, 'close');
+			fireEvent.click(shownWindow() as HTMLElement);
+			expect(shownWindow()).not.toBeInTheDocument();
+			expect(close).toHaveBeenCalledTimes(1);
+			openAgain();
+			fireEvent.click(within(shownWindow() as HTMLElement).getByRole('button', { name: 'Close' }));
+			expect(shownWindow()).not.toBeInTheDocument();
+		});
 
 		it('the visitor gets the page of that listing', async () => {
 			const { container, dialog, addressNow } = await openWindow('/accommodations?city=Kyiv');

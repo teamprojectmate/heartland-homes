@@ -25,7 +25,8 @@ const paymentStatusKeys: Record<PaymentState, { i18nKey: string; className: stri
 	PENDING: { i18nKey: 'status.awaitingPayment', className: 'badge-status-pending' },
 	PAID: { i18nKey: 'status.paid', className: 'badge-status-paid' },
 	FAILED: { i18nKey: 'status.paymentFailed', className: 'badge-status-failed' },
-	CANCELED: { i18nKey: 'status.cancelled', className: 'badge-status-canceled' },
+	// The Stripe page was closed without a payment
+	CANCELED: { i18nKey: 'status.unpaid', className: 'badge-status-canceled' },
 	WAITING_FOR_REFUND: { i18nKey: 'status.waitingForRefund', className: 'badge-status-pending' },
 	REFUND_FAILED: { i18nKey: 'status.refundFailed', className: 'badge-status-failed' },
 	REFUNDED: { i18nKey: 'status.refunded', className: 'badge-status-refunded' },

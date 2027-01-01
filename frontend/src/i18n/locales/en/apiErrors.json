@@ -30,7 +30,6 @@
 		"Failed to fetch bookings": "Failed to load bookings",
 		"Failed to fetch my bookings": "Failed to load your bookings",
 		"Failed to update booking status": "Failed to update booking status",
-		"Failed to cancel booking": "Failed to cancel booking",
 		"Failed to delete booking": "Failed to delete booking",
 		"Failed to create payment": "Failed to create payment",
 		"Failed to fetch payments": "Failed to load payments",

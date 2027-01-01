@@ -70,7 +70,7 @@ export const closeSession = (): void => {
 const leavePage = () => {
 	token = null;
 	mark = readMark();
-	// Before the reload: the warning about unsaved changes lets a person stop it
+	// Before the reload: a changed form would ask about it while the session looks alive
 	handlers?.left();
 	window.location.reload();
 	restoreSession();

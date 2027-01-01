@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useListKeys } from './useListKeys';
 
 type Option = { value: string; label: string; icon?: LucideIcon };
 
@@ -57,6 +58,9 @@ const OptionSelect = (props: OptionSelectProps) => {
 	const look = LOOKS[props.look];
 	const [open, setOpen] = useState(false);
 	const fieldRef = useRef<HTMLDivElement>(null);
+	const buttonRef = useRef<HTMLButtonElement>(null);
+	const listRef = useRef<HTMLDivElement>(null);
+	const items: Option[] = [{ value: '', label: anyLabel }, ...options];
 	const selected = options.find((option) => option.value === value);
 
 	useEffect(() => {
@@ -67,15 +71,26 @@ const OptionSelect = (props: OptionSelectProps) => {
 		return () => document.removeEventListener('mousedown', handleClickOutside);
 	}, []);
 
-	const choose = (next: string) => {
-		onChange(next);
+	const close = () => {
+		buttonRef.current?.focus();
 		setOpen(false);
 	};
+	const choose = (next: string) => {
+		onChange(next);
+		close();
+	};
+	const handleKeyDown = useListKeys({
+		isOpen: open,
+		listRef,
+		close,
+		choose: (index) => choose(items[index].value),
+	});
 
 	return (
 		<div className={look.field} ref={fieldRef}>
 			<label htmlFor={id}>{label}</label>
 			<button
+				ref={buttonRef}
 				type="button"
 				id={id}
 				className={look.trigger}
@@ -89,18 +104,23 @@ const OptionSelect = (props: OptionSelectProps) => {
 				<Chevron open={open} size={look.chevronSize} />
 			</button>
 			{open && (
-				<div className={look.dropdown} role="listbox">
-					{[{ value: '', label: anyLabel }, ...options].map((option: Option) => (
+				<div
+					ref={listRef}
+					className={look.dropdown}
+					role="listbox"
+					aria-label={label}
+					tabIndex={-1}
+					onKeyDown={handleKeyDown}
+				>
+					{items.map((option) => (
+						// biome-ignore lint/a11y/useKeyWithClickEvents: the list above listens to the keyboard
 						<div
 							key={option.value}
 							role="option"
-							tabIndex={0}
+							tabIndex={-1}
 							aria-selected={value === option.value}
 							className={`dropdown-item ${value === option.value ? 'active' : ''}`}
 							onClick={() => choose(option.value)}
-							onKeyDown={(e) => {
-								if (e.key === 'Enter' || e.key === ' ') choose(option.value);
-							}}
 						>
 							<OptionLabel icon={option.icon} label={option.label} />
 						</div>

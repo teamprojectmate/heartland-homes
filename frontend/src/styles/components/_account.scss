@@ -1,0 +1,76 @@
+@use '../abstract/variables' as *;
+@use '../abstract/mixins' as *;
+
+// The pages of a guest: own bookings, one booking, own payments
+.account-page {
+  @include page-width;
+  @include calm-badges;
+
+  padding-block: $spacer-lg;
+  overflow-wrap: anywhere;
+
+  @media (width < #{$breakpoint-md}) {
+    padding-block: $spacer;
+  }
+
+  h1 {
+    @include page-title;
+
+    margin-bottom: $spacer-md;
+  }
+
+  // Its row has the margin
+  .admin-heading h1 {
+    margin-bottom: 0;
+  }
+
+  // Right under the heading
+  > .badge-group {
+    margin-block: -0.5rem $spacer-md;
+  }
+
+  > .notification {
+    margin-bottom: $spacer-sm;
+  }
+}
+
+.account-rows {
+  display: grid;
+  gap: $spacer-sm;
+  list-style: none;
+}
+
+.account-row-skeleton {
+  height: 170px;
+
+  // As high as a payment
+  &.low {
+    height: 5.25rem;
+  }
+}
+
+.account-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--card-border);
+  border-radius: $radius;
+  box-shadow: var(--shadow-card);
+
+  h2 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+    color: var(--text-heading);
+  }
+}
+
+.account-muted {
+  font-size: $font-size-sm;
+  color: var(--text-secondary);
+}
+
+.account-price {
+  font-size: $font-size-lg;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-heading);
+  white-space: nowrap;
+}

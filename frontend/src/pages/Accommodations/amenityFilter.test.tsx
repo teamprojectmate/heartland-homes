@@ -136,7 +136,33 @@ describe('the filter by amenities', () => {
 		await open('/accommodations?bedrooms=2&amenities=Parking,Shelter', 'Found by Parking,Shelter');
 		fireEvent.click(box('Pool'));
 		press('Hide filters');
-		expect(screen.getByRole('button', { name: 'More filters (3)' })).toBeInTheDocument();
+		expect(
+			screen.getByRole('button', {
+				name: 'More filters (3) there are changes that are not applied',
+			}),
+		).toBeInTheDocument();
+	});
+
+	it('a dot on the closed button only while something is not applied', async () => {
+		await open('/accommodations?amenities=Kitchen,Pool', 'Found by Kitchen,Pool');
+		const dot = () => screen.queryByRole('img', { name: 'there are changes that are not applied' });
+		const button = () => screen.getByRole('button', { name: /filters/ });
+		expect(button()).toHaveAttribute('aria-controls', 'more-filters');
+		// Off and on again: the order of the ticks is not a change
+		fireEvent.click(box('Kitchen'));
+		fireEvent.click(box('Kitchen'));
+		fireEvent.click(button());
+		expect(dot()).not.toBeInTheDocument();
+		expect(button()).not.toHaveAttribute('aria-controls');
+
+		fireEvent.click(button());
+		fireEvent.click(box('Kitchen'));
+		expect(dot()).not.toBeInTheDocument();
+		fireEvent.click(button());
+		expect(dot()).toBeInTheDocument();
+		press('Apply');
+		await screen.findByText('Found by Pool');
+		expect(dot()).not.toBeInTheDocument();
 	});
 
 	it('Reset empties it, also a tick that was never searched', async () => {

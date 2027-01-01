@@ -6,10 +6,11 @@ export const createBooking = async (bookingData: CreateBookingPayload): Promise<
 	return response.data;
 };
 
-export const fetchMyBookings = async (page = 0, size = 5): Promise<PaginatedResponse<Booking>> => {
-	const response = await api.get<PaginatedResponse<Booking>>('/bookings/my', {
-		params: { page, size },
-	});
+export const fetchMyBookings = async (
+	params: { page: number; size: number },
+	signal?: AbortSignal,
+): Promise<PaginatedResponse<Booking>> => {
+	const response = await api.get<PaginatedResponse<Booking>>('/bookings/my', { params, signal });
 	return response.data;
 };
 
@@ -40,15 +41,3 @@ export const cancelBooking = async (id: number): Promise<Booking> => {
 export const deleteBooking = async (id: number): Promise<void> => {
 	await api.delete(`/bookings/${id}`);
 };
-
-const bookingsService = {
-	createBooking,
-	fetchMyBookings,
-	fetchBookings,
-	fetchBookingById,
-	updateBookingStatus,
-	cancelBooking,
-	deleteBooking,
-};
-
-export default bookingsService;

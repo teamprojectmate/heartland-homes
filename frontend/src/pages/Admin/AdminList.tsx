@@ -75,7 +75,7 @@ const AdminList = <Row extends { id: number }, Status extends string>({
 			<PageState
 				isLoading={list.isLoading}
 				error={list.loadError}
-				onRetry={list.reload}
+				onRetry={list.retry}
 				isEmpty={list.rows.length === 0}
 				skeleton={<TableSkeleton rows={5} columns={4} />}
 				empty={
@@ -85,7 +85,7 @@ const AdminList = <Row extends { id: number }, Status extends string>({
 					/>
 				}
 			>
-				{list.reloadError && <ErrorState message={list.reloadError} onRetry={list.reload} />}
+				{list.reloadError && <ErrorState message={list.reloadError} onRetry={list.retry} />}
 				<AdminTable
 					name={title}
 					columns={columns}

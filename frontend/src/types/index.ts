@@ -23,27 +23,28 @@ export type User = {
 export type Accommodation = {
 	id: number;
 	name: string;
-	nameUk?: string;
+	nameUk?: string | null;
 	type: AccommodationType;
 	status: AccommodationStatus;
 	city: string;
 	address: string;
-	latitude: number;
-	longitude: number;
-	bedrooms: number;
+	latitude: number | null;
+	longitude: number | null;
+	bedrooms: number | null;
 	/** `null`: the owner has not said. No key at all: the API does not know guests yet */
 	maxGuests?: number | null;
 	dailyRate: number;
 	amenities: string[];
 	imageUrl: string;
-	image?: string;
+	image?: string | null;
 	/** Only in the answer with one listing, as `images` */
 	description?: string | null;
 	descriptionUk?: string | null;
 	userId?: number;
-	size?: number;
-	location?: string;
-	locationUk?: string;
+	/** A free text, usually «55m²» */
+	size?: string | null;
+	location?: string | null;
+	locationUk?: string | null;
 	images?: string[];
 	/** Only in the answer to a search with dates */
 	stay?: { nights: number; total: number };
