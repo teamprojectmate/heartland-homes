@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it } from 'vitest';
@@ -8,12 +8,12 @@ import type { Booking, BookingStatus, PaymentStatus } from '../../types';
 import BookingActions from './BookingActions';
 
 it.each<[BookingStatus, PaymentStatus | undefined, string[]]>([
-	['PENDING', undefined, ['Pay', 'Cancel']],
-	['PENDING', 'PENDING', ['Pay', 'Cancel']],
-	['PENDING', 'FAILED', ['Pay', 'Cancel']],
-	['PENDING', 'PAID', ['Cancel']],
-	['CONFIRMED', undefined, ['Pay', 'Cancel']],
-	['CONFIRMED', 'PAID', ['Cancel']],
+	['PENDING', undefined, ['Pay', 'Cancel the booking']],
+	['PENDING', 'PENDING', ['Pay', 'Cancel the booking']],
+	['PENDING', 'FAILED', ['Pay', 'Cancel the booking']],
+	['PENDING', 'PAID', ['Cancel the booking']],
+	['CONFIRMED', undefined, ['Pay', 'Cancel the booking']],
+	['CONFIRMED', 'PAID', ['Cancel the booking']],
 	['COMPLETED', 'PAID', []],
 	['CANCELED', undefined, ['Delete']],
 	['CANCELED', 'CANCELED', []],
@@ -29,11 +29,12 @@ it.each<[BookingStatus, PaymentStatus | undefined, string[]]>([
 		checkInDate: '2099-06-01',
 		checkOutDate: '2099-06-05',
 	};
-	render(
+	const { container } = render(
 		<Provider store={store}>
 			<MemoryRouter>
 				<BookingActions
 					booking={booking as Booking}
+					isSaving={false}
 					onCancel={() => {}}
 					onRepeatRefund={() => {}}
 					onDelete={() => {}}
@@ -41,7 +42,6 @@ it.each<[BookingStatus, PaymentStatus | undefined, string[]]>([
 			</MemoryRouter>
 		</Provider>,
 	);
-	expect(screen.queryAllByRole('button').map((button) => button.textContent?.trim())).toEqual(
-		buttons,
-	);
+	const shown = [...container.querySelectorAll('a, button')].map(({ textContent }) => textContent);
+	expect(shown).toEqual(buttons);
 });

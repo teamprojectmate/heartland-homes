@@ -121,7 +121,7 @@ it.each([
 	['listing', AccommodationDetails, NIGHT, 1],
 	['own listings', MyAccommodations, NIGHT, 1],
 	['own bookings', MyBookings, STAY, 1],
-	['booking', BookingDetails, STAY, 2],
+	['booking', BookingDetails, STAY, 1],
 	['own payments', PaymentsList, PAID, 1],
 	['listings of the manager', AdminAccommodations, NIGHT, 1],
 	['bookings of the manager', AdminBookings, STAY, 1],
@@ -137,8 +137,8 @@ it.each([
 });
 
 it.each([
-	['own bookings', MyBookings, '.booking-card-price'],
-	['booking', BookingDetails, '.total-price .price'],
+	['own bookings', MyBookings, '.account-price'],
+	['booking', BookingDetails, '.account-price'],
 	['bookings of the manager', AdminBookings, 'td[data-label="Amount"]'],
 	['booking of the manager', AdminBookingDetails, '.booking-details-content p:nth-child(3)'],
 ])('%s: without a saved total there is a dash, not a price of our own', async (_, Page, place) => {
@@ -191,7 +191,7 @@ it.each([
 
 it('a booking card without a price shows a dash', () => {
 	const page = open(<BookingCard booking={{ ...booking, totalPrice: undefined } as never} />);
-	expect(page.querySelector('.booking-card-price')).toHaveTextContent(/^—$/);
+	expect(page.querySelector('.account-price')).toHaveTextContent(/^—$/);
 });
 
 describe('checkout', () => {
@@ -233,9 +233,9 @@ describe('guests of a booking', () => {
 	};
 
 	it.each(pages)('%s: the number is written', async (_, Page) => {
-		expect(await openWith(Page, 3)).toHaveTextContent('Guests: 3');
+		expect(await openWith(Page, 3)).toHaveTextContent(/Guests:? ?3/);
 		await act(() => i18n.changeLanguage('uk'));
-		expect(document.body).toHaveTextContent('Гості: 3');
+		expect(document.body).toHaveTextContent(/Гості:? ?3/);
 	});
 
 	it.each(pages)('%s: an old booking has no line about guests', async (_, Page) => {

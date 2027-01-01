@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
-import paymentsReducer, { fetchPaymentsByUser } from '../../store/slices/paymentsSlice';
+import paymentsReducer from '../../store/slices/paymentsSlice';
 import AdminPayments from './AdminPayments';
 
 const SIZE = 5;
@@ -137,26 +137,3 @@ it('asks for the same page again after a failed load', async () => {
 	await row(6);
 	expect(asked().map(({ page }) => page)).toEqual([1, 1]);
 });
-
-it.each(['answer', 'error'] as const)(
-	'a late load of own payments changes nothing: %s',
-	async (kind) => {
-		const load = (page: number) => fetchPaymentsByUser({ userId: 1, pageable: { page } });
-		let finish = () => {};
-		get.mockReturnValueOnce(
-			new Promise((resolve, reject) => {
-				finish = () =>
-					kind === 'answer' ? resolve(answer({ page: 0 })) : reject(new Error('late'));
-			}),
-		);
-		const { dispatch, getState } = configureStore({ reducer: { payments: paymentsReducer } });
-		const slow = dispatch(load(0));
-		get.mockResolvedValue(answer({ page: 2 }));
-		await dispatch(load(2));
-		const before = getState().payments;
-		expect(before).toMatchObject({ fetchStatus: 'succeeded', payments: [{ id: 11 }, { id: 12 }] });
-		finish();
-		await slow;
-		expect(getState().payments).toEqual(before);
-	},
-);

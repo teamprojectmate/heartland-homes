@@ -118,7 +118,7 @@ const AdminEditAccommodation = () => {
 
 	return (
 		<>
-			<Link to={listPath} className="admin-back">
+			<Link to={listPath} className="back-link">
 				← {t('booking.backToList')}
 			</Link>
 			<form onSubmit={handleSubmit(onSubmit)} className="admin-form">

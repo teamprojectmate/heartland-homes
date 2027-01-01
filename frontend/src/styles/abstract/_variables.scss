@@ -65,7 +65,7 @@ $status-tones: (
   confirmed: success,
   paid: success,
   permitted: success,
-  canceled: danger,
+  canceled: neutral,
   rejected: danger,
   failed: danger,
   completed: info,
@@ -116,5 +116,11 @@ $button-variants: (
     fg: var(--text-on-danger),
     bd: var(--danger-solid),
     hover-bg: var(--danger-solid-hover)
+  ),
+  danger-outline: (
+    bg: transparent,
+    fg: var(--tone-danger-text),
+    bd: var(--tone-danger-text),
+    hover-bg: var(--tone-danger-bg)
   )
 );

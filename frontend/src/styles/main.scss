@@ -20,6 +20,7 @@
 
 // 5) components
 @use './components/accommodation/index' as *;
+@use './components/account' as *;
 @use './components/admin/index' as *;
 @use './components/booking/index' as *;
 @use './components/connection-status' as *;

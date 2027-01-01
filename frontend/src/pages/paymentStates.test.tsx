@@ -5,7 +5,6 @@ import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/axios';
-import BookingCard from '../components/booking/BookingCard';
 import i18n from '../i18n';
 import authReducer from '../store/slices/authSlice';
 import bookingsReducer from '../store/slices/bookingsSlice';
@@ -100,7 +99,7 @@ describe('a payment has one name everywhere', () => {
 		['PENDING', { payment: { status: 'PENDING' } }, 'Awaiting payment', 'Очікує оплату'],
 		['PAID', { payment: PAID }, 'Paid', 'Оплачено'],
 		['FAILED', { payment: { status: 'FAILED' } }, 'Payment failed', 'Помилка оплати'],
-		['CANCELED', { payment: { status: 'CANCELED' } }, 'Cancelled', 'Скасовано'],
+		['CANCELED', { payment: { status: 'CANCELED' } }, 'Unpaid', 'Не оплачено'],
 		[
 			'not back yet',
 			{ status: 'CANCELED', payment: PAID },
@@ -119,7 +118,6 @@ describe('a payment has one name everywhere', () => {
 			// These pages have nothing to show then
 			if (!fields.payment && ['payment', 'own payments', 'payments of the manager'].includes(place))
 				continue;
-			if (fields.status === 'CANCELED' && place === 'own bookings') continue;
 
 			serve(stay(fields));
 			const opened = open(PLACES[place]);
@@ -132,11 +130,6 @@ describe('a payment has one name everywhere', () => {
 		}
 	});
 
-	it('the card names a waiting refund too, although the list hides canceled bookings', () => {
-		open(() => <BookingCard booking={stay({ status: 'CANCELED', payment: PAID }) as never} />);
-		expect(screen.getByText('Waiting for refund')).toBeVisible();
-	});
-
 	it('the manager can filter by each of them, also by the refunded ones', async () => {
 		serve(stay({ payment: PAID }));
 		open(AdminPayments, 'MANAGER');
@@ -147,7 +140,7 @@ describe('a payment has one name everywhere', () => {
 			'Paid',
 			'Refunded',
 			'Payment failed',
-			'Cancelled',
+			'Unpaid',
 		]);
 		fireEvent.change(screen.getByRole('combobox'), { target: { value: 'REFUNDED' } });
 		await waitFor(() =>
@@ -158,6 +151,10 @@ describe('a payment has one name everywhere', () => {
 		);
 	});
 });
+
+/** `getByText` reads a no-break space as an ordinary one, so the whole text is compared. */
+const exactly = (text: string) => (_: string, element: Element | null) =>
+	element?.textContent === text;
 
 const MANAGER_PLACES = ['bookings of the manager', 'booking of the manager'] as const;
 
@@ -175,7 +172,6 @@ it.each([
 	['refunded', { status: 'CANCELED', payment: { status: 'REFUNDED' } }, false],
 ])('"Pay" is the same on four pages: %s', async (_, fields: Fields, canPay) => {
 	for (const place of ['own bookings', 'booking', 'payment', 'own payments'] as const) {
-		if (fields.status === 'CANCELED' && place === 'own bookings') continue;
 		serve(stay(fields));
 		const opened = open(PLACES[place]);
 		await waitFor(() => expect(opened, place).toHaveTextContent('House'));
@@ -200,13 +196,11 @@ describe('until when an unpaid booking is held', () => {
 		await seeHouse(place, { status: 'PENDING', createdAt: createdAt.toISOString() });
 		const end = new Date(createdAt.getTime() + 30 * 60_000);
 		expect(
-			screen.getByText(
-				`We hold your booking until ${formatDayAndTime(end)}. If it is not paid by then, the dates become free again.`,
-			),
+			screen.getByText(exactly(`Pay by ${formatDayAndTime(end)}, or the dates become free again.`)),
 		).toBeVisible();
 		await act(() => i18n.changeLanguage('uk'));
 		expect(
-			screen.getByText(new RegExp(`Тримаємо ваше бронювання до ${formatDayAndTime(end)}`)),
+			screen.getByText(exactly(`Оплатіть до ${formatDayAndTime(end)}, інакше дати звільняться.`)),
 		).toBeVisible();
 	});
 
@@ -215,7 +209,9 @@ describe('until when an unpaid booking is held', () => {
 		const payment = { ...PAGE, expiresAt: expiresAt.toISOString() };
 		await seeHouse(place, { status: 'PENDING', payment });
 		expect(
-			screen.getByText(new RegExp(`We hold your booking until ${formatDayAndTime(expiresAt)}`)),
+			screen.getByText(
+				exactly(`Pay by ${formatDayAndTime(expiresAt)}, or the dates become free again.`),
+			),
 		).toBeVisible();
 	});
 
@@ -227,9 +223,8 @@ describe('until when an unpaid booking is held', () => {
 		['the time is over', { status: 'PENDING', ...OLD }],
 	])('says nothing: %s', async (_, fields: Fields) => {
 		for (const place of HELD_PLACES) {
-			if (fields.status === 'CANCELED' && place === 'own bookings') continue;
 			await seeHouse(place, fields);
-			expect(screen.queryByText(/We hold your booking/), place).not.toBeInTheDocument();
+			expect(screen.queryByText(/Pay by/), place).not.toBeInTheDocument();
 			cleanup();
 		}
 	});
@@ -239,14 +234,19 @@ it.each([
 	['the stay is ahead', { payment: PAID }, 1],
 	['the guest is already there', { payment: PAID, checkInDate: OVER.checkInDate }, 0],
 	['completed', { status: 'COMPLETED', payment: PAID }, 0],
-])('"Cancel" is the same on the card and on the page: %s', async (_, fields, count) => {
-	for (const place of ['own bookings', 'booking'] as const) {
-		serve(stay(fields));
-		open(PLACES[place]);
-		await screen.findByText('House');
-		expect(screen.queryAllByRole('button', { name: 'Cancel' }), place).toHaveLength(count);
-		cleanup();
-	}
+])('a booking is canceled only on its page, next to the rule: %s', async (_, fields, count) => {
+	serve(stay(fields));
+	open(MyBookings);
+	await screen.findByText('House');
+	expect(screen.queryByRole('button')).not.toBeInTheDocument();
+	cleanup();
+
+	serve(stay(fields));
+	open(BookingDetails);
+	await screen.findByText('House');
+	expect(screen.queryAllByRole('button', { name: 'Cancel the booking' })).toHaveLength(count);
+	expect(screen.queryAllByText(/^Free cancellation until 31\sMay/)).toHaveLength(count);
+	expect(screen.queryAllByText(/goes back to the card/)).toHaveLength(count);
 });
 
 it('own payments lead to our payment page, never straight to Stripe', async () => {
@@ -258,11 +258,9 @@ it('own payments lead to our payment page, never straight to Stripe', async () =
 
 it('own payments lead to the booking when there is nothing to pay', async () => {
 	serve(stay({ status: 'CANCELED', payment: PAID }));
-	const opened = open(PaymentsList);
+	open(PaymentsList);
 	const link = await screen.findByRole('link', { name: 'Details' });
 	expect(link).toHaveAttribute('href', '/my-bookings/1');
-	// The card has the tone of the badge, not of a paid stay
-	expect(opened.querySelector('.payment-card')).toHaveClass('pending');
 });
 
 it.each([
@@ -296,35 +294,18 @@ describe('a cancel', () => {
 	const SUM = /599\.97\sUAH will be returned/;
 
 	it.each([
-		['own bookings', { payment: PAID }, SUM],
-		['own bookings', {}, /will be free for other guests/],
-		['booking', { payment: PAID }, SUM],
-		['booking', {}, /will be free for other guests/],
-	] as const)('is asked about first: %s, %j', async (place, fields, question) => {
+		[{ payment: PAID }, SUM],
+		[{}, /will be free for other guests/],
+	])('is asked about first: %j', async (fields, question) => {
 		const put = vi.spyOn(api, 'put');
 		serve(stay(fields));
-		open(PLACES[place]);
-		fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+		open(BookingDetails);
+		fireEvent.click(await screen.findByRole('button', { name: 'Cancel the booking' }));
 		const text = await answerQuestion('no');
 		expect(text).toMatch(question);
 		expect(text).toMatch(/House, 01\sJun\s2099\s– 05\sJun\s2099\n/);
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 		expect(put).not.toHaveBeenCalled();
-	});
-
-	it.each([
-		['the money is back', { status: 'REFUNDED' }, 'Booking successfully cancelled!'],
-		['the money is not back yet', PAID, 'The refund is not finished yet'],
-	])('own bookings after "yes": %s', async (_, payment, text) => {
-		const answer = stay({ status: 'CANCELED', payment });
-		const put = vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
-		serve(stay({ payment: PAID }));
-		open(MyBookings);
-		fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
-		await answerQuestion('yes');
-		expect(await screen.findByRole('alert')).toHaveTextContent(text);
-		expect(put).toHaveBeenCalledExactlyOnceWith('/bookings/1', { status: 'CANCELED' });
-		expect(screen.queryByText('House')).not.toBeInTheDocument();
 	});
 
 	/** In the list a manager chooses a status, on the page of a booking there is a button for it. */
@@ -387,7 +368,7 @@ describe('a cancel', () => {
 		});
 	});
 
-	it.each(['own bookings', 'booking', ...MANAGER_PLACES] as const)(
+	it.each(['booking', ...MANAGER_PLACES] as const)(
 		'%s: every refusal is scrolled into view, also the same one again',
 		async (place) => {
 			const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
@@ -396,8 +377,8 @@ describe('a cancel', () => {
 			open(PLACES[place], 'MANAGER');
 			await screen.findByText('House');
 			for (const times of [1, 2]) {
-				if (place === 'own bookings' || place === 'booking')
-					fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+				if (place === 'booking')
+					fireEvent.click(await screen.findByRole('button', { name: 'Cancel the booking' }));
 				else await choose(place, 'CANCELED');
 				await answerQuestion('yes');
 				await waitFor(() => expect(scroll).toHaveBeenCalledTimes(times));
@@ -443,7 +424,7 @@ describe('the page of a booking', () => {
 		const answer = stay({ status: 'CANCELED', payment: { status: 'REFUNDED' } });
 		vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
 		open(BookingDetails);
-		await click('Cancel');
+		await click('Cancel the booking');
 		await answerQuestion('yes');
 		expect(await screen.findByText('Refunded')).toBeVisible();
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -454,13 +435,13 @@ describe('the page of a booking', () => {
 		const message = 'A booking can be changed or canceled only until the day before check-in';
 		vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message } } });
 		open(BookingDetails);
-		await click('Cancel');
+		await click('Cancel the booking');
 		await answerQuestion('yes');
 		expect(await screen.findByRole('alert')).toHaveTextContent(message);
 		expect(screen.getByText('House')).toBeVisible();
 		await click('Close');
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
+		expect(screen.getByRole('button', { name: 'Cancel the booking' })).toBeVisible();
 	});
 
 	it('repeats a refund that did not go through, without a question', async () => {
@@ -487,7 +468,7 @@ describe('the page of a booking', () => {
 		async (Page) => {
 			serve(stay({ status: 'CANCELED', payment: BANK_REFUSED }));
 			open(Page);
-			expect(await screen.findByText(/has to be returned another way/)).toBeVisible();
+			expect(await screen.findByText(/The manager returns the money another way/)).toBeVisible();
 			expect(screen.queryByRole('button')).not.toBeInTheDocument();
 		},
 	);

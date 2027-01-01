@@ -30,7 +30,6 @@
 		"Failed to fetch bookings": "Не вдалося завантажити бронювання",
 		"Failed to fetch my bookings": "Не вдалося завантажити ваші бронювання",
 		"Failed to update booking status": "Не вдалося оновити статус бронювання",
-		"Failed to cancel booking": "Не вдалося скасувати бронювання",
 		"Failed to delete booking": "Не вдалося видалити бронювання",
 		"Failed to create payment": "Не вдалося створити платіж",
 		"Failed to fetch payments": "Не вдалося завантажити платежі",

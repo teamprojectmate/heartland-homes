@@ -1,30 +1,15 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import {
-	createPayment as createPaymentService,
-	fetchPaymentsByUser as fetchPaymentsByUserService,
-} from '../../api/payments/paymentService';
+import { createPayment as createPaymentService } from '../../api/payments/paymentService';
 import { getApiErrorMessage, MAY_BE_DONE } from '../../utils/accommodationPayload';
 
 type PaymentsState = {
-	payments: Record<string, unknown>[];
-	totalPages: number;
 	createStatus: string;
-	fetchStatus: string;
-	/** The last load: a late answer to an earlier one must not replace its page. */
-	requestId: string | null;
-	/** A failed load: stays on the page until the next try. */
-	loadError: string | null;
 	/** A failed action: shown over the page. */
 	error: string | null;
 };
 
 const initialState: PaymentsState = {
-	payments: [],
-	totalPages: 1,
 	createStatus: 'idle',
-	fetchStatus: 'idle',
-	requestId: null,
-	loadError: null,
 	error: null,
 };
 
@@ -47,40 +32,16 @@ export const createPayment = createAsyncThunk(
 	},
 );
 
-//  Fetch payments by user
-export const fetchPaymentsByUser = createAsyncThunk(
-	'payments/fetchByUser',
-	async (
-		{ userId, pageable }: { userId: number; pageable: Record<string, unknown> },
-		{ rejectWithValue },
-	) => {
-		try {
-			const response = await fetchPaymentsByUserService(userId, pageable);
-			return response;
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to fetch payments'));
-		}
-	},
-);
-
 const paymentsSlice = createSlice({
 	name: 'payments',
 	initialState,
 	reducers: {
-		resetPaymentsList: (state) => {
-			state.payments = [];
-			state.totalPages = 1;
-			state.fetchStatus = 'idle';
-			state.requestId = null;
-			state.loadError = null;
-		},
 		clearPaymentsError: (state) => {
 			state.error = null;
 		},
 	},
 	extraReducers: (builder) => {
 		builder
-			// createPayment
 			.addCase(createPayment.pending, (state) => {
 				state.createStatus = 'loading';
 				state.error = null;
@@ -91,27 +52,9 @@ const paymentsSlice = createSlice({
 			.addCase(createPayment.rejected, (state, action) => {
 				state.createStatus = 'failed';
 				state.error = action.payload as string;
-			})
-
-			// fetchPaymentsByUser
-			.addCase(fetchPaymentsByUser.pending, (state, action) => {
-				state.fetchStatus = 'loading';
-				state.requestId = action.meta.requestId;
-				state.loadError = null;
-			})
-			.addCase(fetchPaymentsByUser.fulfilled, (state, action) => {
-				if (state.requestId !== action.meta.requestId) return;
-				state.fetchStatus = 'succeeded';
-				state.payments = action.payload.content || [];
-				state.totalPages = action.payload.totalPages || 1;
-			})
-			.addCase(fetchPaymentsByUser.rejected, (state, action) => {
-				if (state.requestId !== action.meta.requestId) return;
-				state.fetchStatus = 'failed';
-				state.loadError = action.payload as string;
 			});
 	},
 });
 
-export const { resetPaymentsList, clearPaymentsError } = paymentsSlice.actions;
+export const { clearPaymentsError } = paymentsSlice.actions;
 export default paymentsSlice.reducer;

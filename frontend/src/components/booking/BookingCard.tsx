@@ -1,85 +1,60 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { useListState } from '../../hooks/useListPath';
 import type { Booking } from '../../types';
 import { bookingActions } from '../../utils/bookingRules';
-import { formatDay } from '../../utils/dateCalc';
+import { formatStay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
 import { localized, mapCity } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
-import BookingStatusBlock from '../BookingStatusBlock';
-import BookingGuests from './BookingGuests';
-import HeldUntil from './HeldUntil';
+import BookingBadges from './BookingBadges';
+import BookingNote from './BookingNote';
 
-import '../../styles/components/booking/_booking-card.scss';
-
-type BookingCardProps = {
-	booking: Booking;
-	onCancel?: (booking: Booking) => void;
-	onPay?: (id: number) => void;
-};
-
-const BookingCard = ({ booking, onCancel, onPay }: BookingCardProps) => {
+/** A booking in the list of a guest. To cancel it, the guest opens its page. */
+const BookingCard = ({ booking }: { booking: Booking }) => {
 	const { t, i18n } = useTranslation();
-	const lang = i18n.language;
-
-	const { canPay, canCancel } = bookingActions(booking, new Date());
+	const listState = useListState();
+	const { id, accommodation, checkInDate, checkOutDate, guests, status } = booking;
+	const { canPay } = bookingActions(booking, new Date());
+	const titleId = `booking-${id}`;
 
 	return (
-		<div className="booking-card">
-			<div className="booking-card-image-wrapper">
-				<AccommodationImage
-					src={booking.accommodation?.image}
-					alt={
-						localized(booking.accommodation?.name, booking.accommodation?.nameUk, lang) ||
-						t('accommodations.imageAlt')
-					}
-					className="booking-card-image"
-				/>
-			</div>
+		<div className={`account-card booking-card ${status === 'CANCELED' ? 'canceled' : ''}`.trim()}>
+			{/* The name stands next to the picture */}
+			<AccommodationImage src={accommodation?.image} alt="" className="booking-card-image" />
 
 			<div className="booking-card-content">
-				<div className="booking-card-header">
-					<h4 className="booking-card-title">
-						{localized(booking.accommodation?.name, booking.accommodation?.nameUk, lang) ||
-							t('accommodations.noName')}
-					</h4>
-					<p className="booking-card-location">
-						{mapCity(booking.accommodation?.city ?? '', t) || t('booking.unknownCity')}
-					</p>
-				</div>
-
-				<div className="booking-card-info">
-					<p>
-						<strong>{t('booking.checkInDate')}:</strong> {formatDay(booking.checkInDate)}
-					</p>
-					<p>
-						<strong>{t('booking.checkOutDate')}:</strong> {formatDay(booking.checkOutDate)}
-					</p>
-
-					<BookingGuests booking={booking} />
-					<BookingStatusBlock booking={booking} />
-					<HeldUntil booking={booking} />
-				</div>
-
-				<p className="booking-card-price">
-					<strong>{formatMoney(booking.totalPrice)}</strong>
+				<h2 id={titleId}>
+					{localized(accommodation?.name, accommodation?.nameUk, i18n.language) ||
+						t('accommodations.noName')}
+				</h2>
+				<p className="account-muted">
+					{mapCity(accommodation?.city, t) || t('booking.unknownCity')}
 				</p>
+				<p>
+					{formatStay(checkInDate, checkOutDate)}
+					{/* Glued to the second day: a line never starts with the dot */}
+					{guests && `\u00a0·\u00a0${t('booking.guests')}:\u00a0${guests}`}
+				</p>
+				<BookingBadges booking={booking} />
+				<BookingNote booking={booking} />
+			</div>
 
-				<div className="booking-card-actions">
-					<Link to={`/my-bookings/${booking.id}`} className="btn btn-primary">
-						{t('common.details')}
+			<div className="booking-card-actions">
+				<p className="account-price">{formatMoney(booking.totalPrice)}</p>
+				{canPay && (
+					<Link to={`/payment/${id}`} className="btn btn-primary" aria-describedby={titleId}>
+						{t('booking.pay')}
 					</Link>
-					{canPay && (
-						<button type="button" className="btn btn-warning" onClick={() => onPay?.(booking.id)}>
-							{t('booking.pay')}
-						</button>
-					)}
-					{onCancel && canCancel && (
-						<button type="button" className="btn btn-danger" onClick={() => onCancel(booking)}>
-							{t('booking.cancelBooking')}
-						</button>
-					)}
-				</div>
+				)}
+				<Link
+					to={`/my-bookings/${id}`}
+					state={listState}
+					className="btn btn-outline"
+					aria-describedby={titleId}
+				>
+					{t('common.details')}
+				</Link>
 			</div>
 		</div>
 	);

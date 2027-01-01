@@ -20,7 +20,6 @@ import AdminBookingDetails from './Admin/AdminBookingDetails';
 import AdminBookings from './Admin/AdminBookings';
 import AdminUsers from './Admin/AdminUsers';
 import BookingDetails from './BookingDetails';
-import MyBookings from './User/MyBookings';
 import Profile from './User/Profile';
 
 const PEOPLE = {
@@ -74,7 +73,6 @@ const answers: Record<string, unknown> = {
 	'/accommodations/2': LISTINGS[1],
 	'/accommodations/3': LISTINGS[2],
 	'/bookings': page(BOOKINGS),
-	'/bookings/my': page(BOOKINGS),
 	'/bookings/1': BOOKINGS[0],
 	'/bookings/2': BOOKINGS[1],
 	'/users': page(USERS),
@@ -241,18 +239,13 @@ it('a manager can delete a canceled booking only without a payment, on its page'
 	expect(await canSee({ status: 'PAID' })).toBe(false);
 });
 
-it.each([
-	['own bookings', <MyBookings key="page" />],
-	['one own booking', <BookingDetails key="page" />],
-])('%s: a refused cancel shows the reason', async (_, element) => {
+it('one own booking: a refused cancel shows the reason', async () => {
 	const reason = 'A booking can be changed or canceled only until the day before check-in';
 	vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message: reason } } });
-	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
-		data: url === '/bookings/1' ? BOOKINGS[0] : page([BOOKINGS[0]]),
-	}));
-	open('customer', element);
+	vi.spyOn(api, 'get').mockResolvedValue({ data: BOOKINGS[0] });
+	open('customer', <BookingDetails />);
 
-	fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+	fireEvent.click(await screen.findByRole('button', { name: 'Cancel the booking' }));
 	await answerQuestion('yes');
 	expect(await screen.findByText(reason)).toBeVisible();
 });
@@ -268,17 +261,6 @@ it.each([
 });
 
 it.each([
-	['demoManager', 0],
-	['manager', 2],
-	['demoGuest', 2],
-	['customer', 2],
-] as const)('own bookings: %s sees %i buttons to cancel', async (who, count) => {
-	open(who, <MyBookings />);
-	await screen.findByText('Practice stay');
-	expect(screen.queryAllByText('Cancel')).toHaveLength(count);
-});
-
-it.each([
 	['demoManager', 'PENDING', 0],
 	['demoManager', 'CANCELED', 0],
 	['customer', 'PENDING', 1],
@@ -286,8 +268,8 @@ it.each([
 ] as const)('one own booking: %s, %s', async (who, status, count) => {
 	vi.spyOn(api, 'get').mockResolvedValue({ data: { ...BOOKINGS[1], status } });
 	open(who, <BookingDetails />, 2);
-	await screen.findByText('Booking Details');
-	expect(screen.queryAllByText(/^(Cancel|Delete)\s*$/)).toHaveLength(count);
+	await screen.findByText('Visitor stay');
+	expect(screen.queryAllByText(/^(Cancel the booking|Delete)$/)).toHaveLength(count);
 });
 
 it.each([

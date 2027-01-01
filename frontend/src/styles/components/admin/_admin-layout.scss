@@ -7,14 +7,8 @@
   border-bottom: 1px solid var(--border-color);
 }
 
-%admin-width {
-  max-width: $max-width-2xl;
-  padding-inline: clamp($container-pad-min, 3vw, $container-pad-max);
-  margin-inline: auto;
-}
-
 .admin-tabs-row {
-  @extend %admin-width;
+  @include page-width;
 
   position: relative; // the script counts the place of a tab from here
   display: flex;
@@ -61,7 +55,8 @@
 }
 
 .admin-page {
-  @extend %admin-width;
+  @include page-width;
+  @include calm-badges;
 
   padding-block: $spacer-lg;
 
@@ -71,15 +66,6 @@
 
   .notification {
     margin-bottom: $spacer-sm;
-  }
-
-  .badge {
-    padding: 0.25rem 0.7rem;
-    font-size: 0.875rem;
-    line-height: 1.35;
-    text-transform: none;
-    letter-spacing: normal;
-    border-radius: $radius-sm;
   }
 
   // It stands inside the margins of this page
@@ -110,13 +96,9 @@
   margin-bottom: $spacer-md;
 
   h1 {
-    margin-right: auto;
-    font-size: clamp(1.5rem, 3.4vw, 2rem);
-    line-height: 1.2;
-    color: var(--text-heading);
+    @include page-title;
 
-    // The header stays over the page and would cover the heading after a change of page
-    scroll-margin-top: 6rem;
+    margin-right: auto;
   }
 }
 
@@ -136,7 +118,7 @@
   }
 }
 
-.admin-back {
+.back-link {
   display: inline-block;
   padding-block: 0.6rem;
   margin-bottom: 0.25rem;

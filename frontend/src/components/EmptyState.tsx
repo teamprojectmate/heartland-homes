@@ -12,7 +12,7 @@ type EmptyStateProps = {
 const EmptyState = ({ icon: Icon, title, description, actionLabel, actionTo }: EmptyStateProps) => (
 	<div className="empty-state">
 		<Icon className="empty-state-icon" />
-		<h3 className="empty-state-title">{title}</h3>
+		<h2 className="empty-state-title">{title}</h2>
 		{description && <p className="empty-state-description">{description}</p>}
 		{actionLabel && actionTo && (
 			<Link to={actionTo} className="btn btn-primary">
