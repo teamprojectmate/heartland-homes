@@ -9,6 +9,7 @@ import {
 	createAccommodation,
 	createUser,
 	dayIn,
+	setClock,
 	startTestApp,
 } from './test-app';
 
@@ -107,6 +108,92 @@ describe('Bookings on a real database (e2e)', () => {
 				.expect(200);
 
 			await requestBooking(owner, dayIn(34), dayIn(38)).expect(201);
+		});
+	});
+
+	describe('Lists', () => {
+		const SAME_MOMENT = new Date();
+
+		const listedIds = async (path: string): Promise<number[]> => {
+			const { body } = await request(app.getHttpServer())
+				.get(path)
+				.set('Authorization', authHeader(app, owner))
+				.expect(200);
+			return body.content.map(({ id }: Booking) => id);
+		};
+
+		beforeEach(async () => {
+			await prisma.user.update({ where: { id: owner.id }, data: { role: 'MANAGER' } });
+		});
+
+		it.each(['/bookings', '/bookings/my'])(
+			'%s: bookings of the same moment are each on one page, the newest number first',
+			async (path) => {
+				const ids: number[] = [];
+				for (let i = 0; i < PARALLEL_REQUESTS; i++) {
+					const { id } = await saveBooking(dayIn(40 + i), dayIn(41 + i));
+					ids.unshift(id);
+				}
+				await prisma.booking.updateMany({ data: { createdAt: SAME_MOMENT } });
+
+				const pages: number[] = [];
+				for (const page of ids.keys()) {
+					pages.push(...(await listedIds(`${path}?page=${page}&size=1`)));
+				}
+				expect(pages).toEqual(ids);
+			},
+		);
+
+		it.each(['/bookings', '/bookings/my'])(
+			'%s: a confirmed stay is found as completed from the day of check-out',
+			async (path) => {
+				const save = async (from: number, to: number, status: Booking['status']) => {
+					const { id } = await saveBooking(dayIn(from), dayIn(to));
+					await prisma.booking.update({ where: { id }, data: { status } });
+					return id;
+				};
+				const marked = await save(-9, -7, 'COMPLETED');
+				const over = await save(-2, 0, 'CONFIRMED');
+				const lastNight = await save(0, 1, 'CONFIRMED');
+				const canceled = await save(-5, -4, 'CANCELED');
+
+				expect(await listedIds(`${path}?status=COMPLETED`)).toEqual([over, marked]);
+				expect(await listedIds(`${path}?status=CONFIRMED`)).toEqual([lastNight]);
+				expect(await listedIds(`${path}?status=CANCELED`)).toEqual([canceled]);
+				expect(await listedIds(path)).toHaveLength(4);
+			},
+		);
+
+		it('the day changes at midnight in Kyiv, when it is still yesterday in UTC', async () => {
+			const today = dayIn(0);
+			const { id } = await saveBooking(dayIn(-1), dayIn(1));
+			await prisma.booking.update({ where: { id }, data: { status: 'CONFIRMED' } });
+
+			try {
+				setClock(`${today}T20:30:00Z`);
+				expect(await listedIds('/bookings?status=COMPLETED')).toEqual([]);
+				setClock(`${today}T22:30:00Z`);
+				for (const path of ['/bookings', '/bookings/my']) {
+					expect(await listedIds(`${path}?status=COMPLETED`)).toEqual([id]);
+					expect(await listedIds(`${path}?status=CONFIRMED`)).toEqual([]);
+				}
+			} finally {
+				jest.useRealTimers();
+			}
+		});
+
+		it('the status does not open the bookings of other people', async () => {
+			const stranger = await createUser(app, 'stranger@test.com');
+			await saveBooking(dayIn(-2), dayIn(0));
+			await prisma.booking.updateMany({ data: { status: 'CONFIRMED' } });
+
+			const { body } = await request(app.getHttpServer())
+				.get('/bookings/my?status=COMPLETED')
+				.set('Authorization', authHeader(app, stranger))
+				.expect(200);
+			expect(body.totalElements).toBe(0);
+			expect(await listedIds(`/bookings?status=COMPLETED&userId=${stranger.id}`)).toEqual([]);
+			expect(await listedIds(`/bookings?status=COMPLETED&userId=${owner.id}`)).toHaveLength(1);
 		});
 	});
 

@@ -94,6 +94,25 @@ export function createAccommodation(
 export const dayIn = (days: number): string =>
 	addDays(kyivDay(new Date()), days).toISOString().slice(0, 10);
 
+/** Only the clock: the server and the database need real timers. Ends with `jest.useRealTimers()`. */
+export const setClock = (now: string): void => {
+	jest.useFakeTimers({
+		now: new Date(now),
+		doNotFake: [
+			'hrtime',
+			'nextTick',
+			'performance',
+			'queueMicrotask',
+			'setImmediate',
+			'clearImmediate',
+			'setInterval',
+			'clearInterval',
+			'setTimeout',
+			'clearTimeout',
+		],
+	});
+};
+
 /** Waits until so many requests to this database stand in line for a lock. */
 export async function expectWaiting(prisma: PrismaService, expected: number): Promise<void> {
 	for (let attempt = 0; attempt < 100; attempt++) {

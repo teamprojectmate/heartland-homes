@@ -11,6 +11,7 @@ import {
 	createUser,
 	expectWaiting,
 	inOrder,
+	setClock,
 	startTestApp,
 } from './test-app';
 
@@ -551,22 +552,7 @@ describe('The practice rows (e2e)', () => {
 
 	it('a new day starts at midnight in Kyiv, not in UTC', async () => {
 		const signInAt = async (now: string) => {
-			// Only the clock: the server and the database need real timers
-			jest.useFakeTimers({
-				now: new Date(now),
-				doNotFake: [
-					'hrtime',
-					'nextTick',
-					'performance',
-					'queueMicrotask',
-					'setImmediate',
-					'clearImmediate',
-					'setInterval',
-					'clearInterval',
-					'setTimeout',
-					'clearTimeout',
-				],
-			});
+			setClock(now);
 			try {
 				await signIn().expect(200);
 			} finally {
