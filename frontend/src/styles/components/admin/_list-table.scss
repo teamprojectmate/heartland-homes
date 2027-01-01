@@ -17,6 +17,7 @@ $two-columns-width: 560px;
 .list-table {
   width: 100%;
   font-size: $font-size-sm;
+  overflow-wrap: normal;
   border-collapse: collapse;
 
   th,

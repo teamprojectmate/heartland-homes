@@ -1,8 +1,0 @@
-@use '../../abstract/variables' as *;
-@use '../../abstract/mixins' as *;
-
-.payment-section {
-  display: flex;
-  flex-direction: column;
-  gap: $spacer-lg;
-}

@@ -2,7 +2,6 @@ import type React from 'react';
 import { useCallback, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { clearAccommodationsError } from '../store/slices/accommodationsSlice';
 import { clearBookingsError } from '../store/slices/bookingsSlice';
 import { clearPaymentsError } from '../store/slices/paymentsSlice';
 import { clearUserError } from '../store/slices/userSlice';
@@ -20,21 +19,13 @@ const PageWrapper = ({ title, children, extraErrors = [] }: PageWrapperProps) =>
 
 	const userError = useAppSelector((s) => s.user.error);
 	const bookingsError = useAppSelector((s) => s.bookings.error);
-	const accommodationsError = useAppSelector((s) => s.accommodations.error);
 	const paymentsError = useAppSelector((s) => s.payments.error);
 
-	const errors = [
-		userError,
-		bookingsError,
-		accommodationsError,
-		paymentsError,
-		...extraErrors,
-	].filter(Boolean);
+	const errors = [userError, bookingsError, paymentsError, ...extraErrors].filter(Boolean);
 
 	const clearAllErrors = useCallback(() => {
 		dispatch(clearUserError());
 		dispatch(clearBookingsError());
-		dispatch(clearAccommodationsError());
 		dispatch(clearPaymentsError());
 	}, [dispatch]);
 

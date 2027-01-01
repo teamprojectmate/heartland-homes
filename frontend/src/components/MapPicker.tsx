@@ -1,5 +1,6 @@
 import L from 'leaflet';
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { useEffect } from 'react';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import setupLeaflet from '../utils/leafletConfig';
 import 'leaflet/dist/leaflet.css';
 
@@ -36,6 +37,15 @@ const ClickHandler = ({ onSelect }: ClickHandlerProps): null => {
 	return null;
 };
 
+/** Typed coordinates can be far from the part of the map that is open. */
+const KeepInView = ({ lat, lng }: { lat: number; lng: number }): null => {
+	const map = useMap();
+	useEffect(() => {
+		if (!map.getBounds().contains([lat, lng])) map.setView([lat, lng]);
+	}, [map, lat, lng]);
+	return null;
+};
+
 interface MapPickerProps {
 	position?: { lat: number; lng: number } | null;
 	center?: [number, number];
@@ -62,6 +72,7 @@ const MapPicker = ({
 				/>
 				<ClickHandler onSelect={onSelect} />
 				{position && <Marker position={[position.lat, position.lng]} icon={defaultIcon} />}
+				{position && <KeepInView {...position} />}
 			</MapContainer>
 		</div>
 	);

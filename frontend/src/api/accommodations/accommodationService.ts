@@ -1,23 +1,6 @@
 import type { Accommodation, AccommodationStatus, PaginatedResponse } from '../../types';
+import type { ListingPayload } from '../../utils/listingForm';
 import api from '../axios';
-
-const pick = (obj: Record<string, unknown>, keys: string[]) =>
-	Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
-
-const ALLOWED_KEYS = [
-	'name',
-	'nameUk',
-	'type',
-	'location',
-	'locationUk',
-	'city',
-	'latitude',
-	'longitude',
-	'size',
-	'amenities',
-	'dailyRate',
-	'image',
-];
 
 export const fetchAccommodations = async (
 	params: Record<string, unknown> = {},
@@ -43,35 +26,35 @@ export const getAccommodationById = async (id: number | string): Promise<Accommo
 	return response.data;
 };
 
-export const createAccommodation = async (
-	data: Record<string, unknown>,
-): Promise<Accommodation> => {
-	const clean = pick(data, ALLOWED_KEYS);
-	const response = await api.post<Accommodation>('/accommodations', clean);
+export const createAccommodation = async (data: ListingPayload): Promise<Accommodation> => {
+	const response = await api.post<Accommodation>('/accommodations', data);
 	return response.data;
 };
 
 export const updateAccommodation = async (
-	id: number | string,
-	data: Record<string, unknown>,
+	id: number,
+	data: ListingPayload,
 ): Promise<Accommodation> => {
-	const clean = pick(data, ALLOWED_KEYS);
-	const response = await api.put<Accommodation>(`/accommodations/${id}`, clean);
+	const response = await api.put<Accommodation>(`/accommodations/${id}`, data);
 	return response.data;
 };
 
-export const updateMyAccommodation = async (
-	id: number | string,
-	formData: Record<string, unknown>,
-): Promise<Accommodation> => {
-	const response = await api.put<Accommodation>(`/accommodations/${id}`, formData);
-	return response.data;
-};
+type OwnListings = Pick<PaginatedResponse<Accommodation>, 'content' | 'totalPages'>;
 
-/** The API sends all own listings at once, without pages. */
-export const fetchMyAccommodations = async (signal?: AbortSignal): Promise<Accommodation[]> => {
-	const response = await api.get<Accommodation[]>('/accommodations/me', { signal });
-	return response.data;
+/** The page can be published some minutes before the API, and the old API sends all at once. */
+export const fetchMyAccommodations = async (
+	{ page, size }: { page: number; size: number },
+	signal?: AbortSignal,
+): Promise<OwnListings> => {
+	const { data } = await api.get<OwnListings | Accommodation[]>('/accommodations/me', {
+		params: { page, size },
+		signal,
+	});
+	if (!Array.isArray(data)) return data;
+	return {
+		content: data.slice(page * size, (page + 1) * size),
+		totalPages: Math.ceil(data.length / size),
+	};
 };
 
 export const deleteAccommodation = async (id: number): Promise<void> => {

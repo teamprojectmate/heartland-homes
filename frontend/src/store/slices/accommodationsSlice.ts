@@ -1,10 +1,4 @@
-import {
-	createAsyncThunk,
-	createSlice,
-	isFulfilled,
-	isPending,
-	isRejected,
-} from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import * as accommodationService from '../../api/accommodations/accommodationService';
 import type { Accommodation } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
@@ -26,82 +20,38 @@ export const loadAccommodations = createAsyncThunk(
 	},
 );
 
-export const loadMyAccommodations = createAsyncThunk(
-	'accommodations/loadMy',
-	async (_: undefined, { rejectWithValue, signal }) => {
-		try {
-			const content = await accommodationService.fetchMyAccommodations(signal);
-			return { content, totalPages: 1, totalElements: content.length };
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to load your accommodations'));
-		}
-	},
-);
-
-export const removeAccommodation = createAsyncThunk(
-	'accommodations/remove',
-	async (id: number, { rejectWithValue }) => {
-		try {
-			await accommodationService.deleteAccommodation(id);
-			return id;
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to delete accommodation'));
-		}
-	},
-);
-
-const listLoads = [loadAccommodations, loadMyAccommodations] as const;
-
 const initialState = {
 	items: [] as Accommodation[],
 	totalPages: 0,
 	totalElements: 0,
-	/** The search this list, its loading and its error belong to; null for the lists of other pages. */
+	/** The search this list, its loading and its error belong to. */
 	query: null as SearchQuery | null,
-	/** The last request of the three pages that share this list. */
+	/** The last request of the two pages that share this list. */
 	requestId: null as string | null,
 	loading: false,
 	/** A failed load: stays on the page until the next try. */
 	loadError: null as string | null,
-	/** A failed action, such as a delete: shown over the page. */
-	error: null as string | null,
 };
 
 const accommodationsSlice = createSlice({
 	name: 'accommodations',
 	initialState,
-	reducers: {
-		clearAccommodationsError(state) {
-			state.error = null;
-		},
-	},
+	reducers: {},
 	extraReducers: (builder) => {
 		builder
-			.addCase(removeAccommodation.pending, (s) => {
-				s.error = null;
-			})
-
-			// Mutation failures (e.g. paid bookings, not the owner) must reach the user, not vanish
-			.addCase(removeAccommodation.rejected, (s, { payload }) => {
-				s.error = (payload as string) ?? null;
-			})
-			.addCase(removeAccommodation.fulfilled, (s, { payload }) => {
-				s.items = s.items.filter((acc) => acc.id !== payload);
-			})
-
-			.addMatcher(isPending(...listLoads), (s, action) => {
-				s.requestId = action.meta.requestId;
-				s.query = loadAccommodations.pending.match(action) ? action.meta.arg : null;
+			.addCase(loadAccommodations.pending, (s, { meta }) => {
+				s.requestId = meta.requestId;
+				s.query = meta.arg;
 				s.loading = true;
 				s.loadError = null;
 			})
-			.addMatcher(isFulfilled(...listLoads), (s, { payload }) => {
+			.addCase(loadAccommodations.fulfilled, (s, { payload }) => {
 				s.loading = false;
 				s.items = payload.content || [];
 				s.totalPages = payload.totalPages || 0;
 				s.totalElements = payload.totalElements || 0;
 			})
-			.addMatcher(isRejected(...listLoads), (s, { payload, meta }) => {
+			.addCase(loadAccommodations.rejected, (s, { payload, meta }) => {
 				// A cancelled request reports after the next one has started
 				if (meta.requestId !== s.requestId) return;
 				s.loading = false;
@@ -112,5 +62,4 @@ const accommodationsSlice = createSlice({
 	},
 });
 
-export const { clearAccommodationsError } = accommodationsSlice.actions;
 export default accommodationsSlice.reducer;

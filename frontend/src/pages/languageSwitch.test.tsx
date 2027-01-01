@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { Provider } from 'react-redux';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import api from '../api/axios';
 import i18n from '../i18n';
@@ -41,13 +41,10 @@ it.each<[string, ReactElement]>([
 	['the manager form', <AdminEditAccommodation key="page" />],
 	['the booking dates', <AccommodationDetails key="page" />],
 ])('a language switch keeps what the visitor typed: %s', async (_, page) => {
+	const router = createMemoryRouter([{ path: '/:id', element: page }], { initialEntries: ['/1'] });
 	render(
 		<Provider store={store}>
-			<MemoryRouter initialEntries={['/1']}>
-				<Routes>
-					<Route path="/:id" element={page} />
-				</Routes>
-			</MemoryRouter>
+			<RouterProvider router={router} />
 		</Provider>,
 	);
 	fireEvent.change(await screen.findByDisplayValue('Saved'), { target: { value: 'Typed' } });

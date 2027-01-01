@@ -4,7 +4,6 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
 import i18n from '../../i18n';
-import { loadMyAccommodations } from '../../store/slices/accommodationsSlice';
 import { store } from '../../store/store';
 import { watchTexts } from '../../test/watchTexts';
 import Home from '../Home';
@@ -443,18 +442,6 @@ describe('one list for three pages', () => {
 		await act(() => router.navigate('/away'));
 		expect(sent()[0].signal.aborted).toBe(true);
 		expect(store.getState().accommodations).toMatchObject({ loading: false, loadError: null });
-	});
-
-	it.each([
-		['the search', '/accommodations'],
-		['the home page', '/'],
-	])('%s never shows the own listings of an owner, not even on the map', async (_, address) => {
-		get.mockResolvedValueOnce({ data: [{ id: 9, name: 'Rejected 1', type: 'HOTEL' }] });
-		await store.dispatch(loadMyAccommodations());
-		const shownTexts = watchTexts();
-		open(address);
-		await screen.findByText('Any 1');
-		expect(shownTexts()).not.toContain('Rejected 1');
 	});
 
 	it('the home page never shows the result of an old search', async () => {

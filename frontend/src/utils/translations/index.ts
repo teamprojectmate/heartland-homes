@@ -50,8 +50,8 @@ export const localized = (
 	return en ?? '';
 };
 
-// Accommodation type config with i18n keys
-const typeKeys = {
+/** The labels are translation keys. */
+export const typeTranslations = {
 	HOUSE: { i18nKey: 'accommodationType.house', icon: House },
 	APARTMENT: { i18nKey: 'accommodationType.apartment', icon: Building2 },
 	HOTEL: { i18nKey: 'accommodationType.hotel', icon: Hotel },
@@ -60,19 +60,10 @@ const typeKeys = {
 	COTTAGE: { i18nKey: 'accommodationType.cottage', icon: Trees },
 };
 
-// Get translated type translations
-export const getTypeTranslations = (t: TFunction) =>
-	Object.fromEntries(
-		Object.entries(typeKeys).map(([key, val]) => [key, { label: t(val.i18nKey), icon: val.icon }]),
-	);
-
-// Keep typeTranslations as a static config for non-hook contexts (returns i18n keys)
-export const typeTranslations = typeKeys;
-
 // Map type with i18n
 export const mapType = (type: string, t: TFunction) => {
 	if (!type) return { label: t('accommodationType.unknown'), icon: MapPin };
-	const config = (typeKeys as Record<string, { i18nKey: string; icon: LucideIcon }>)[
+	const config = (typeTranslations as Record<string, { i18nKey: string; icon: LucideIcon }>)[
 		type.toUpperCase()
 	];
 	if (!config) return { label: type, icon: MapPin };
@@ -112,7 +103,7 @@ type AmenityConfig = {
 	aliases: string[];
 };
 
-const amenityKeys: Record<string, AmenityConfig> = {
+export const amenityTranslations: Record<string, AmenityConfig> = {
 	wifi: {
 		i18nKey: 'amenity.wifi',
 		icon: Wifi,
@@ -319,9 +310,6 @@ const amenityKeys: Record<string, AmenityConfig> = {
 	},
 };
 
-// Keep amenityTranslations for backward compat
-export const amenityTranslations = amenityKeys;
-
 const hasWord = (text: string, word: string) => {
 	const i = text.indexOf(word);
 	if (i === -1) return false;
@@ -330,14 +318,18 @@ const hasWord = (text: string, word: string) => {
 	return before && after;
 };
 
+/** Only by its whole name: «Shared Kitchen» is not «Kitchen». */
+export const findAmenity = (name: string): AmenityConfig | undefined => {
+	const lower = name.trim().toLowerCase();
+	return Object.values(amenityTranslations).find(({ aliases }) => aliases.includes(lower));
+};
+
 // Map amenity with i18n
 export const mapAmenity = (slug = '', t?: TFunction) => {
 	const lower = slug.toLowerCase();
-	const amenities = Object.values(amenityKeys);
-	// The exact name first: «Shared Kitchen» also has the word «kitchen»
 	const config =
-		amenities.find(({ aliases }) => aliases.includes(lower)) ??
-		amenities.find(({ aliases }) =>
+		findAmenity(slug) ??
+		Object.values(amenityTranslations).find(({ aliases }) =>
 			aliases.some((alias) => alias.length > 2 && hasWord(lower, alias)),
 		);
 	if (!config) return { label: slug, icon: Check, slug: 'other' };

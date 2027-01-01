@@ -11,6 +11,9 @@ export const INPUT_LIMITS = {
 	amenities: 30,
 	amenity: 50,
 	image: 2048,
+	/** The cover is not counted. */
+	morePhotos: 7,
+	description: 1000,
 	guests: 50,
 	bedrooms: 50,
 	latitude: 90,

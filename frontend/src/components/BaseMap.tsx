@@ -32,8 +32,8 @@ const highlightedIcon = new L.Icon({
 
 type MapItem = {
 	id: number;
-	latitude: number;
-	longitude: number;
+	latitude: number | null;
+	longitude: number | null;
 	name?: string;
 	city?: string;
 	[key: string]: unknown;

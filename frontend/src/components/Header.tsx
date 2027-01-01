@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { clearSignOutError, logout, selectIsSignedIn } from '../store/slices/authSlice';
+import { mayLeaveForm } from '../utils/unsavedForm';
 
 import '../styles/components/header/_index.scss';
 import '../styles/components/_buttons.scss';
@@ -29,6 +30,7 @@ const Header = () => {
 
 	const handleLogout = async () => {
 		setOpen(false);
+		if (!(await mayLeaveForm())) return;
 		const result = await dispatch(logout());
 		if (logout.fulfilled.match(result)) navigate('/login');
 	};

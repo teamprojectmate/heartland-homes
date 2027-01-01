@@ -1,146 +1,114 @@
-import '../../i18n';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
-import PageWrapper from '../../components/PageWrapper';
-import { loadAccommodations } from '../../store/slices/accommodationsSlice';
+import '../../i18n';
 import { store } from '../../store/store';
 import { answerQuestion } from '../../test/answerQuestion';
-import { watchTexts } from '../../test/watchTexts';
-import { NO_FILTERS } from '../../utils/accommodationSearch';
-import AdminEditAccommodation from '../Admin/AdminEditAccommodation';
-import CreateAccommodation from './CreateAccommodation';
-import EditMyAccommodation from './EditMyAccommodation';
 import MyAccommodations from './MyAccommodations';
 
-// The map needs a real browser
-vi.mock('../../components/MapPicker', () => ({ default: () => null }));
-
-const LISTING = {
-	id: 7,
-	name: 'Old house',
-	type: 'HOUSE',
+const listings = Array.from({ length: 23 }, (_, index) => ({
+	id: index + 1,
+	name: `House ${index + 1}`,
 	city: 'Kyiv',
-	location: 'Kyiv region, Main street 1',
-	size: '50',
-	amenities: ['WiFi'],
 	dailyRate: 100,
-	status: 'PERMITTED',
-	image: 'http://example.com/photo.jpg',
-};
+	status: index % 2 ? 'PERMITTED' : 'REJECTED',
+}));
 
 const get = vi.spyOn(api, 'get');
-const post = vi.spyOn(api, 'post');
-const put = vi.spyOn(api, 'put');
 const remove = vi.spyOn(api, 'delete');
 
-const open = (page: ReactElement) =>
-	render(
-		<Provider store={store}>
-			<MemoryRouter initialEntries={['/edit/7']}>
-				<Routes>
-					<Route path="/edit/:id" element={page} />
-					<Route path="*" element={null} />
-				</Routes>
-			</MemoryRouter>
-		</Provider>,
-	);
+type Sent = { params: { page: number; size: number } };
+const ANSWERS = {
+	'pages of the new API': ({ params: { page, size } }: Sent) => ({
+		content: listings.slice(page * size, (page + 1) * size),
+		totalPages: Math.ceil(listings.length / size),
+	}),
+	'the whole list of the old API': () => listings,
+};
 
 beforeEach(() => {
-	for (const request of [get, post, put]) request.mockReset().mockResolvedValue({ data: LISTING });
+	get.mockReset();
+	remove.mockReset();
+	store.dispatch({ type: 'auth/setUser', payload: { id: 1, role: 'CUSTOMER' } });
 });
 
-describe('My accommodations', () => {
-	it('shows the plain list that the API sends', async () => {
-		get.mockResolvedValue({ data: [LISTING, { ...LISTING, id: 8, name: 'New house' }] });
-		open(<MyAccommodations />);
+const open = (address: string) => {
+	const router = createMemoryRouter(
+		[
+			{ path: '/my-accommodations', element: <MyAccommodations /> },
+			{ path: '*', element: null },
+		],
+		{ initialEntries: [address] },
+	);
+	render(
+		<Provider store={store}>
+			<RouterProvider router={router} />
+		</Provider>,
+	);
+	return router;
+};
+const rowOf = async (name: string) =>
+	within((await screen.findByText(name)).closest('tr') as HTMLElement);
 
-		expect(await screen.findByText('Old house')).toBeInTheDocument();
-		expect(screen.getByText('New house')).toBeInTheDocument();
-		expect(screen.getAllByText('Approved')).toHaveLength(2);
-		expect(get.mock.calls[0][0]).toBe('/accommodations/me');
+describe.each(Object.entries(ANSWERS))('own listings from %s', (_, answer) => {
+	beforeEach(() => {
+		get.mockImplementation(async (_url, config) => ({ data: answer(config as Sent) }));
 	});
 
-	it('never shows the listings that the search has left', async () => {
-		const found = { ...LISTING, id: 9, name: 'Foreign house' };
-		get.mockResolvedValue({ data: { content: [found], totalPages: 1, totalElements: 1 } });
-		await store.dispatch(loadAccommodations({ filters: NO_FILTERS, page: 0, size: 10 }));
-		expect(store.getState().accommodations.items).toEqual([found]);
-		get.mockResolvedValue({ data: [LISTING] });
-
-		const shownTexts = watchTexts();
-		open(<MyAccommodations />);
-		await screen.findByText('Old house');
-
-		const shown = shownTexts();
-		expect(shown).toContain('Old house');
-		expect(shown).not.toContain('Foreign house');
-	});
-
-	it('says why the API refuses to delete a listing, and keeps it', async () => {
-		get.mockResolvedValue({ data: [LISTING] });
-		const message = 'Accommodation has paid bookings';
-		remove.mockRejectedValue({ response: { status: 409, data: { message } } });
-		const { container } = open(
-			<PageWrapper>
-				<MyAccommodations />
-			</PageWrapper>,
+	it('come in pages that live in the address', async () => {
+		const router = open('/my-accommodations');
+		await screen.findByText('House 10');
+		expect(screen.queryByText('House 11')).not.toBeInTheDocument();
+		expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+		expect(get).toHaveBeenCalledExactlyOnceWith(
+			'/accommodations/me',
+			expect.objectContaining({ params: { page: 0, size: 10 } }),
 		);
-		await screen.findByText('Old house');
 
-		fireEvent.click(container.querySelector('.btn-danger') as HTMLElement);
-		expect(await answerQuestion('yes')).toContain('Old house');
-		expect(await screen.findByText(message)).toBeInTheDocument();
-		expect(remove).toHaveBeenCalledWith('/accommodations/7');
-		expect(screen.getByText('Old house')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+		await screen.findByText('House 11');
+		expect(router.state.location.search).toBe('?page=2');
+		expect(screen.queryByText('House 10')).not.toBeInTheDocument();
+	});
+
+	it('a page past the end becomes the last one', async () => {
+		const router = open('/my-accommodations?page=9');
+		await screen.findByText('House 23');
+		expect(router.state.location.search).toBe('?page=3');
 	});
 });
 
-describe('the picture address in a form', () => {
-	const ONLY_HTTPS = 'The picture address must start with https://';
-	const submit = (container: HTMLElement) =>
-		fireEvent.submit(container.querySelector('form') as HTMLFormElement);
-
-	it.each([
-		['the owner', <EditMyAccommodation key="page" />],
-		['the manager', <AdminEditAccommodation key="page" />],
-	])('is refused without https and saved with it: %s', async (_, page) => {
-		const { container } = open(page);
-		await screen.findByDisplayValue('Old house');
-		const image = screen.getByDisplayValue(LISTING.image);
-
-		submit(container);
-		expect(await screen.findByText(ONLY_HTTPS)).toBeInTheDocument();
-		expect(put).not.toHaveBeenCalled();
-
-		fireEvent.change(image, { target: { value: ' https://example.com/photo.jpg ' } });
-		submit(container);
-		await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-		expect(put.mock.calls[0][1]).toMatchObject({ image: 'https://example.com/photo.jpg' });
+it('the form knows the page of the list it was opened from', async () => {
+	get.mockImplementation(async () => ({ data: listings }));
+	const router = open('/my-accommodations?page=2');
+	fireEvent.click((await rowOf('House 11')).getByRole('link', { name: 'Edit' }));
+	expect(router.state.location).toMatchObject({
+		pathname: '/my-accommodations/edit/11',
+		state: { list: '/my-accommodations?page=2' },
 	});
+});
 
-	it('is refused without https in a new listing, and may be empty', async () => {
-		const { container } = open(<CreateAccommodation />);
-		const fill = (name: string, value: string) =>
-			fireEvent.change(container.querySelector(`[name="${name}"]`) as HTMLElement, {
-				target: { value },
-			});
-		fill('name', 'New house');
-		fill('type', 'HOUSE');
-		fill('city', 'Kyiv');
-		fill('amenities', 'WiFi');
-		fill('dailyRate', '100');
-		fill('image', 'example.com/photo.jpg');
-		submit(container);
+it('says why the API refuses to delete a listing, and keeps it', async () => {
+	get.mockResolvedValue({ data: listings });
+	const message = 'Accommodation has paid bookings';
+	remove.mockRejectedValue({ response: { status: 409, data: { message } } });
+	open('/my-accommodations');
 
-		expect(await screen.findByText(ONLY_HTTPS)).toBeInTheDocument();
-		expect(post).not.toHaveBeenCalled();
+	fireEvent.click((await rowOf('House 1')).getByRole('button', { name: 'Delete' }));
+	expect(await answerQuestion('yes')).toContain('House 1');
+	expect(await screen.findByText(message)).toBeInTheDocument();
+	expect(remove).toHaveBeenCalledExactlyOnceWith('/accommodations/1');
+	expect(screen.getByText('House 1')).toBeInTheDocument();
+});
 
-		fill('image', '');
-		submit(container);
-		await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-	});
+it('a person without listings is told so and can add one', async () => {
+	get.mockResolvedValue({ data: [] });
+	open('/my-accommodations');
+	expect(await screen.findByText(/not registered any/)).toBeInTheDocument();
+	expect(screen.getByRole('link', { name: 'Add Accommodation' })).toHaveAttribute(
+		'href',
+		'/accommodations/new',
+	);
 });

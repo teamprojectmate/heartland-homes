@@ -95,7 +95,7 @@ src/
 ├── store/          Redux Toolkit (5 slices, typed RootState/AppDispatch)
 ├── styles/         SCSS (CSS custom properties, z-index scale, theme)
 ├── types/          Centralized TypeScript types
-├── utils/          Pure functions (dateCalc, addressNormalization)
+├── utils/          Pure functions (dateCalc, decimalInput)
 ├── validation/     Zod schemas for forms
 └── i18n/           Translations (en.json, uk.json)
 ```
