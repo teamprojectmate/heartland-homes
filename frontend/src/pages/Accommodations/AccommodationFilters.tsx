@@ -6,6 +6,7 @@ import OptionSelect from '../../components/selects/OptionSelect';
 import { useSearchForm } from '../../hooks/useSearchForm';
 import type { SearchFilters } from '../../utils/accommodationSearch';
 import { INPUT_LIMITS } from '../../validation/limits';
+import AmenityFilter from './AmenityFilter';
 
 import '../../styles/components/_buttons.scss';
 import '../../styles/components/accommodation/_accommodation-filters.scss';
@@ -74,6 +75,7 @@ const MoreFilters = ({ form }: { form: ReturnType<typeof useSearchForm> }) => {
 					placeholder={t('searchForm.howMany')}
 				/>
 			</div>
+			<AmenityFilter value={draft.amenities} onChange={(value) => change('amenities', value)} />
 		</div>
 	);
 };
@@ -81,8 +83,9 @@ const MoreFilters = ({ form }: { form: ReturnType<typeof useSearchForm> }) => {
 const AccommodationFilters = ({ applied, onApply }: AccommodationFiltersProps) => {
 	const { t } = useTranslation();
 	const form = useSearchForm(onApply, applied);
-	const { type, minDailyRate, maxDailyRate, bedrooms } = applied;
-	const appliedMore = [type, minDailyRate, maxDailyRate, bedrooms].filter(Boolean).length;
+	const { type, minDailyRate, maxDailyRate, bedrooms, amenities } = applied;
+	const more = [type, minDailyRate, maxDailyRate, bedrooms, ...amenities.split(',')];
+	const appliedMore = more.filter(Boolean).length;
 	const [isMoreOpen, setIsMoreOpen] = useState(appliedMore > 0);
 
 	return (
@@ -100,6 +103,7 @@ const AccommodationFilters = ({ applied, onApply }: AccommodationFiltersProps) =
 					{t(isMoreOpen ? 'filters.hide' : 'filters.more')}
 					{!isMoreOpen && appliedMore > 0 && ` (${appliedMore})`}
 				</button>
+				{isMoreOpen && <MoreFilters form={form} />}
 				<div className="filter-actions">
 					<button className="btn-filter-apply" type="submit">
 						<Filter size={16} />
@@ -116,7 +120,6 @@ const AccommodationFilters = ({ applied, onApply }: AccommodationFiltersProps) =
 						</button>
 					)}
 				</div>
-				{isMoreOpen && <MoreFilters form={form} />}
 			</form>
 		</section>
 	);

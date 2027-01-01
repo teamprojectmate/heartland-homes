@@ -8,6 +8,8 @@ export type SearchFilters = Stay & {
 	minDailyRate: string;
 	maxDailyRate: string;
 	bedrooms: string;
+	/** Names of SEARCH_AMENITIES with commas between them, as in the address and in the API. */
+	amenities: string;
 };
 
 /** Pages are counted from 1, as the visitor sees them. */
@@ -22,7 +24,20 @@ export const NO_FILTERS: SearchFilters = {
 	minDailyRate: '',
 	maxDailyRate: '',
 	bedrooms: '',
+	amenities: '',
 };
+
+/** The amenities a visitor can search by, named as the API stores them. */
+export const SEARCH_AMENITIES = [
+	'WiFi',
+	'Kitchen',
+	'Parking',
+	'Air Conditioning',
+	'Washing Machine',
+	'Pool',
+	'Shelter',
+	'Generator',
+];
 
 const FIRST_PAGE = 1;
 /** Far beyond any real list: the API refuses bigger ones. */
@@ -38,6 +53,12 @@ const cleanPrice = (value: string) => {
 	return value.trim() !== '' && Number.isFinite(price) && price >= 0 ? String(price) : '';
 };
 
+/** Known names only, each once and always in the same order: one search has one address. */
+const cleanAmenities = (value: string) => {
+	const names = value.split(',').map((name) => name.trim());
+	return SEARCH_AMENITIES.filter((amenity) => names.includes(amenity)).join(',');
+};
+
 const cleanPage = (value: string) =>
 	/^\d+$/.test(value) ? Math.min(Math.max(Number(value), FIRST_PAGE), MAX_PAGE) : FIRST_PAGE;
 
@@ -49,6 +70,7 @@ export const cleanFilters = (filters: SearchFilters): SearchFilters => ({
 	minDailyRate: cleanPrice(filters.minDailyRate),
 	maxDailyRate: cleanPrice(filters.maxDailyRate),
 	bedrooms: cleanCount(filters.bedrooms, INPUT_LIMITS.bedrooms),
+	amenities: cleanAmenities(filters.amenities),
 });
 
 export const readSearch = (params: URLSearchParams): AccommodationSearch => ({
@@ -59,6 +81,7 @@ export const readSearch = (params: URLSearchParams): AccommodationSearch => ({
 		minDailyRate: params.get('minDailyRate') ?? '',
 		maxDailyRate: params.get('maxDailyRate') ?? '',
 		bedrooms: params.get('bedrooms') ?? '',
+		amenities: params.get('amenities') ?? '',
 	}),
 	page: cleanPage(params.get('page') ?? ''),
 });
