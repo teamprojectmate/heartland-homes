@@ -144,7 +144,7 @@ describe('AccommodationsService', () => {
 			const updated = { ...mockAccommodation, status: 'REJECTED' as const };
 			mockPrismaService.accommodation.update.mockResolvedValue(updated);
 
-			const result = await service.updateStatus(1, 'REJECTED', 100, 'MANAGER');
+			const result = await service.updateStatus(1, { status: 'REJECTED' }, 100, 'MANAGER');
 
 			expect(result.status).toBe('REJECTED');
 			expect(mockPrismaService.accommodation.update).toHaveBeenCalledWith({
@@ -156,9 +156,9 @@ describe('AccommodationsService', () => {
 		it('should throw NotFoundException when accommodation does not exist', async () => {
 			mockPrismaService.accommodation.findUnique.mockResolvedValue(null);
 
-			await expect(service.updateStatus(999, 'PERMITTED', 100, 'MANAGER')).rejects.toThrow(
-				NotFoundException,
-			);
+			await expect(
+				service.updateStatus(999, { status: 'PERMITTED' }, 100, 'MANAGER'),
+			).rejects.toThrow(NotFoundException);
 		});
 	});
 

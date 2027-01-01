@@ -28,9 +28,7 @@ const Payment = () => {
 
 	// Always asks the server: only it knows whether the saved page is still open
 	const handlePay = async () => {
-		const result = await dispatch(
-			createPayment({ bookingId: Number(bookingId), paymentType: 'PAYMENT' }),
-		);
+		const result = await dispatch(createPayment(Number(bookingId)));
 		// The visitor may have opened another booking while the server was waking up
 		if (openIdRef.current !== bookingId) return;
 		if (createPayment.fulfilled.match(result)) window.location.href = result.payload;

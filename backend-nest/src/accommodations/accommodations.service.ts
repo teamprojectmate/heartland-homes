@@ -5,7 +5,7 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import type { Accommodation, AccommodationStatus, Prisma, Role } from '@prisma/client';
+import type { Accommodation, Prisma, Role } from '@prisma/client';
 import { notOver, refuseStay } from '../bookings/booking-rules';
 import { kyivDay, nightsBetween } from '../common/calendar';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
@@ -17,8 +17,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { CreateAccommodationDto } from './dto/create-accommodation.dto';
 import type { SearchAccommodationDto } from './dto/search-accommodation.dto';
 import type { UpdateAccommodationDto } from './dto/update-accommodation.dto';
+import type { UpdateStatusDto } from './dto/update-status.dto';
 import { NOT_IN_LISTS } from './listing-fields';
 import { listingFilters } from './listing-filters';
+import { LISTING_CHANGED } from './listing-messages';
 
 const ACCOMMODATION_INCLUDE = {
 	user: { select: { id: true, firstName: true, lastName: true } },
@@ -162,13 +164,33 @@ export class AccommodationsService {
 		return this.prisma.accommodation.update({ where: { id }, data });
 	}
 
-	async updateStatus(id: number, status: AccommodationStatus, userId: number, userRole: Role) {
+	async updateStatus(
+		id: number,
+		{ status, updatedAt }: UpdateStatusDto,
+		userId: number,
+		userRole: Role,
+	) {
 		const accommodation = await this.findExisting(id);
 		await this.demo.checkListingStatus(accommodation, status, userId, userRole);
 
-		return this.prisma.accommodation.update({
-			where: { id },
-			data: { status },
+		return this.prisma.$transaction(async (tx) => {
+			// An edit of the owner waits for this lock, so nothing unseen can be approved
+			await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${id} FOR UPDATE`;
+			const saved = await tx.accommodation.findUnique({
+				where: { id },
+				select: { updatedAt: true, demoKind: true },
+			});
+			if (!saved) {
+				throw new NotFoundException('Accommodation not found');
+			}
+
+			const isOtherVersion =
+				updatedAt !== undefined && new Date(updatedAt).getTime() !== saved.updatedAt.getTime();
+			// The rules of the demo were checked before the lock, for the old kind
+			if (isOtherVersion || saved.demoKind !== accommodation.demoKind) {
+				throw new ConflictException(LISTING_CHANGED);
+			}
+			return tx.accommodation.update({ where: { id }, data: { status } });
 		});
 	}
 

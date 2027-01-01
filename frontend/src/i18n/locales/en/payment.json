@@ -14,7 +14,6 @@
 		"loadError": "Could not load this booking. It may not exist or belong to another account.",
 		"paymentId": "Payment #{{id}}",
 		"type": "Type",
-		"typePayment": "Payment",
 		"typeRefund": "Refund",
 		"paidBadge": "Paid",
 		"paidDescription": "This booking has already been paid. No further action required.",

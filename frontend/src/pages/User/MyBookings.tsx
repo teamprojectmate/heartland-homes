@@ -8,12 +8,13 @@ import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import { CardSkeleton } from '../../components/skeletons';
 import { useDemoRules } from '../../hooks/useDemoRules';
+import { useQuestion } from '../../hooks/useQuestion';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectIsSignedIn } from '../../store/slices/authSlice';
 import { cancelBooking, fetchMyBookings, setPage } from '../../store/slices/bookingsSlice';
 import type { Booking } from '../../types';
 import { bookingActions } from '../../utils/bookingRules';
-import { confirmCancel } from '../../utils/cancelQuestion';
+import { cancelQuestion } from '../../utils/questions';
 
 import '../../styles/components/booking/_bookings.scss';
 import '../../styles/components/_cards.scss';
@@ -25,6 +26,7 @@ const MyBookings = () => {
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
 	const { isDemoManager } = useDemoRules();
+	const { ask, questionWindow } = useQuestion();
 
 	const [notification, setNotification] = useState(NO_NOTIFICATION);
 	const clearNotification = useCallback(() => setNotification(NO_NOTIFICATION), []);
@@ -54,7 +56,7 @@ const MyBookings = () => {
 	};
 
 	const handleCancelBooking = async (booking: Booking) => {
-		if (!confirmCancel(booking, t)) return;
+		if (!(await ask(cancelQuestion(booking, t)))) return;
 		clearNotification();
 		const result = await dispatch(cancelBooking(booking.id));
 		if (cancelBooking.fulfilled.match(result)) {
@@ -128,6 +130,7 @@ const MyBookings = () => {
 					actionTo="/accommodations"
 				/>
 			)}
+			{questionWindow}
 		</div>
 	);
 };

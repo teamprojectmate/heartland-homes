@@ -58,8 +58,8 @@ model User {
   firstName    String
   lastName     String
   role         Role     @default(CUSTOMER)
-  /// Not used any more. The version before the table of sessions still reads it during a deploy
-  refreshToken String?
+  /// Not used any more: the code does not know this column, and a later migration drops it
+  refreshToken String? @ignore
   isDemo       Boolean  @default(false)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import type { Booking } from '../../types';
-import { paymentState } from '../../utils/bookingRules';
+import { paymentState, shownStatus } from '../../utils/bookingRules';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
-import { localized, mapCity, mapStatus } from '../../utils/translations';
+import { localized, mapCity } from '../../utils/translations';
 import AccommodationImage from '../AccommodationImage';
 import StatusBadge from '../status/StatusBadge';
 import BookingGuests from './BookingGuests';
@@ -12,7 +12,6 @@ import HeldUntil from './HeldUntil';
 const BookingSummary = ({ booking }: { booking: Booking }) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
-	const status = mapStatus(booking.status, t);
 	const payment = paymentState(booking.payment, booking.status);
 
 	return (
@@ -44,7 +43,7 @@ const BookingSummary = ({ booking }: { booking: Booking }) => {
 				<BookingGuests booking={booking} />
 				<p>
 					<strong>{t('booking.status')}:</strong>{' '}
-					<span className={`badge badge-status badge-status-${status.slug}`}>{status.label}</span>
+					<StatusBadge status={shownStatus(booking, new Date())} />
 				</p>
 				<p>
 					<strong>{t('booking.payment')}:</strong>{' '}

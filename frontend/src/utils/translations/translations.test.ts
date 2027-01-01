@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { Check, CookingPot, Hotel, MapPin, Snowflake, Wifi } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
-import { amenityTranslations, localized, mapAmenity, mapCity, mapStatus, mapType } from './index';
+import { amenityTranslations, localized, mapAmenity, mapCity, mapType } from './index';
 
 const mockT = ((key: string) => key) as TFunction;
 
@@ -112,27 +112,5 @@ describe('mapAmenity', () => {
 		const result = mapAmenity('Unknown Thing', mockT);
 		expect(result.icon).toBe(Check);
 		expect(result.slug).toBe('other');
-	});
-});
-
-describe('mapStatus', () => {
-	it('should return i18n key for PENDING', () => {
-		const result = mapStatus('PENDING', mockT);
-		expect(result.label).toBe('status.pending');
-	});
-
-	it('should return i18n key for CONFIRMED', () => {
-		const result = mapStatus('CONFIRMED', mockT);
-		expect(result.label).toBe('status.confirmed');
-	});
-
-	it('should handle unknown status', () => {
-		const result = mapStatus('UNKNOWN', mockT);
-		expect(result.label).toBe('status.unknown');
-	});
-
-	it('should handle empty status', () => {
-		const result = mapStatus('', mockT);
-		expect(result.slug).toBe('unknown');
 	});
 });

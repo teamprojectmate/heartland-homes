@@ -21,11 +21,10 @@
 		"processing": "Обробка...",
 		"learnMore": "Дізнатися більше",
 		"close": "Закрити",
-		"previous": "Попередня",
-		"next": "Наступна",
+		"previous": "Назад",
+		"next": "Далі",
 		"pageOf": "Сторінка {{current}} із {{total}}",
 		"noDataForMap": "Немає доступних даних для карти",
-		"errorOccurred": "Сталася помилка",
 		"unexpectedError": "Щось пішло не так. Будь ласка, спробуйте ще раз або поверніться на головну.",
 		"any": "Будь-який",
 		"currency": "грн",
@@ -45,14 +44,12 @@
 		"login": "Увійти",
 		"register": "Реєстрація",
 		"logout": "Вийти",
-		"accommodations": "Помешкання",
 		"myAccommodations": "Мої помешкання",
 		"adminPanel": "Адмін-панель",
 		"mainNav": "Головна навігація",
 		"menu": "Меню",
 		"mobileMenu": "Мобільне меню",
-		"closeMenu": "Закрити меню",
-		"backToHome": "На головну"
+		"closeMenu": "Закрити меню"
 	},
 	"notFound": {
 		"title": "404",
@@ -91,7 +88,6 @@
 		"unknown": "Невідомо"
 	},
 	"status": {
-		"pending": "Очікує",
 		"pendingConfirmation": "Очікує підтвердження",
 		"confirmed": "Підтверджено",
 		"cancelled": "Скасовано",
@@ -103,7 +99,6 @@
 		"rejected": "Відхилено",
 		"refunded": "Повернено",
 		"paymentFailed": "Помилка оплати",
-		"unknown": "Невідомо",
 		"unpaid": "Не оплачено",
 		"waitingForRefund": "Очікує повернення",
 		"refundFailed": "Повернення не вдалося"

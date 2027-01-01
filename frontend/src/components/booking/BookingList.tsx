@@ -10,7 +10,6 @@ type BookingListProps = {
 	bookings?: Booking[];
 	onCancel?: (booking: Booking) => void;
 	onPay?: (id: number) => void;
-	onDelete?: (id: number) => void;
 	page?: number;
 	totalPages?: number;
 	onPageChange?: (page: number) => void;
@@ -21,7 +20,6 @@ const BookingList = ({
 	bookings = [],
 	onCancel,
 	onPay,
-	onDelete,
 	page,
 	totalPages,
 	onPageChange,
@@ -39,13 +37,7 @@ const BookingList = ({
 		<div className="booking-list">
 			<div className="booking-card-list">
 				{bookings.map((booking) => (
-					<BookingCard
-						key={booking.id}
-						booking={booking}
-						onCancel={onCancel}
-						onPay={onPay}
-						onDelete={onDelete}
-					/>
+					<BookingCard key={booking.id} booking={booking} onCancel={onCancel} onPay={onPay} />
 				))}
 			</div>
 

@@ -14,10 +14,11 @@ export const useDemoRules = () => {
 
 		return {
 			isDemo,
+			isManager,
 			isDemoManager,
 			canChangeListing: (listing: Listing) => !listing.demoKind && !isDemoManager,
 			canSetListingStatus: (listing: Listing) =>
-				listing.demoKind === 'PRACTICE' || (!listing.demoKind && !isDemoManager),
+				isManager && (listing.demoKind === 'PRACTICE' || (!listing.demoKind && !isDemoManager)),
 			canSetBookingStatus: (booking: Pick<Booking, 'isPractice'>) =>
 				Boolean(booking.isPractice) || !isDemoManager,
 			canManageUser: (user: Pick<User, 'isDemo'>) => !user.isDemo && !isDemoManager,

@@ -8,6 +8,7 @@ import api from '../../api/axios';
 import PageWrapper from '../../components/PageWrapper';
 import { loadAccommodations } from '../../store/slices/accommodationsSlice';
 import { store } from '../../store/store';
+import { answerQuestion } from '../../test/answerQuestion';
 import { watchTexts } from '../../test/watchTexts';
 import { NO_FILTERS } from '../../utils/accommodationSearch';
 import AdminEditAccommodation from '../Admin/AdminEditAccommodation';
@@ -59,7 +60,7 @@ describe('My accommodations', () => {
 
 		expect(await screen.findByText('Old house')).toBeInTheDocument();
 		expect(screen.getByText('New house')).toBeInTheDocument();
-		expect(screen.getAllByText('Permitted')).toHaveLength(2);
+		expect(screen.getAllByText('Approved')).toHaveLength(2);
 		expect(get.mock.calls[0][0]).toBe('/accommodations/me');
 	});
 
@@ -83,7 +84,6 @@ describe('My accommodations', () => {
 		get.mockResolvedValue({ data: [LISTING] });
 		const message = 'Accommodation has paid bookings';
 		remove.mockRejectedValue({ response: { status: 409, data: { message } } });
-		vi.spyOn(window, 'confirm').mockReturnValue(true);
 		const { container } = open(
 			<PageWrapper>
 				<MyAccommodations />
@@ -92,6 +92,7 @@ describe('My accommodations', () => {
 		await screen.findByText('Old house');
 
 		fireEvent.click(container.querySelector('.btn-danger') as HTMLElement);
+		expect(await answerQuestion('yes')).toContain('Old house');
 		expect(await screen.findByText(message)).toBeInTheDocument();
 		expect(remove).toHaveBeenCalledWith('/accommodations/7');
 		expect(screen.getByText('Old house')).toBeInTheDocument();

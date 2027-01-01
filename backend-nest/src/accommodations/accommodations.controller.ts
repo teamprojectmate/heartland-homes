@@ -100,6 +100,10 @@ export class AccommodationsController {
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@ApiResponse({ status: 403, description: 'Forbidden — manager role required' })
 	@ApiResponse({ status: 404, description: 'Accommodation not found' })
+	@ApiResponse({
+		status: 409,
+		description: 'The listing has changed since `updatedAt`, or the demo does not allow it',
+	})
 	@Patch(':id/status')
 	@Roles(Role.MANAGER)
 	@ApiBearerAuth()
@@ -108,7 +112,7 @@ export class AccommodationsController {
 		@Body() dto: UpdateStatusDto,
 		@CurrentUser() user: JwtPayload,
 	) {
-		return this.accommodationsService.updateStatus(id, dto.status, user.sub, user.role);
+		return this.accommodationsService.updateStatus(id, dto, user.sub, user.role);
 	}
 
 	@ApiOperation({ summary: 'Delete accommodation (owner or manager)' })

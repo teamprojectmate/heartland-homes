@@ -57,14 +57,16 @@ const PAGES: [url: string, page: string, title: string, access: Access][] = [
 		'customer or manager',
 	],
 
-	// Admin pages leave the tab title as it was
-	['/admin', 'Admin/AdminDashboard', '', 'manager'],
-	['/admin/accommodations', 'Admin/AdminAccommodations', '', 'manager'],
-	['/admin/accommodations/edit/1', 'Admin/AdminEditAccommodation', '', 'manager'],
-	['/admin/bookings', 'Admin/AdminBookings', '', 'manager'],
-	['/admin/bookings/1', 'Admin/AdminBookingDetails', '', 'manager'],
-	['/admin/users', 'Admin/AdminUsers', '', 'manager'],
-	['/admin/payments', 'Admin/AdminPayments', '', 'manager'],
+	['/admin', 'Admin/AdminReview', 'Waiting for review', 'manager'],
+	['/admin/review', 'Admin/AdminReview', 'Waiting for review', 'manager'],
+	['/admin/review/1', 'Admin/AdminListing', 'Accommodation Details', 'manager'],
+	['/admin/accommodations', 'Admin/AdminAccommodations', 'Accommodations', 'manager'],
+	['/admin/accommodations/1', 'Admin/AdminListing', 'Accommodation Details', 'manager'],
+	['/admin/accommodations/edit/1', 'Admin/AdminEditAccommodation', 'Edit Accommodation', 'manager'],
+	['/admin/bookings', 'Admin/AdminBookings', 'Bookings', 'manager'],
+	['/admin/bookings/1', 'Admin/AdminBookingDetails', 'Booking Details', 'manager'],
+	['/admin/users', 'Admin/AdminUsers', 'Users', 'manager'],
+	['/admin/payments', 'Admin/AdminPayments', 'Payments', 'manager'],
 ];
 
 // OTHER is a role the site does not know: it tells "signed in" from "customer or manager"
@@ -150,7 +152,7 @@ describe('AppRoutes', () => {
 			if (ROLES_WITH_ACCESS[access].includes(role)) {
 				expect(await screen.findByText(`page ${page}`)).toBeInTheDocument();
 				// The title is set just after the page appears
-				await waitFor(() => expect(document.title).toBe(title && `${title} | Heartland Homes`));
+				await waitFor(() => expect(document.title).toBe(`${title} | Heartland Homes`));
 				return;
 			}
 

@@ -99,8 +99,6 @@
 			"includes": [
 				"src/pages/Accommodations/CreateAccommodation.tsx",
 				"src/pages/Accommodations/EditMyAccommodation.tsx",
-				"src/pages/Admin/AdminAccommodations.tsx",
-				"src/pages/Admin/AdminBookings.tsx",
 				"src/pages/Admin/AdminEditAccommodation.tsx"
 			],
 			"linter": {

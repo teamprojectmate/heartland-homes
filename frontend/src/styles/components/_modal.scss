@@ -38,13 +38,13 @@
 
 .modal-close {
   position: absolute;
-  top: 12px;
-  right: 16px;
+  top: 8px;
+  right: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: $control-height-sm;
+  height: $control-height-sm;
   color: var(--text-heading);
   cursor: pointer;
   background: var(--bg-surface);

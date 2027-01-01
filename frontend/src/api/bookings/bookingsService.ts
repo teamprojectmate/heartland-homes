@@ -14,15 +14,10 @@ export const fetchMyBookings = async (page = 0, size = 5): Promise<PaginatedResp
 };
 
 export const fetchBookings = async (
-	page = 0,
-	size = 10,
-	userId?: number,
-	status?: string,
+	params: { page: number; size: number; status?: string },
+	signal?: AbortSignal,
 ): Promise<PaginatedResponse<Booking>> => {
-	const params: Record<string, string | number> = { page, size };
-	if (userId) params.userId = userId;
-	if (status) params.status = status;
-	const response = await api.get<PaginatedResponse<Booking>>('/bookings', { params });
+	const response = await api.get<PaginatedResponse<Booking>>('/bookings', { params, signal });
 	return response.data;
 };
 

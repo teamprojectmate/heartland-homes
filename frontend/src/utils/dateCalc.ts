@@ -37,3 +37,7 @@ export const formatDayAndTime = (moment: Date): string =>
 /** A calendar day, such as a check-in. It comes as midnight UTC and is the same day in every time zone. */
 export const formatDay = (day: string | null | undefined): string =>
 	format(day, { timeZone: 'UTC' });
+
+/** The days of a stay. A line may break only between them. */
+export const formatStay = (checkIn: string, checkOut: string): string =>
+	[checkIn, checkOut].map((day) => formatDay(day).replace(/ /g, '\u00a0')).join('\u00a0– ');

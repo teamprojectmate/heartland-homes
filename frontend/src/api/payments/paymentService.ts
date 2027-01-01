@@ -1,11 +1,8 @@
 import type { PaginatedResponse, Payment } from '../../types';
 import api from '../axios';
 
-export const createPayment = async (
-	bookingId: number,
-	paymentType = 'PAYMENT',
-): Promise<Payment> => {
-	const response = await api.post<Payment>('/payments', { bookingId, paymentType });
+export const createPayment = async (bookingId: number): Promise<Payment> => {
+	const response = await api.post<Payment>('/payments', { bookingId });
 	return response.data;
 };
 
@@ -26,9 +23,10 @@ export const checkPayment = async (bookingId: number): Promise<Payment> => {
 };
 
 export const getAllPaymentsService = async (
-	pageable: Record<string, unknown>,
+	params: Record<string, unknown>,
+	signal?: AbortSignal,
 ): Promise<PaginatedResponse<Payment>> => {
-	const response = await api.get<PaginatedResponse<Payment>>('/payments', { params: pageable });
+	const response = await api.get<PaginatedResponse<Payment>>('/payments', { params, signal });
 	return response.data;
 };
 

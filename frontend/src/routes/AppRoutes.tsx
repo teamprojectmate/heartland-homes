@@ -1,6 +1,6 @@
 import { type ComponentType, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import Login from '../pages/Auth/Login';
 import ProtectedRoute from '../pages/Auth/ProtectedRoute';
@@ -29,7 +29,8 @@ const EditMyAccommodation = lazy(() => import('../pages/Accommodations/EditMyAcc
 
 // Admin (MANAGER only)
 const AdminLayout = lazy(() => import('../components/AdminLayout'));
-const AdminDashboard = lazy(() => import('../pages/Admin/AdminDashboard'));
+const AdminReview = lazy(() => import('../pages/Admin/AdminReview'));
+const AdminListing = lazy(() => import('../pages/Admin/AdminListing'));
 const AdminAccommodations = lazy(() => import('../pages/Admin/AdminAccommodations'));
 const AdminEditAccommodation = lazy(() => import('../pages/Admin/AdminEditAccommodation'));
 const AdminBookings = lazy(() => import('../pages/Admin/AdminBookings'));
@@ -99,6 +100,22 @@ const CUSTOMER_AND_MANAGER_PAGES: PageRoute[] = [
 	},
 ];
 
+const MANAGER_PAGES: PageRoute[] = [
+	{ path: 'review', title: 'admin.waiting', Page: AdminReview },
+	{ path: 'review/:id', title: 'pages.accommodationDetails', Page: AdminListing },
+	{ path: 'accommodations', title: 'admin.accommodations', Page: AdminAccommodations },
+	{ path: 'accommodations/:id', title: 'pages.accommodationDetails', Page: AdminListing },
+	{
+		path: 'accommodations/edit/:id',
+		title: 'accommodations.adminEditTitle',
+		Page: AdminEditAccommodation,
+	},
+	{ path: 'bookings', title: 'admin.bookings', Page: AdminBookings },
+	{ path: 'bookings/:id', title: 'pages.bookingDetails', Page: AdminBookingDetails },
+	{ path: 'users', title: 'admin.users', Page: AdminUsers },
+	{ path: 'payments', title: 'admin.payments', Page: AdminPayments },
+];
+
 const AppRoutes = () => {
 	const { t } = useTranslation();
 
@@ -143,13 +160,10 @@ const AppRoutes = () => {
 					</ProtectedRoute>
 				}
 			>
-				<Route index element={<AdminDashboard />} />
-				<Route path="accommodations" element={<AdminAccommodations />} />
-				<Route path="accommodations/edit/:id" element={<AdminEditAccommodation />} />
-				<Route path="bookings" element={<AdminBookings />} />
-				<Route path="bookings/:id" element={<AdminBookingDetails />} />
-				<Route path="users" element={<AdminUsers />} />
-				<Route path="payments" element={<AdminPayments />} />
+				<Route index element={<Navigate to="review" replace />} />
+				{MANAGER_PAGES.map((route) => (
+					<Route key={route.path} path={route.path} element={renderPage(route)} />
+				))}
 			</Route>
 		</Routes>
 	);

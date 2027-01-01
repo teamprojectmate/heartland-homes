@@ -1,18 +1,19 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_MESSAGES } from '../../../backend-nest/src/demo/demo.constants';
 import api from '../api/axios';
-import * as isMobile from '../hooks/useIsMobile';
 import i18n from '../i18n';
 import accommodationsReducer from '../store/slices/accommodationsSlice';
 import authReducer from '../store/slices/authSlice';
 import bookingsReducer from '../store/slices/bookingsSlice';
 import paymentsReducer from '../store/slices/paymentsSlice';
 import userReducer from '../store/slices/userSlice';
+import { answerQuestion } from '../test/answerQuestion';
+import AccommodationDetails from './Accommodations/AccommodationDetails';
 import MyAccommodations from './Accommodations/MyAccommodations';
 import AdminAccommodations from './Admin/AdminAccommodations';
 import AdminBookingDetails from './Admin/AdminBookingDetails';
@@ -38,6 +39,7 @@ const listing = (id: number, name: string, demoKind: string | null) => ({
 	city: 'Kyiv',
 	dailyRate: 100,
 	status: 'REQUIRES_VERIFICATION',
+	updatedAt: '2026-12-30T10:00:00.000Z',
 });
 const LISTINGS = [
 	listing(1, 'Seeded house', 'SEED'),
@@ -66,8 +68,11 @@ const USERS = Object.entries(PEOPLE).map(([firstName, { id, cleanRole, isDemo }]
 const page = <T,>(content: T[]) => ({ content, page: 0, totalPages: 1, totalElements: 9 });
 
 const answers: Record<string, unknown> = {
-	'/accommodations': page(LISTINGS),
+	'/accommodations/search': page(LISTINGS),
 	'/accommodations/me': LISTINGS,
+	'/accommodations/1': LISTINGS[0],
+	'/accommodations/2': LISTINGS[1],
+	'/accommodations/3': LISTINGS[2],
 	'/bookings': page(BOOKINGS),
 	'/bookings/my': page(BOOKINGS),
 	'/bookings/1': BOOKINGS[0],
@@ -105,34 +110,27 @@ const open = (who: Person, element: ReactElement, id = 1) => {
 	);
 };
 
-/** The table row, or the card on a phone, with this text. */
+/** The table row, or the card of a guest, with this text. */
 const rowOf = async (text: string) =>
-	(await screen.findByText(text)).closest<HTMLElement>(
-		'tr, .admin-accommodation-card, .admin-booking-card, .admin-user-card, .booking-card',
-	) as HTMLElement;
+	(await screen.findByText(text)).closest<HTMLElement>('tr, .booking-card') as HTMLElement;
 
 const controlsIn = (row: HTMLElement) => ({
-	status: within(row).queryByRole('combobox') !== null,
-	remove: row.querySelector('.btn-danger') !== null,
+	status:
+		within(row).queryByRole('combobox') !== null ||
+		within(row).queryByText('Confirm the booking') !== null ||
+		within(row).queryByText('Approve') !== null,
+	remove: within(row).queryByRole('button', { name: /^Delete/ }) !== null,
 	edit: row.querySelector('a[href*="/edit/"]') !== null,
 });
 
 beforeEach(() => {
 	vi.restoreAllMocks();
-	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(false);
 	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
 		data: answers[url.split('?')[0] as string] ?? page([]),
 	}));
 });
 
-describe.each([
-	['1440 px', false],
-	['375 px', true],
-])('the manager pages, %s', (_, mobile) => {
-	beforeEach(() => {
-		vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
-	});
-
+describe('the manager pages', () => {
 	it.each([
 		['demoManager', 'Seeded house', { status: false, remove: false, edit: false }],
 		['demoManager', 'Practice house', { status: true, remove: false, edit: false }],
@@ -141,18 +139,24 @@ describe.each([
 		['manager', 'Practice house', { status: true, remove: false, edit: false }],
 		['manager', 'Visitor house', { status: true, remove: true, edit: true }],
 	] as const)('%s: %s', async (who, name, expected) => {
-		open(who, <AdminAccommodations />);
+		const list = open(who, <AdminAccommodations />);
 		const row = await rowOf(name);
-		expect(controlsIn(row)).toEqual(expected);
-		// Without the control the status is still readable
-		if (!expected.status) expect(within(row).getByText('Requires verification')).toBeVisible();
+		// The status is decided on the page of the listing, in the list it is only read
+		expect(controlsIn(row)).toEqual({ ...expected, status: false });
+		expect(within(row).getByText('Waiting for review')).toBeVisible();
+		list.unmount();
+
+		const id = LISTINGS.find((known) => known.name === name)?.id;
+		const { container } = open(who, <AccommodationDetails />, id);
+		await screen.findByText(name);
+		expect(controlsIn(container)).toEqual({ ...expected, remove: false });
 	});
 
 	it.each([
 		['demoManager', 'Practice stay', { status: true, remove: false }],
 		['demoManager', 'Visitor stay', { status: false, remove: false }],
-		['manager', 'Practice stay', { status: true, remove: true }],
-		['manager', 'Visitor stay', { status: true, remove: true }],
+		['manager', 'Practice stay', { status: true, remove: false }],
+		['manager', 'Visitor stay', { status: true, remove: false }],
 	] as const)('%s: %s', async (who, name, expected) => {
 		open(who, <AdminBookings />);
 		expect(controlsIn(await rowOf(name))).toMatchObject(expected);
@@ -172,28 +176,15 @@ describe.each([
 	});
 });
 
-it.each([false, true])(
-	'a completed booking has its name and can be chosen, phone: %s',
-	async (mobile) => {
-		vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
-		const content = BOOKINGS.map((item) => ({ ...item, status: 'COMPLETED' }));
-		vi.spyOn(api, 'get').mockImplementation(async (url) => ({
-			data: page(url.startsWith('/bookings') ? content : []),
-		}));
-		open('demoManager', <AdminBookings />);
+it.each(['COMPLETED', 'CANCELED'])('%s is the end: a badge, not a choice', async (status) => {
+	const content = BOOKINGS.map((item) => ({ ...item, status }));
+	vi.spyOn(api, 'get').mockResolvedValue({ data: page(content) });
+	open('manager', <AdminBookings />);
 
-		expect(within(await rowOf('Visitor stay')).getByText('Completed')).toBeVisible();
-		const select = within(await rowOf('Practice stay')).getByRole<HTMLSelectElement>('combobox');
-		expect(select).toHaveValue('COMPLETED');
-		// Exactly the statuses that the API knows
-		expect([...select.options].map(({ value }) => value).sort()).toEqual([
-			'CANCELED',
-			'COMPLETED',
-			'CONFIRMED',
-			'PENDING',
-		]);
-	},
-);
+	const row = within(await rowOf('Practice stay'));
+	expect(row.getByText(status === 'COMPLETED' ? 'Completed' : 'Cancelled')).toBeVisible();
+	expect(row.queryByRole('combobox')).not.toBeInTheDocument();
+});
 
 it('the table of bookings paints a paid stay with the tone of its status', async () => {
 	const content = [{ ...BOOKINGS[0], payment: { id: 5, status: 'PAID' } }];
@@ -206,54 +197,55 @@ it('the table of bookings paints a paid stay with the tone of its status', async
 	expect(badge).toHaveClass('badge-status', 'badge-status-paid');
 });
 
-it.each([
-	['the table', false, <AdminBookings key="page" />],
-	['the cards', true, <AdminBookings key="page" />],
-	['the page of one booking', false, <AdminBookingDetails key="page" />],
-])('%s: a status that the API refuses cannot be chosen', async (_, mobile, element) => {
-	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
-	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
-		data: url === '/bookings/1' ? BOOKINGS[0] : page([BOOKINGS[0]]),
-	}));
-	open('manager', element);
+it('a status that the API refuses cannot be chosen', async () => {
+	const press = {
+		PENDING: ['Confirm the booking', 'Cancel the booking'],
+		CONFIRMED: ['Mark as completed', 'Cancel the booking'],
+	};
+	for (const [status, names] of Object.entries(press)) {
+		const waiting = { ...BOOKINGS[0], status, payment: { status: 'PAID' } };
+		vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+			data: url === '/bookings/1' ? waiting : page([waiting]),
+		}));
+		const list = open('manager', <AdminBookings />);
+		const select = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Status: №1' });
+		const closed = [...select.options].filter(({ disabled }) => disabled);
+		expect(select.options).toHaveLength(4);
+		expect(closed.map(({ value }) => value)).toEqual([
+			status === 'PENDING' ? 'COMPLETED' : 'PENDING',
+		]);
+		list.unmount();
 
-	const select = await screen.findByRole<HTMLSelectElement>('combobox');
-	const closed = [...select.options].filter(({ disabled }) => disabled);
-	expect(closed.map(({ value }) => value)).toEqual(['COMPLETED']);
+		const one = open('manager', <AdminBookingDetails />);
+		await screen.findByText('Practice stay');
+		expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(names);
+		one.unmount();
+	}
 });
 
-it.each([
-	['the table', false, <AdminBookings key="page" />],
-	['the cards', true, <AdminBookings key="page" />],
-	['the page of one booking', false, <AdminBookingDetails key="page" />],
-])(
-	'%s: a manager can delete a canceled booking only without a payment',
-	async (_, mobile, element) => {
-		vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
-		const canSee = async (payment?: { status: string }) => {
-			const canceled = { ...BOOKINGS[0], status: 'CANCELED', payment };
-			vi.spyOn(api, 'get').mockImplementation(async (url) => ({
-				data: url === '/bookings/1' ? canceled : page([canceled]),
-			}));
-			const { container, unmount } = open('manager', element);
-			await screen.findByRole('combobox');
-			const isShown = controlsIn(container).remove;
-			unmount();
-			return isShown;
-		};
+it('a manager can delete a canceled booking only without a payment, on its page', async () => {
+	const canSee = async (payment?: { status: string }) => {
+		const canceled = { ...BOOKINGS[0], status: 'CANCELED', payment };
+		vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+			data: url === '/bookings/1' ? canceled : page([canceled]),
+		}));
+		const { container, unmount } = open('manager', <AdminBookingDetails />);
+		await screen.findByText('Practice stay');
+		const isShown = controlsIn(container).remove;
+		unmount();
+		return isShown;
+	};
 
-		expect(await canSee()).toBe(true);
-		expect(await canSee({ status: 'CANCELED' })).toBe(false);
-		expect(await canSee({ status: 'PAID' })).toBe(false);
-	},
-);
+	expect(await canSee()).toBe(true);
+	expect(await canSee({ status: 'CANCELED' })).toBe(false);
+	expect(await canSee({ status: 'PAID' })).toBe(false);
+});
 
 it.each([
 	['own bookings', <MyBookings key="page" />],
 	['one own booking', <BookingDetails key="page" />],
 ])('%s: a refused cancel shows the reason', async (_, element) => {
 	const reason = 'A booking can be changed or canceled only until the day before check-in';
-	vi.spyOn(window, 'confirm').mockReturnValue(true);
 	vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message: reason } } });
 	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
 		data: url === '/bookings/1' ? BOOKINGS[0] : page([BOOKINGS[0]]),
@@ -261,22 +253,8 @@ it.each([
 	open('customer', element);
 
 	fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+	await answerQuestion('yes');
 	expect(await screen.findByText(reason)).toBeVisible();
-});
-
-it('a practice listing can be approved or rejected, not sent back to wait', async () => {
-	const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { status: 'PERMITTED' } });
-	open('demoManager', <AdminAccommodations />);
-	const select = within(await rowOf('Practice house')).getByRole('combobox');
-
-	const options = within(select).getAllByRole<HTMLOptionElement>('option');
-	expect(options.filter(({ disabled }) => !disabled).map(({ value }) => value)).toEqual([
-		'PERMITTED',
-		'REJECTED',
-	]);
-	fireEvent.change(select, { target: { value: 'PERMITTED' } });
-	await waitFor(() => expect(select).toHaveValue('PERMITTED'));
-	expect(patch).toHaveBeenCalledWith('/accommodations/2/status', { status: 'PERMITTED' });
 });
 
 it.each([
@@ -285,7 +263,7 @@ it.each([
 	['manager', 2, { status: true, remove: true }],
 ] as const)('the page of one booking for %s, booking %i', async (who, id, expected) => {
 	const { container } = open(who, <AdminBookingDetails />, id);
-	await screen.findByText('Booking Details');
+	await screen.findByText(`${id === 1 ? 'Practice' : 'Visitor'} stay`);
 	expect(controlsIn(container)).toMatchObject(expected);
 });
 
@@ -347,3 +325,41 @@ it.each(['en', 'uk'])('every refusal of the API has a text: %s', (language) => {
 		expect(i18n.exists(`apiErrors.${message}`, { lng: language, fallbackLng: [] })).toBe(true);
 	}
 });
+
+const STAY = /01\sJun\s2099\s– 05\sJun\s2099/;
+it.each([
+	['one own booking', 'customer', <BookingDetails key="page" />, 'Practice stay', STAY],
+	[
+		'own listings',
+		'customer',
+		<MyAccommodations key="page" />,
+		'Visitor house',
+		/past and canceled/,
+	],
+	['one booking', 'manager', <AdminBookingDetails key="page" />, 'Practice stay', STAY],
+	['listings', 'manager', <AdminAccommodations key="page" />, 'Visitor house', /past and canceled/],
+	['people', 'manager', <AdminUsers key="page" />, 'customer@test.com', /past bookings of other/],
+] as const)(
+	'%s: a delete names what is lost, and «no» deletes nothing',
+	async (_, who, element, text, lost) => {
+		const canceled = { ...BOOKINGS[0], status: 'CANCELED' };
+		vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+			data:
+				url === '/bookings/1' ? canceled : url === '/bookings' ? page([canceled]) : answers[url],
+		}));
+		const remove = vi.spyOn(api, 'delete').mockResolvedValue({});
+		const { container } = open(who, element);
+		const row = (await screen.findAllByText(text))[0].closest('tr') ?? container;
+		const press = () => fireEvent.click(within(row).getByRole('button', { name: /^Delete/ }));
+
+		press();
+		const question = await answerQuestion('no');
+		expect(question).toContain(text);
+		expect(question).toMatch(lost);
+		expect(remove).not.toHaveBeenCalled();
+
+		press();
+		await answerQuestion('yes');
+		expect(remove).toHaveBeenCalledTimes(1);
+	},
+);

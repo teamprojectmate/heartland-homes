@@ -20,11 +20,19 @@
     .page-subtitle {
       @include heading($font-size-lg, 500, var(--text-primary));
     }
+
+    h3 {
+      scroll-margin-block: 6rem; // the header stays over the page, and the status is under the name
+    }
+
+    .listing-status {
+      margin-block: 0.5rem;
+    }
   }
 
   .details-grid {
     display: grid;
-    grid-template-columns: 65% 35%;
+    grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
     gap: $spacer-lg;
     align-items: flex-start;
 
@@ -65,6 +73,18 @@
     line-height: 1.6;
     color: var(--text-primary);
     overflow-wrap: anywhere;
+  }
+
+  .other-language {
+    .name {
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+    }
+
+    .location {
+      margin-bottom: 0.75rem;
+      color: var(--text-secondary);
+    }
   }
 
   .characteristics-inline {
@@ -123,6 +143,54 @@
         font-weight: 400;
         color: var(--text-muted);
       }
+    }
+  }
+
+  .listing-decision {
+    display: grid;
+    gap: 0.75rem;
+
+    .booking-price {
+      margin-bottom: 0;
+    }
+
+    button {
+      font-family: inherit; // like the link under them
+    }
+
+    // Next to «Approve», so without a fill
+    .btn-danger {
+      color: var(--tone-danger-text);
+      background: none;
+      border-color: currentcolor;
+
+      &:hover {
+        background: var(--tone-danger-bg);
+      }
+    }
+  }
+
+  .listing-decision-note {
+    color: var(--text-secondary);
+  }
+
+  // Quiet: the main thing on this page is the booking
+  .listing-reject {
+    display: block;
+    min-height: 44px;
+    padding-inline: $spacer-sm;
+    margin: 0.75rem auto 0;
+    font: inherit;
+    font-size: $font-size-sm;
+    color: var(--tone-danger-text);
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: $radius-sm;
+
+    &:hover {
+      text-decoration: none;
     }
   }
 }

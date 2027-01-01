@@ -6,7 +6,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/axios';
 import BookingCard from '../components/booking/BookingCard';
-import * as isMobile from '../hooks/useIsMobile';
 import i18n from '../i18n';
 import accommodationsReducer from '../store/slices/accommodationsSlice';
 import authReducer from '../store/slices/authSlice';
@@ -91,7 +90,6 @@ const open = (element: ReactElement, path = '/:id') => {
 };
 
 beforeEach(() => {
-	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(false);
 	vi.spyOn(api, 'get').mockImplementation(async (url) => {
 		const path = url.split('?')[0] as string;
 		if (!(path in answers)) throw new Error(`No answer for ${path}`);
@@ -119,20 +117,17 @@ const UNKNOWN = '—';
 const PAID = { en: '2 750.50 UAH', uk: '2 750,50 грн' };
 
 it.each([
-	['listings', Accommodations, false, NIGHT, 1],
-	['listing', AccommodationDetails, false, NIGHT, 1],
-	['own listings', MyAccommodations, false, NIGHT, 1],
-	['own bookings', MyBookings, false, STAY, 1],
-	['booking', BookingDetails, false, STAY, 2],
-	['own payments', PaymentsList, false, PAID, 1],
-	['listings of the manager', AdminAccommodations, false, NIGHT, 1],
-	['listings of the manager on a phone', AdminAccommodations, true, NIGHT, 1],
-	['bookings of the manager', AdminBookings, false, STAY, 1],
-	['bookings of the manager on a phone', AdminBookings, true, STAY, 1],
-	['booking of the manager', AdminBookingDetails, false, STAY, 1],
-	['payments of the manager', AdminPayments, false, PAID, 1],
-])('%s: every price is written one way', async (_, Page, phone, price, times) => {
-	vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
+	['listings', Accommodations, NIGHT, 1],
+	['listing', AccommodationDetails, NIGHT, 1],
+	['own listings', MyAccommodations, NIGHT, 1],
+	['own bookings', MyBookings, STAY, 1],
+	['booking', BookingDetails, STAY, 2],
+	['own payments', PaymentsList, PAID, 1],
+	['listings of the manager', AdminAccommodations, NIGHT, 1],
+	['bookings of the manager', AdminBookings, STAY, 1],
+	['booking of the manager', AdminBookingDetails, STAY, 1],
+	['payments of the manager', AdminPayments, PAID, 1],
+])('%s: every price is written one way', async (_, Page, price, times) => {
 	const page = open(<Page />);
 	const pricesOnPage = () => textsIn(page).filter((text) => /(?:UAH|грн|₴)$/.test(text));
 
@@ -144,7 +139,7 @@ it.each([
 it.each([
 	['own bookings', MyBookings, '.booking-card-price'],
 	['booking', BookingDetails, '.total-price .price'],
-	['bookings of the manager', AdminBookings, 'td[data-label="Price"]'],
+	['bookings of the manager', AdminBookings, 'td[data-label="Amount"]'],
 	['booking of the manager', AdminBookingDetails, '.booking-details-content p:nth-child(3)'],
 ])('%s: without a saved total there is a dash, not a price of our own', async (_, Page, place) => {
 	const old = { ...booking, totalPrice: undefined };
@@ -167,16 +162,14 @@ it.each([
 });
 
 it.each([
-	['own bookings', MyBookings, false],
-	['booking', BookingDetails, false],
-	['own payments', PaymentsList, false],
-	['checkout', Payment, false],
-	['bookings of the manager', AdminBookings, false],
-	['bookings of the manager on a phone', AdminBookings, true],
-	['booking of the manager', AdminBookingDetails, false],
-])('%s: the days are the same west of London', async (_, Page, phone) => {
+	['own bookings', MyBookings],
+	['booking', BookingDetails],
+	['own payments', PaymentsList],
+	['checkout', Payment],
+	['bookings of the manager', AdminBookings],
+	['booking of the manager', AdminBookingDetails],
+])('%s: the days are the same west of London', async (_, Page) => {
 	vi.stubEnv('TZ', 'America/New_York');
-	vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
 	const opened = open(<Page />, Page === Payment ? '/:bookingId' : '/:id');
 	await waitFor(() => expect(opened).toHaveTextContent('01 Jun 2099'));
 	expect(opened).toHaveTextContent('05 Jun 2099');
@@ -185,8 +178,8 @@ it.each([
 
 it.each([
 	['own bookings', MyBookings, 'Awaiting confirmation'],
-	['booking', BookingDetails, 'Pending'],
-	['booking of the manager', AdminBookingDetails, 'Pending'],
+	['booking', BookingDetails, 'Awaiting confirmation'],
+	['booking of the manager', AdminBookingDetails, 'Awaiting confirmation'],
 ])('%s: a paid booking is confirmed only by the API', async (_, Page, word) => {
 	const paid = { ...booking, payment: { ...payment, status: 'PAID' } };
 	vi.mocked(api.get).mockImplementation(async (url) => ({
@@ -224,14 +217,12 @@ describe('checkout', () => {
 });
 
 describe('guests of a booking', () => {
-	const pages: [string, () => ReactElement | null, boolean][] = [
-		['own bookings', MyBookings, false],
-		['booking', BookingDetails, false],
-		['bookings of the manager on a phone', AdminBookings, true],
-		['booking of the manager', AdminBookingDetails, false],
+	const pages: [string, () => ReactElement | null][] = [
+		['own bookings', MyBookings],
+		['booking', BookingDetails],
+		['booking of the manager', AdminBookingDetails],
 	];
-	const openWith = async (Page: () => ReactElement | null, phone: boolean, guests: unknown) => {
-		vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
+	const openWith = async (Page: () => ReactElement | null, guests: unknown) => {
 		const saved = { ...booking, guests };
 		vi.mocked(api.get).mockImplementation(async (url) => ({
 			data: url === '/bookings/1' ? saved : page([saved]),
@@ -241,13 +232,13 @@ describe('guests of a booking', () => {
 		return opened;
 	};
 
-	it.each(pages)('%s: the number is written', async (_, Page, phone) => {
-		expect(await openWith(Page, phone, 3)).toHaveTextContent('Guests: 3');
+	it.each(pages)('%s: the number is written', async (_, Page) => {
+		expect(await openWith(Page, 3)).toHaveTextContent('Guests: 3');
 		await act(() => i18n.changeLanguage('uk'));
 		expect(document.body).toHaveTextContent('Гості: 3');
 	});
 
-	it.each(pages)('%s: an old booking has no line about guests', async (_, Page, phone) => {
-		expect(await openWith(Page, phone, null)).not.toHaveTextContent('Guests');
+	it.each(pages)('%s: an old booking has no line about guests', async (_, Page) => {
+		expect(await openWith(Page, null)).not.toHaveTextContent('Guests');
 	});
 });

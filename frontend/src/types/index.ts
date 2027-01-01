@@ -49,6 +49,11 @@ export type Accommodation = {
 	stay?: { nights: number; total: number };
 	/** Set only for the listings of the public demo */
 	demoKind?: 'SEED' | 'PRACTICE' | null;
+	createdAt: string;
+	/** The version of the listing: a manager approves only the one they have seen */
+	updatedAt: string;
+	/** The owner */
+	user?: Pick<User, 'id' | 'firstName' | 'lastName'>;
 };
 
 export type Booking = {

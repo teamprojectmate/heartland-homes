@@ -1,55 +1,16 @@
-@use '../abstract/mixins' as *;
 @use '../abstract/variables' as *;
-@use './buttons' as *;
 
 .pagination {
-  @include flex-center(row);
-
+  display: flex;
+  flex-wrap: wrap;
   gap: $spacer-sm;
+  align-items: center;
+  justify-content: center;
   margin-top: $spacer-lg;
+}
 
-  .pagination-info {
-    font-size: $font-size-sm;
-    color: var(--text-primary);
-  }
-
-  .pagination-wrapper {
-    display: flex;
-    justify-content: center;
-    padding: 2rem 0;
-    margin-top: auto;
-  }
-
-  button {
-    @extend .btn-outline;
-
-    min-width: 110px;
-    font-weight: 600;
-    text-transform: uppercase;
-    transition:
-      background 0.2s ease,
-      color 0.2s ease,
-      transform 0.15s ease;
-
-    &:hover:not(:disabled) {
-      transform: translateY(-2px);
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-      transform: none;
-    }
-  }
-
-  @include media(sm) {
-    .pagination-info {
-      font-size: $font-size-md;
-    }
-
-    button {
-      padding: 0.6rem 1.2rem;
-      font-size: $font-size-md;
-    }
-  }
+.pagination-info {
+  font-size: $font-size-sm;
+  color: var(--text-primary);
+  white-space: nowrap;
 }

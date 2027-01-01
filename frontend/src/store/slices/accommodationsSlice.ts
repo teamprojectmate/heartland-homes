@@ -4,7 +4,6 @@ import {
 	isFulfilled,
 	isPending,
 	isRejected,
-	type PayloadAction,
 } from '@reduxjs/toolkit';
 import * as accommodationService from '../../api/accommodations/accommodationService';
 import type { Accommodation } from '../../types';
@@ -23,20 +22,6 @@ export const loadAccommodations = createAsyncThunk(
 			);
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to load accommodations'));
-		}
-	},
-);
-
-export const loadAdminAccommodations = createAsyncThunk(
-	'accommodations/loadAdmin',
-	async (
-		{ page = 0, size = 10 }: { page?: number; size?: number },
-		{ rejectWithValue, signal },
-	) => {
-		try {
-			return await accommodationService.fetchAdminAccommodations(page, size, signal);
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to load accommodations (admin)'));
 		}
 	},
 );
@@ -65,19 +50,7 @@ export const removeAccommodation = createAsyncThunk(
 	},
 );
 
-export const updateAccommodationStatusAsync = createAsyncThunk(
-	'accommodations/updateStatus',
-	async ({ id, status }: { id: number; status: string }, { rejectWithValue }) => {
-		try {
-			const response = await accommodationService.updateAccommodationStatus(id, status);
-			return { id, status: response.status };
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to update accommodation status'));
-		}
-	},
-);
-
-const listLoads = [loadAccommodations, loadAdminAccommodations, loadMyAccommodations] as const;
+const listLoads = [loadAccommodations, loadMyAccommodations] as const;
 
 const initialState = {
 	items: [] as Accommodation[],
@@ -85,9 +58,7 @@ const initialState = {
 	totalElements: 0,
 	/** The search this list, its loading and its error belong to; null for the lists of other pages. */
 	query: null as SearchQuery | null,
-	/** Kept here so that a manager returns from the edit form to the same page. */
-	adminPage: 0,
-	/** The last request of the four pages that share this list. */
+	/** The last request of the three pages that share this list. */
 	requestId: null as string | null,
 	loading: false,
 	/** A failed load: stays on the page until the next try. */
@@ -100,9 +71,6 @@ const accommodationsSlice = createSlice({
 	name: 'accommodations',
 	initialState,
 	reducers: {
-		setAdminPage(state, action: PayloadAction<number>) {
-			state.adminPage = action.payload;
-		},
 		clearAccommodationsError(state) {
 			state.error = null;
 		},
@@ -112,27 +80,13 @@ const accommodationsSlice = createSlice({
 			.addCase(removeAccommodation.pending, (s) => {
 				s.error = null;
 			})
-			.addCase(updateAccommodationStatusAsync.pending, (s) => {
-				s.error = null;
-			})
 
-			// Admin remove
 			// Mutation failures (e.g. paid bookings, not the owner) must reach the user, not vanish
 			.addCase(removeAccommodation.rejected, (s, { payload }) => {
 				s.error = (payload as string) ?? null;
 			})
-			.addCase(updateAccommodationStatusAsync.rejected, (s, { payload }) => {
-				s.error = (payload as string) ?? null;
-			})
 			.addCase(removeAccommodation.fulfilled, (s, { payload }) => {
 				s.items = s.items.filter((acc) => acc.id !== payload);
-			})
-
-			// Admin update status
-			.addCase(updateAccommodationStatusAsync.fulfilled, (state, action) => {
-				const { id, status } = action.payload;
-				const acc = state.items.find((item) => item.id === id);
-				if (acc) acc.status = status;
 			})
 
 			.addMatcher(isPending(...listLoads), (s, action) => {
@@ -158,5 +112,5 @@ const accommodationsSlice = createSlice({
 	},
 });
 
-export const { setAdminPage, clearAccommodationsError } = accommodationsSlice.actions;
+export const { clearAccommodationsError } = accommodationsSlice.actions;
 export default accommodationsSlice.reducer;

@@ -8,11 +8,13 @@ import ErrorState from '../components/ErrorState';
 import Notification from '../components/Notification';
 import { FormSkeleton } from '../components/skeletons';
 import { useLoadById, useOpenId } from '../hooks/useLoadById';
+import { useQuestion } from '../hooks/useQuestion';
 import { useAppDispatch } from '../store/hooks';
 import { deleteBooking } from '../store/slices/bookingsSlice';
+import type { Booking } from '../types';
 import { getApiErrorMessage } from '../utils/accommodationPayload';
 import { bookingActions } from '../utils/bookingRules';
-import { confirmCancel } from '../utils/cancelQuestion';
+import { cancelQuestion, deleteBookingQuestion } from '../utils/questions';
 
 import '../styles/components/booking/_booking-card.scss';
 import '../styles/components/booking/_booking-details.scss';
@@ -25,6 +27,7 @@ const BookingDetails = () => {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
+	const { ask, questionWindow } = useQuestion();
 
 	// The booking already includes its accommodation and payment
 	const {
@@ -53,14 +56,17 @@ const BookingDetails = () => {
 		}
 	};
 
-	const handleDelete = async () => {
-		if (window.confirm(t('booking.deleteConfirm'))) {
-			setNotice(null);
-			const result = await dispatch(deleteBooking(Number(id)));
-			if (deleteBooking.rejected.match(result)) {
-				setNotice({ id, message: result.payload ?? t('booking.deleteError') });
-			} else if (openIdRef.current === id) navigate('/my-bookings');
-		}
+	const handleCancel = async (asked: Booking) => {
+		if (await ask(cancelQuestion(asked, t))) await sendCancel();
+	};
+
+	const handleDelete = async (asked: Booking) => {
+		if (!(await ask(deleteBookingQuestion(asked, t)))) return;
+		setNotice(null);
+		const result = await dispatch(deleteBooking(asked.id));
+		if (deleteBooking.rejected.match(result)) {
+			setNotice({ id, message: result.payload ?? t('booking.deleteError') });
+		} else if (openIdRef.current === id) navigate('/my-bookings');
 	};
 
 	if (loading) return <FormSkeleton />;
@@ -87,11 +93,12 @@ const BookingDetails = () => {
 				<BookingSummary booking={booking} />
 				<BookingActions
 					booking={booking}
-					onCancel={() => confirmCancel(booking, t) && sendCancel()}
+					onCancel={() => handleCancel(booking)}
 					onRepeatRefund={sendCancel}
-					onDelete={handleDelete}
+					onDelete={() => handleDelete(booking)}
 				/>
 			</div>
+			{questionWindow}
 		</div>
 	);
 };

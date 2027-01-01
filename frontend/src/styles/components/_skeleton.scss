@@ -1,3 +1,5 @@
+@use '../abstract/variables' as *;
+
 .skeleton {
   background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
   background-size: 200% 100%;
@@ -146,8 +148,28 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 48px 24px;
+  width: 100%;
+  max-width: 640px;
+  padding: 36px 20px;
+  margin: $spacer-lg auto;
   text-align: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--card-border);
+  border-radius: $radius-lg;
+
+  // Here nothing around it keeps it off the edges of a phone
+  .main-content > & {
+    width: calc(100% - 2rem);
+  }
+
+  // It is inside a card already
+  .payment-page &,
+  .profile-card & {
+    padding: 0;
+    margin: 0 0 $spacer-md;
+    background: none;
+    border: none;
+  }
 }
 
 .error-state-icon {
@@ -159,27 +181,15 @@
 
 .error-state-message {
   max-width: 420px;
-  margin-bottom: 20px;
   font-size: 1rem;
   line-height: 1.5;
   color: var(--text-secondary);
 }
 
-.error-state-retry {
-  padding: 10px 24px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-on-danger);
-  cursor: pointer;
-  background: var(--danger-solid);
-  border: none;
-  border-radius: 10px;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s;
-
-  &:hover {
-    background: var(--danger-solid-hover);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-1px);
-  }
+.error-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacer-sm;
+  justify-content: center;
+  margin-top: 20px;
 }

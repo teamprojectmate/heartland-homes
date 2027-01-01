@@ -6,9 +6,12 @@ import ErrorState from '../../components/ErrorState';
 import StatusBadge from '../../components/status/StatusBadge';
 import { useCancellableLoad } from '../../hooks/useCancellableLoad';
 import { useDemoRules } from '../../hooks/useDemoRules';
+import { useQuestion } from '../../hooks/useQuestion';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loadMyAccommodations, removeAccommodation } from '../../store/slices/accommodationsSlice';
+import type { Accommodation } from '../../types';
 import { formatMoney } from '../../utils/formatMoney';
+import { deleteListingQuestion } from '../../utils/questions';
 import { localized, mapCity } from '../../utils/translations';
 import '../../styles/components/admin/_admin-tables.scss';
 
@@ -17,6 +20,7 @@ const MyAccommodations = () => {
 	const lang = i18n.language;
 	const dispatch = useAppDispatch();
 	const { canChangeListing } = useDemoRules();
+	const { ask, questionWindow } = useQuestion();
 	const { items, loading, loadError, requestId } = useAppSelector((s) => s.accommodations);
 	// Until its own request starts, the shared list still holds the listings of the previous page
 	const [previousRequestId] = useState(requestId);
@@ -24,10 +28,8 @@ const MyAccommodations = () => {
 	const load = useCallback(() => dispatch(loadMyAccommodations()), [dispatch]);
 	const reload = useCancellableLoad(load);
 
-	const handleDelete = (id: number) => {
-		if (window.confirm(t('accommodations.deleteConfirm'))) {
-			dispatch(removeAccommodation(id));
-		}
+	const handleDelete = async (listing: Accommodation) => {
+		if (await ask(deleteListingQuestion(listing, t))) dispatch(removeAccommodation(listing.id));
 	};
 
 	if (loading || requestId === previousRequestId)
@@ -77,7 +79,7 @@ const MyAccommodations = () => {
 											<button
 												type="button"
 												className="btn-icon btn-danger"
-												onClick={() => handleDelete(acc.id)}
+												onClick={() => handleDelete(acc)}
 												title={t('common.delete')}
 											>
 												<Trash2 />
@@ -92,6 +94,7 @@ const MyAccommodations = () => {
 			) : (
 				<p className="text-center">{t('accommodations.noAccommodations')}</p>
 			)}
+			{questionWindow}
 		</div>
 	);
 };

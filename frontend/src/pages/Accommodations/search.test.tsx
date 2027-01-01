@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
 import i18n from '../../i18n';
-import { loadAdminAccommodations } from '../../store/slices/accommodationsSlice';
+import { loadMyAccommodations } from '../../store/slices/accommodationsSlice';
 import { store } from '../../store/store';
 import { watchTexts } from '../../test/watchTexts';
 import Home from '../Home';
@@ -411,7 +411,7 @@ describe('dates, guests and bedrooms', () => {
 	});
 });
 
-describe('one list for four pages', () => {
+describe('one list for three pages', () => {
 	it('cancels the old request, and its late answer does not replace the new list', async () => {
 		let answerLate = () => {};
 		get.mockImplementationOnce(
@@ -448,9 +448,9 @@ describe('one list for four pages', () => {
 	it.each([
 		['the search', '/accommodations'],
 		['the home page', '/'],
-	])('%s never shows the list of the manager, not even on the map', async (_, address) => {
-		get.mockResolvedValueOnce(answer({ page: 0, size: 10, city: 'Rejected' }));
-		await store.dispatch(loadAdminAccommodations({}));
+	])('%s never shows the own listings of an owner, not even on the map', async (_, address) => {
+		get.mockResolvedValueOnce({ data: [{ id: 9, name: 'Rejected 1', type: 'HOTEL' }] });
+		await store.dispatch(loadMyAccommodations());
 		const shownTexts = watchTexts();
 		open(address);
 		await screen.findByText('Any 1');

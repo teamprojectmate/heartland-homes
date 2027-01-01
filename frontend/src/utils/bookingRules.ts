@@ -21,6 +21,13 @@ export const closedStatuses = ({ status }: Pick<Booking, 'status'>): BookingStat
 		(next) => next !== status && !NEXT_STATUSES[status]?.includes(next),
 	);
 
+/** A confirmed stay that is over is a completed one for people, also before a manager marks it. */
+export const shownStatus = (
+	{ status, checkOutDate }: Pick<Booking, 'status' | 'checkOutDate'>,
+	now: Date,
+): BookingStatus =>
+	status === 'CONFIRMED' && toDayKey(checkOutDate) <= kyivToday(now) ? 'COMPLETED' : status;
+
 export type PaymentState = PaymentStatus | 'UNPAID' | 'WAITING_FOR_REFUND' | 'REFUND_FAILED';
 
 /** The money of a canceled booking stays `PAID` until the bank confirms that it went back. */

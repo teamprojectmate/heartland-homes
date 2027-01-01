@@ -1,17 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { configureStore } from '@reduxjs/toolkit';
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import i18n from '../i18n';
 import AccommodationCard from '../pages/Accommodations/AccommodationCard';
-import AdminBookingCard from '../pages/Admin/AdminBookingCard';
-import AdminUserCard from '../pages/Admin/AdminUserCard';
 import authReducer from '../store/slices/authSlice';
-import type { Accommodation, Booking } from '../types';
+import type { Accommodation } from '../types';
 import { getStatusLabel } from '../utils/statusLabels';
-import { mapStatus, mapType, typeTranslations } from '../utils/translations';
+import { mapType, typeTranslations } from '../utils/translations';
 
 const schema = readFileSync('../backend-nest/prisma/schema.prisma', 'utf8');
 /** The values the API can send. */
@@ -65,64 +63,10 @@ describe('status', () => {
 		}
 	});
 
-	it('an unknown one is neutral', () => {
-		expect(tones[mapStatus('SOMETHING').slug]).toBe('neutral');
-		expect(tones[mapStatus('').slug]).toBe('neutral');
-	});
-
-	it.each(['PENDING', 'COMPLETED', 'SOMETHING'])(
-		'%s keeps its word on a booking card',
-		(status) => {
-			const booking = { id: 1, status, checkInDate: '2099-06-01', checkOutDate: '2099-06-05' };
-			show(
-				<AdminBookingCard
-					booking={booking as Booking}
-					onDelete={vi.fn()}
-					onStatusChange={vi.fn()}
-				/>,
-			);
-			const { slug, label } = mapStatus(status, i18n.t);
-			expect(screen.getByText(label, { selector: '.badge' })).toHaveClass(
-				'badge-status',
-				`badge-status-${slug}`,
-			);
-		},
-	);
-
-	it.each([
-		['PAID', 'Paid', 'paid'],
-		['PENDING', 'Awaiting payment', 'pending'],
-		[undefined, 'Unpaid', 'unknown'],
-	])('payment %s has a tone on a booking card', (paid, word, slug) => {
-		const payment = paid ? { status: paid } : undefined;
-		const dates = { checkInDate: '2099-06-01', checkOutDate: '2099-06-05', totalPrice: 100 };
-		const booking = { id: 1, status: 'CONFIRMED', ...dates, payment };
-		show(
-			<AdminBookingCard booking={booking as Booking} onDelete={vi.fn()} onStatusChange={vi.fn()} />,
-		);
-		const badge = screen.getByText(word, { selector: '.badge' });
-		expect(badge).toHaveClass('badge-status', `badge-status-${slug}`);
-	});
-});
-
-describe('person card', () => {
-	const roleBadge = (role?: string) => {
-		const person = { id: 7, firstName: 'Ann', email: 'ann@example.com', role };
-		const { container } = show(<AdminUserCard user={person} onDelete={vi.fn()} />);
-		return container.querySelector('.badge');
-	};
-
-	it.each(apiValues('Role'))('%s has a word and an icon hidden from screen readers', (role) => {
-		const badge = roleBadge(role);
-		expect(badge).toHaveTextContent(role === 'MANAGER' ? 'Manager' : 'Customer');
-		expect(badge?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-		expect(badge?.querySelector('svg')).not.toHaveClass('lucide-circle-question-mark');
-	});
-
-	it('copes with a missing and an unknown role', () => {
-		expect(roleBadge()).toHaveTextContent('Unknown');
-		expect(roleBadge()?.querySelector('svg')).toHaveClass('lucide-circle-question-mark');
-		expect(roleBadge('AUDITOR')).toHaveTextContent('AUDITOR');
+	it('an unknown one is neutral and keeps its word', () => {
+		const { className, text } = getStatusLabel('SOMETHING', i18n.t);
+		expect(tones[className.replace('badge-status-', '')]).toBe('neutral');
+		expect(text).toBe('SOMETHING');
 	});
 });
 

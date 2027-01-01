@@ -58,23 +58,6 @@ export const createBooking = createAsyncThunk<
 	}
 });
 
-//  Fetch all bookings (admin)
-export const fetchBookings = createAsyncThunk(
-	'bookings/fetchBookings',
-	async (
-		// biome-ignore lint/suspicious/noConfusingVoidType: RTK requires void for optional thunk args
-		args: { page?: number; size?: number; userId?: number; status?: string } | void,
-		{ rejectWithValue },
-	) => {
-		const { page = 0, size = 10, userId, status } = args || {};
-		try {
-			return await bookingsService.fetchBookings(page, size, userId, status);
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to fetch bookings'));
-		}
-	},
-);
-
 //  Fetch my bookings (current user)
 export const fetchMyBookings = createAsyncThunk(
 	'bookings/fetchMyBookings',
@@ -85,23 +68,6 @@ export const fetchMyBookings = createAsyncThunk(
 			return await bookingsService.fetchMyBookings(page, size);
 		} catch (err: unknown) {
 			return rejectWithValue(getApiErrorMessage(err, 'Failed to fetch my bookings'));
-		}
-	},
-);
-
-// Change booking status (admin)
-export const changeBookingStatus = createAsyncThunk(
-	'bookings/changeBookingStatus',
-	async (
-		{ booking, status }: { booking: Pick<Booking, 'id'>; status: string },
-		{ rejectWithValue },
-	) => {
-		try {
-			// Send only the status: resending dates re-ran date validation and blocked completing past bookings
-			const response = await bookingsService.updateBookingStatus(booking.id, status);
-			return response;
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to update booking status'));
 		}
 	},
 );
@@ -159,19 +125,6 @@ const bookingsSlice = createSlice({
 				state.createStatus = 'failed';
 				state.error = (payload as string) ?? null;
 			})
-			// Fetch bookings (admin)
-			.addCase(fetchBookings.pending, (state) => {
-				state.status = 'loading';
-				state.loadError = null;
-			})
-			.addCase(fetchBookings.fulfilled, (state, action) => {
-				state.status = 'succeeded';
-				updatePageState(state, action.payload);
-			})
-			.addCase(fetchBookings.rejected, (state, { payload }) => {
-				state.status = 'failed';
-				state.loadError = (payload as string) ?? null;
-			})
 			// Fetch my bookings
 			.addCase(fetchMyBookings.pending, (state) => {
 				state.status = 'loading';
@@ -185,10 +138,6 @@ const bookingsSlice = createSlice({
 				state.status = 'failed';
 				state.loadError = (payload as string) ?? null;
 			})
-			// Change status
-			.addCase(changeBookingStatus.fulfilled, (state, action) => {
-				replaceBooking(state, action.payload);
-			})
 			// Cancel booking: it stays in the list, with the new state of its payment
 			.addCase(cancelBooking.fulfilled, (state, action) => {
 				replaceBooking(state, action.payload);
@@ -200,6 +149,5 @@ const bookingsSlice = createSlice({
 	},
 });
 
-export { changeBookingStatus as updateBookingStatus };
 export const { setPage, clearBookingsError } = bookingsSlice.actions;
 export default bookingsSlice.reducer;

@@ -1,192 +1,126 @@
-import { Info, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { ClipboardList } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import ErrorState from '../../components/ErrorState';
-import Notification from '../../components/Notification';
+import { fetchBookings, updateBookingStatus } from '../../api/bookings/bookingsService';
 import StatusSelect from '../../components/selects/StatusSelect';
-import { TableSkeleton } from '../../components/skeletons';
 import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
-import { useIsMobile } from '../../hooks/useIsMobile';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import {
-	deleteBooking,
-	fetchBookings,
-	updateBookingStatus,
-} from '../../store/slices/bookingsSlice';
-import type { Booking } from '../../types';
-import { closedStatuses, paymentState } from '../../utils/bookingRules';
-import { confirmStatus } from '../../utils/cancelQuestion';
-import { formatDay } from '../../utils/dateCalc';
+import { PAGE_SIZE, useListPage } from '../../hooks/useListPage';
+import { useListState } from '../../hooks/useListPath';
+import { useQuestion } from '../../hooks/useQuestion';
+import type { Booking, BookingStatus } from '../../types';
+import { closedStatuses, NEXT_STATUSES, paymentState, shownStatus } from '../../utils/bookingRules';
+import { formatStay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
+import { statusQuestion } from '../../utils/questions';
 import { localized } from '../../utils/translations';
-import AdminBookingCard from './AdminBookingCard';
-import AdminTable from './AdminTable';
+import AdminList from './AdminList';
+import type { Column } from './AdminTable';
 
-import '../../styles/components/admin/_admin-bookings.scss';
-import '../../styles/components/admin/_admin-tables.scss';
+const STATUSES: BookingStatus[] = ['PENDING', 'CONFIRMED', 'CANCELED', 'COMPLETED'];
+const FAILED = {
+	load: 'Failed to fetch bookings',
+	action: 'Failed to update booking status',
+};
+
+const fetchPage = (query: { page: number; status?: BookingStatus }, signal: AbortSignal) =>
+	fetchBookings({ ...query, size: PAGE_SIZE }, signal);
+
+const Guest = ({ booking: { user, userId } }: { booking: Booking }) =>
+	user ? (
+		<>
+			{user.firstName} {user.lastName}
+			<div className="note">{user.email}</div>
+		</>
+	) : (
+		(userId ?? '—')
+	);
 
 const AdminBookings = () => {
 	const { t, i18n } = useTranslation();
-	const lang = i18n.language;
-	const dispatch = useAppDispatch();
-	const { bookings, status, loadError } = useAppSelector((state) => state.bookings);
+	const { canSetBookingStatus } = useDemoRules();
+	const { ask, questionWindow } = useQuestion();
+	const list = useListPage<Booking, BookingStatus>({
+		fetchPage,
+		failed: FAILED,
+		statuses: STATUSES,
+	});
+	const listState = useListState();
 
-	const isMobile = useIsMobile();
-	const { isDemoManager, canSetBookingStatus } = useDemoRules();
+	const handleStatusChange = async (booking: Booking, next: string) => {
+		const question = statusQuestion(booking, next, t);
+		if (question && !(await ask(question))) return;
+		list.change(booking.id, () => updateBookingStatus(booking.id, next));
+	};
 
-	const load = useCallback(() => {
-		dispatch(fetchBookings());
-	}, [dispatch]);
+	const renderStatus = (booking: Booking) => {
+		const status = shownStatus(booking, new Date());
+		// Nothing follows these two
+		const isOver = NEXT_STATUSES[status]?.length === 0;
+		if (isOver || !canSetBookingStatus(booking)) return <StatusBadge status={status} />;
+		return (
+			<StatusSelect
+				label={t('admin.statusOf', { name: `№${booking.id}` })}
+				value={status}
+				onChange={(next) => handleStatusChange(booking, next)}
+				closedOptions={closedStatuses(booking)}
+			/>
+		);
+	};
 
-	useEffect(load, [load]);
-
-	const [actionError, setActionError] = useState<string | null>(null);
-
-	// Mutation errors are shown as a notice — the table stays visible (state.loadError would replace it)
-	const handleStatusChange = useCallback(
-		async (booking: Booking, newStatus: string) => {
-			if (!confirmStatus(booking, newStatus, t)) return;
-			setActionError(null);
-			const result = await dispatch(updateBookingStatus({ booking, status: newStatus }));
-			if (updateBookingStatus.rejected.match(result)) {
-				setActionError((result.payload as string | undefined) ?? t('admin.updateError'));
-			}
-		},
-		[dispatch, t],
-	);
-
-	const handleDelete = useCallback(
-		async (id: number) => {
-			if (!window.confirm(t('booking.deleteConfirm'))) return;
-			setActionError(null);
-			const result = await dispatch(deleteBooking(id));
-			if (deleteBooking.rejected.match(result)) {
-				setActionError(result.payload ?? t('booking.deleteError'));
-			}
-		},
-		[dispatch, t],
-	);
-
-	if (status === 'loading') return <TableSkeleton rows={5} columns={7} />;
-	if (loadError) return <ErrorState message={loadError} onRetry={load} />;
-
-	const columns = [
-		{ key: 'id', label: 'ID' },
+	const columns: Column<Booking>[] = [
+		{ key: 'id', label: t('admin.number'), render: ({ id }) => id },
 		{
 			key: 'user',
-			label: t('admin.user'),
-			render: (b: Record<string, unknown>) => {
-				const row = b as Booking;
-				return row.user
-					? `${row.user.firstName} ${row.user.lastName} (${row.user.email})`
-					: row.userId;
-			},
+			label: t('admin.guest'),
+			kind: 'long',
+			render: (booking) => <Guest booking={booking} />,
 		},
 		{
 			key: 'accommodation',
 			label: t('admin.accommodation'),
-			render: (b: Record<string, unknown>) => {
-				const row = b as Booking;
-				return localized(row.accommodation?.name, row.accommodation?.nameUk, lang) || '—';
-			},
+			kind: 'title',
+			render: ({ accommodation }) =>
+				localized(accommodation?.name, accommodation?.nameUk, i18n.language) || '—',
 		},
 		{
-			key: 'checkInDate',
-			label: t('admin.checkIn'),
-			render: (r: Record<string, unknown>) => formatDay((r as Booking).checkInDate),
-		},
-		{
-			key: 'checkOutDate',
-			label: t('admin.checkOut'),
-			render: (r: Record<string, unknown>) => formatDay((r as Booking).checkOutDate),
+			key: 'dates',
+			label: t('booking.dates'),
+			render: ({ checkInDate, checkOutDate }) => formatStay(checkInDate, checkOutDate),
 		},
 		{
 			key: 'totalPrice',
-			label: t('admin.price'),
-			render: (b: Record<string, unknown>) => {
-				const row = b as Booking;
-				return formatMoney(row.totalPrice);
-			},
+			label: t('admin.amount'),
+			kind: 'number',
+			render: ({ totalPrice }) => formatMoney(totalPrice),
 		},
+		{ key: 'status', label: t('admin.booking'), render: renderStatus },
 		{
-			key: 'status',
-			label: t('booking.bookingStatus'),
-			render: (b: Record<string, unknown>) => {
-				const row = b as Booking;
-				if (!canSetBookingStatus(row)) return <StatusBadge status={row.status} />;
-				return (
-					<StatusSelect
-						type="booking"
-						value={row.status}
-						onChange={(newStatus: string) => handleStatusChange(row, newStatus)}
-						closedOptions={closedStatuses(row)}
-					/>
-				);
-			},
-		},
-		{
-			key: 'paymentStatus',
-			label: t('booking.paymentStatus'),
-			render: (b: Record<string, unknown>) => {
-				const row = b as Booking;
-				return <StatusBadge status={paymentState(row.payment, row.status)} context="payment" />;
-			},
+			key: 'payment',
+			label: t('booking.payment'),
+			render: ({ payment, status }) => (
+				<StatusBadge status={paymentState(payment, status)} context="payment" />
+			),
 		},
 	];
 
 	return (
-		<div className="admin-bookings container admin-page-container">
-			<h1 className="section-heading text-center">{t('admin.manageBookings')}</h1>
-			{actionError && (
-				<Notification
-					message={actionError}
-					type="danger"
-					onClose={() => setActionError(null)}
-					scrollIntoView
-				/>
-			)}
-
-			{isMobile ? (
-				<div className="admin-bookings-cards">
-					{bookings.map((booking) => (
-						<AdminBookingCard
-							key={booking.id}
-							booking={booking}
-							onStatusChange={handleStatusChange}
-							onDelete={handleDelete}
-						/>
-					))}
-				</div>
-			) : (
-				<AdminTable
-					columns={columns}
-					data={bookings}
-					actions={(b: Record<string, unknown>) => (
-						<div className="action-buttons">
-							<Link
-								to={`/admin/bookings/${b.id}`}
-								className="btn-icon btn-secondary"
-								title={t('common.details')}
-							>
-								<Info />
-							</Link>
-							{!isDemoManager && !b.payment && (
-								<button
-									type="button"
-									className="btn-icon btn-danger"
-									onClick={() => handleDelete(b.id as number)}
-									title={t('admin.deleteBooking')}
-								>
-									<Trash2 />
-								</button>
-							)}
-						</div>
-					)}
-				/>
-			)}
-		</div>
+		<>
+			<AdminList
+				list={list}
+				title={t('admin.bookings')}
+				columns={columns}
+				filter={{ statuses: STATUSES, context: 'booking' }}
+				empty={{ icon: ClipboardList, title: t('booking.noBookings') }}
+				isWide
+				actions={({ id }) => (
+					<Link to={`/admin/bookings/${id}`} state={listState} className="btn-outline">
+						{t('common.details')}
+					</Link>
+				)}
+			/>
+			{questionWindow}
+		</>
 	);
 };
 

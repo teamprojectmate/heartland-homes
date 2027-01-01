@@ -6,13 +6,13 @@ import { Provider } from 'react-redux';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
-import * as isMobile from '../../hooks/useIsMobile';
 import i18n from '../../i18n';
 import accommodationsReducer from '../../store/slices/accommodationsSlice';
 import authReducer from '../../store/slices/authSlice';
 import bookingsReducer from '../../store/slices/bookingsSlice';
 import { NO_IMAGE } from '../../utils/getSafeImageUrl';
 import AdminAccommodations from '../Admin/AdminAccommodations';
+import AdminListing from '../Admin/AdminListing';
 import AccommodationDetails from './AccommodationDetails';
 import { getPhotoAuthor } from './photoAuthors';
 
@@ -83,6 +83,7 @@ const open = async (address = '/accommodations/1', isDemo = false) => {
 				<Link to="/accommodations/2">another listing</Link>
 				<Routes>
 					<Route path="/admin/accommodations" element={<AdminAccommodations />} />
+					<Route path="/admin/accommodations/:id" element={<AdminListing />} />
 					<Route path="/accommodations/:id" element={<AccommodationDetails />} />
 				</Routes>
 			</MemoryRouter>
@@ -311,40 +312,25 @@ it('amenities have their own names: a shared kitchen is not a kitchen', async ()
 });
 
 describe('A manager before approving', () => {
-	const rowsOf = (mobile: boolean) =>
-		mobile
-			? [...document.querySelectorAll<HTMLElement>('.admin-accommodation-card')]
-			: screen.getAllByRole('row').slice(1);
-
-	it.each([
-		['phone', true],
-		['desktop', false],
-	])('%s: from the list to the text and all photos of the listing', async (_, mobile) => {
-		vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
+	it('from the list to the text and all photos of the listing', async () => {
 		await open('/admin/accommodations');
-		const [link] = await screen.findAllByRole('link', { name: 'Details' });
-		await userEvent.click(link);
+		await userEvent.click(await screen.findByRole('link', { name: 'Test Hotel' }));
 
 		expect(await screen.findByText('A quiet room.')).toBeInTheDocument();
 		expect(addresses()).toEqual([COVER, FIRST, SECOND]);
 	});
 
-	it.each([
-		['phone', true],
-		['desktop', false],
-	])('%s: the demo manager has the link where there is no «Edit»', async (_, mobile) => {
-		vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(mobile);
+	it('the demo manager has the link where there is no «Edit»', async () => {
 		await open('/admin/accommodations', true);
-		await screen.findAllByRole('link', { name: 'Details' });
+		await screen.findByRole('link', { name: 'Test Hotel' });
 
-		const rows = rowsOf(mobile);
+		const rows = screen.getAllByRole('row').slice(1);
 		expect(rows).toHaveLength(2);
 		for (const [index, row] of rows.entries()) {
-			expect(within(row).getByRole('link', { name: 'Details' })).toHaveAttribute(
-				'href',
-				`/accommodations/${[1, 25][index]}`,
-			);
-			expect(within(row).queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
+			const links = within(row).getAllByRole('link');
+			expect(links.map((link) => link.getAttribute('href'))).toEqual([
+				`/admin/accommodations/${[1, 25][index]}`,
+			]);
 			expect(within(row).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 		}
 	});

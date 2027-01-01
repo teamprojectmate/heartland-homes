@@ -23,6 +23,7 @@ import {
 	refuseNewDates,
 	refuseStatus,
 	refuseStay,
+	shownAs,
 	takesNightsOf,
 	WAITS_FOR_PAYMENT,
 } from './booking-rules';
@@ -36,6 +37,12 @@ const BOOKING_INCLUDE = {
 	user: { select: { id: true, firstName: true, lastName: true, email: true } },
 	payment: true,
 } as const;
+
+/** The number decides between bookings of the same moment: otherwise one could be on two pages. */
+const NEWEST_FIRST: Prisma.BookingOrderByWithRelationInput[] = [
+	{ createdAt: 'desc' },
+	{ id: 'desc' },
+];
 
 type BookingWithUser = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
 type ListingToBook = Pick<Accommodation, 'status' | 'dailyRate' | 'maxGuests'>;
@@ -63,22 +70,17 @@ export class BookingsService {
 
 	async findAll(dto: SearchBookingDto, viewerId: number, viewerRole: Role) {
 		await this.unpaid.releaseForManager();
-		const where: Prisma.BookingWhereInput = {};
-
-		if (dto.userId) {
-			where.userId = dto.userId;
-		}
-
-		if (dto.status) {
-			where.status = dto.status;
-		}
+		const where: Prisma.BookingWhereInput = {
+			...(dto.status && shownAs(dto.status, kyivDay(new Date()))),
+			...(dto.userId && { userId: dto.userId }),
+		};
 
 		const [items, total] = await Promise.all([
 			this.prisma.booking.findMany({
 				where,
 				skip: skipOf(dto),
 				take: dto.size,
-				orderBy: { createdAt: 'desc' },
+				orderBy: NEWEST_FIRST,
 				include: BOOKING_INCLUDE,
 			}),
 			this.prisma.booking.count({ where }),
@@ -92,18 +94,17 @@ export class BookingsService {
 
 	async findMyBookings(userId: number, dto: SearchBookingDto) {
 		await this.unpaid.releaseForRead({ userId });
-		const where: Prisma.BookingWhereInput = { userId };
-
-		if (dto.status) {
-			where.status = dto.status;
-		}
+		const where: Prisma.BookingWhereInput = {
+			...(dto.status && shownAs(dto.status, kyivDay(new Date()))),
+			userId,
+		};
 
 		const [items, total] = await Promise.all([
 			this.prisma.booking.findMany({
 				where,
 				skip: skipOf(dto),
 				take: dto.size,
-				orderBy: { createdAt: 'desc' },
+				orderBy: NEWEST_FIRST,
 				include: BOOKING_INCLUDE,
 			}),
 			this.prisma.booking.count({ where }),

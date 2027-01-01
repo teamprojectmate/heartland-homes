@@ -2,7 +2,6 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import {
 	createPayment as createPaymentService,
 	fetchPaymentsByUser as fetchPaymentsByUserService,
-	getAllPaymentsService,
 } from '../../api/payments/paymentService';
 import { getApiErrorMessage, MAY_BE_DONE } from '../../utils/accommodationPayload';
 
@@ -11,6 +10,8 @@ type PaymentsState = {
 	totalPages: number;
 	createStatus: string;
 	fetchStatus: string;
+	/** The last load: a late answer to an earlier one must not replace its page. */
+	requestId: string | null;
 	/** A failed load: stays on the page until the next try. */
 	loadError: string | null;
 	/** A failed action: shown over the page. */
@@ -22,6 +23,7 @@ const initialState: PaymentsState = {
 	totalPages: 1,
 	createStatus: 'idle',
 	fetchStatus: 'idle',
+	requestId: null,
 	loadError: null,
 	error: null,
 };
@@ -32,12 +34,9 @@ const STRIPE_PAGE = 'https://checkout.stripe.com/';
 /** Opens the Stripe page of a booking and returns its address. */
 export const createPayment = createAsyncThunk(
 	'payments/createPayment',
-	async (
-		{ bookingId, paymentType = 'PAYMENT' }: { bookingId: number; paymentType?: string },
-		{ rejectWithValue },
-	) => {
+	async (bookingId: number, { rejectWithValue }) => {
 		try {
-			const { sessionUrl } = await createPaymentService(bookingId, paymentType);
+			const { sessionUrl } = await createPaymentService(bookingId);
 			if (!sessionUrl?.startsWith(STRIPE_PAGE)) {
 				return rejectWithValue('Payment service temporarily unavailable');
 			}
@@ -64,20 +63,6 @@ export const fetchPaymentsByUser = createAsyncThunk(
 	},
 );
 
-//  Fetch all payments (admin)
-export const fetchAllPayments = createAsyncThunk(
-	'payments/fetchAll',
-	// biome-ignore lint/suspicious/noConfusingVoidType: RTK requires void for optional thunk args
-	async (params: Record<string, unknown> | void, { rejectWithValue }) => {
-		try {
-			const response = await getAllPaymentsService(params || {});
-			return response;
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to fetch all payments'));
-		}
-	},
-);
-
 const paymentsSlice = createSlice({
 	name: 'payments',
 	initialState,
@@ -86,6 +71,7 @@ const paymentsSlice = createSlice({
 			state.payments = [];
 			state.totalPages = 1;
 			state.fetchStatus = 'idle';
+			state.requestId = null;
 			state.loadError = null;
 		},
 		clearPaymentsError: (state) => {
@@ -108,31 +94,19 @@ const paymentsSlice = createSlice({
 			})
 
 			// fetchPaymentsByUser
-			.addCase(fetchPaymentsByUser.pending, (state) => {
+			.addCase(fetchPaymentsByUser.pending, (state, action) => {
 				state.fetchStatus = 'loading';
+				state.requestId = action.meta.requestId;
 				state.loadError = null;
 			})
 			.addCase(fetchPaymentsByUser.fulfilled, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
 				state.fetchStatus = 'succeeded';
 				state.payments = action.payload.content || [];
 				state.totalPages = action.payload.totalPages || 1;
 			})
 			.addCase(fetchPaymentsByUser.rejected, (state, action) => {
-				state.fetchStatus = 'failed';
-				state.loadError = action.payload as string;
-			})
-
-			// fetchAllPayments (admin)
-			.addCase(fetchAllPayments.pending, (state) => {
-				state.fetchStatus = 'loading';
-				state.loadError = null;
-			})
-			.addCase(fetchAllPayments.fulfilled, (state, action) => {
-				state.fetchStatus = 'succeeded';
-				state.payments = action.payload.content || [];
-				state.totalPages = action.payload.totalPages || 1;
-			})
-			.addCase(fetchAllPayments.rejected, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
 				state.fetchStatus = 'failed';
 				state.loadError = action.payload as string;
 			});

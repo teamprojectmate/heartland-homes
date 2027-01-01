@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { clearSignOutError, logout, selectIsSignedIn } from '../store/slices/authSlice';
 
@@ -18,7 +18,6 @@ const Header = () => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
 	const navigate = useNavigate();
-	const location = useLocation();
 
 	const isAuthenticated = useAppSelector(selectIsSignedIn);
 	const { user, isSigningOut, signOutError } = useAppSelector((s) => s.auth);
@@ -27,7 +26,6 @@ const Header = () => {
 	const userRole = user?.cleanRole || (Array.isArray(user?.roles) ? user.roles[0] : user?.role);
 	const isManager = userRole === 'MANAGER';
 	const isCustomer = userRole === 'CUSTOMER';
-	const adminMode = location.pathname.startsWith('/admin');
 
 	const handleLogout = async () => {
 		setOpen(false);
@@ -99,7 +97,6 @@ const Header = () => {
 
 			<MobileDrawer
 				open={open}
-				adminMode={adminMode}
 				isAuthenticated={isAuthenticated}
 				isCustomer={isCustomer}
 				isManager={isManager}
