@@ -47,7 +47,7 @@ const Login = () => {
 		// Don't redirect non-managers to admin routes
 		const redirectPath = from.pathname?.startsWith('/admin') && !isManager ? '/' : from;
 
-		navigate(redirectPath, { replace: true });
+		navigate(redirectPath, { replace: true, state: { isAfterSignIn: true } });
 	}, [session, user, navigate, location]);
 
 	// Whoever is still signed in goes on to their page, and must not lose what they typed here

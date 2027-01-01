@@ -1,4 +1,5 @@
 import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -124,7 +125,7 @@ describe('the address owns the search', () => {
 		expect(await screen.findByText('Kyiv 2')).toBeInTheDocument();
 		expect(addressOf(router)).toBe('/accommodations?city=Kyiv&page=2');
 		expect(cardOfOldPage).toBeNull();
-		expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('heading', { level: 2 })]);
+		expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('heading', { level: 1 })]);
 
 		await act(() => router.navigate(-1));
 		expect(await screen.findByText('Kyiv 1')).toBeInTheDocument();
@@ -239,6 +240,7 @@ describe('dates, guests and bedrooms', () => {
 		await screen.findByText('Any 1');
 
 		expect(get).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole('heading', { level: 2, name: 'Any 1' })).toBeInTheDocument();
 		expect(lastQuery()).toEqual({
 			checkIn: '2027-02-01',
 			checkOut: '2027-02-04',
@@ -337,7 +339,7 @@ describe('dates, guests and bedrooms', () => {
 		press('Reset');
 		expect(screen.getByLabelText('Check-in')).toHaveValue('');
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-		expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+		expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
 	});
 
 	it('are shown in the language of the page', async () => {
@@ -389,11 +391,25 @@ describe('dates, guests and bedrooms', () => {
 		answerWith(null);
 		const router = open(`/accommodations?${DATES}`);
 		expect(await screen.findByText(/^No places are available for these dates/)).toBeInTheDocument();
-		press('Clear filters');
+		press('Clear all');
 		expect(await screen.findByText('No accommodations found')).toBeInTheDocument();
 		expect(addressOf(router)).toBe('/accommodations');
-		expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
-		expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+		expect(screen.getByRole('status')).toHaveFocus();
+		expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
+	});
+
+	it('nothing found: first the filters go, then the city, the dates and the guests', async () => {
+		answerWith(null);
+		const asked = `/accommodations?city=Kyiv&${DATES}&guests=2`;
+		const router = open(
+			`${asked}&type=HOTEL&minDailyRate=1&maxDailyRate=5&bedrooms=1&amenities=Pool`,
+		);
+		fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
+		await waitFor(() => expect(addressOf(router)).toBe(asked));
+		expect(screen.getByRole('status')).toHaveFocus();
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }));
+		await waitFor(() => expect(addressOf(router)).toBe('/accommodations'));
 	});
 
 	it('the other filters are hidden until asked for, or open when the address has them', async () => {
@@ -481,5 +497,168 @@ describe('one list for three pages', () => {
 		configure({ reactStrictMode: true });
 		open('/accommodations?city=Kyiv&page=2');
 		expect(await screen.findByText('Kyiv 2')).toBeInTheDocument();
+	});
+});
+
+describe('after Apply', () => {
+	const putSummaryAt = (top: number) =>
+		vi
+			.spyOn(HTMLParagraphElement.prototype, 'getBoundingClientRect')
+			.mockReturnValue({ top } as DOMRect);
+	afterEach(() => vi.mocked(HTMLParagraphElement.prototype.getBoundingClientRect).mockRestore());
+
+	it.each([
+		['another search', 'Odesa'],
+		['the same search again', 'Any city'],
+	])('the page goes to results that are low on the screen: %s', async (_, city) => {
+		putSummaryAt(window.innerHeight * 0.6);
+		const router = open('/accommodations');
+		await screen.findByText('Any 1');
+		const key = router.state.location.key;
+		// Scrolled a moment earlier, the old step of the history would be remembered there
+		let keyOfScroll: string | undefined;
+		scrollIntoView.mockImplementationOnce(() => {
+			keyOfScroll = router.state.location.key;
+		});
+
+		choose('Where', city);
+		press('Apply');
+		await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+		expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('status')]);
+		expect(keyOfScroll).not.toBe(key);
+	});
+
+	it('the page stays when the results are in sight, and when Reset goes to the heading', async () => {
+		putSummaryAt(window.innerHeight * 0.4);
+		open('/accommodations');
+		await screen.findByText('Any 1');
+		choose('Where', 'Odesa');
+		press('Apply');
+		await screen.findByText('Odesa 1');
+
+		putSummaryAt(window.innerHeight * 0.6);
+		press('Reset');
+		await screen.findByText('Any 1');
+		expect(scrollIntoView).not.toHaveBeenCalled();
+		expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+	});
+
+	it('the number of results is a new text in a place that was there before', async () => {
+		putSummaryAt(0);
+		open('/accommodations');
+		const status = screen.getByRole('status');
+		expect(status).toHaveTextContent('');
+		await screen.findByText('Any 1');
+		expect(status).toHaveTextContent('Found: 3');
+
+		get.mockImplementation(async (_, config) => answer((config as Sent).params, 0));
+		choose('Where', 'Odesa');
+		press('Apply');
+		await waitFor(() => expect(status).toHaveTextContent('No accommodations found'));
+		expect(screen.getByRole('status')).toBe(status);
+	});
+});
+
+describe('prices', () => {
+	const setPrices = (from: string, to: string) => {
+		fireEvent.change(screen.getByLabelText('Price from'), { target: { value: from } });
+		fireEvent.change(screen.getByLabelText('Price to'), { target: { value: to } });
+	};
+
+	it('«from» above «to»: the form says so and does not search, also when they are hidden', async () => {
+		const router = open('/accommodations');
+		await screen.findByText('Any 1');
+		press('More filters');
+		setPrices('2000', '1000');
+		fireEvent.click(screen.getByRole('button', { name: 'Hide filters' }));
+		press('Apply');
+
+		const hint = screen.getByRole('alert');
+		expect(hint).toHaveTextContent('“Price from” is higher than “Price to”.');
+		// The fields that have just opened push it down
+		expect(scrollIntoView.mock.contexts).toEqual([hint]);
+		for (const name of ['Price from', 'Price to']) {
+			expect(screen.getByLabelText(name)).toBeInvalid();
+			expect(screen.getByLabelText(name)).toHaveAccessibleDescription(/is higher than/);
+		}
+		expect(get).toHaveBeenCalledTimes(1);
+
+		setPrices('1000', '1000');
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+		expect(screen.getByLabelText('Price from')).toBeValid();
+		press('Apply');
+		await waitFor(() =>
+			expect(addressOf(router)).toBe('/accommodations?minDailyRate=1000&maxDailyRate=1000'),
+		);
+		// As texts «900» is above «1000»
+		setPrices('900', '1000');
+		press('Apply');
+		await waitFor(() =>
+			expect(addressOf(router)).toBe('/accommodations?minDailyRate=900&maxDailyRate=1000'),
+		);
+	});
+});
+
+describe('the list of cities with a keyboard', () => {
+	const openList = async () => {
+		const router = open('/accommodations?city=Lviv');
+		await screen.findByText('Lviv 1');
+		const button = screen.getByRole('button', { name: 'Where' });
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		return { router, button };
+	};
+	const focused = () => document.activeElement?.textContent?.trim();
+
+	it('opens on the chosen city, and the arrows, Home and End move inside it', async () => {
+		await openList();
+		expect(screen.getByRole('listbox', { name: 'Where' })).toBeInTheDocument();
+		expect(focused()).toBe('Lviv');
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focused()).toBe('Odesa');
+		await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+		expect(focused()).toBe('Kyiv');
+		await userEvent.keyboard('{End}{ArrowDown}');
+		expect(focused()).toBe('Kharkiv');
+		await userEvent.keyboard('{Home}{ArrowUp}');
+		expect(focused()).toBe('Any city');
+	});
+
+	it('Escape closes it, changes nothing and returns to the button', async () => {
+		const { button } = await openList();
+		await userEvent.keyboard('{ArrowDown}{Escape}');
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+		expect(button).toHaveFocus();
+		expect(button).toHaveTextContent('Lviv');
+	});
+
+	it.each(['{Enter}', ' '])(
+		'«%s» chooses, returns to the button and does not search',
+		async (key) => {
+			const { button } = await openList();
+			await userEvent.keyboard(`{ArrowDown}${key}`);
+			expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+			expect(button).toHaveFocus();
+			expect(button).toHaveTextContent('Odesa');
+			expect(get).toHaveBeenCalledTimes(1);
+		},
+	);
+
+	it('a key pressed on the list itself, not on a city, chooses nothing', async () => {
+		await openList();
+		const list = screen.getByRole('listbox');
+		act(() => list.focus());
+		await userEvent.keyboard('{Enter}');
+		expect(list).toBeInTheDocument();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focused()).toBe('Any city');
+	});
+
+	it('Tab closes it: from the button the browser goes on to the next field', async () => {
+		const { button } = await openList();
+		// `true`: the browser does its own step after this
+		expect(fireEvent.keyDown(document.activeElement as Element, { key: 'Tab' })).toBe(true);
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+		expect(button).toHaveFocus();
 	});
 });

@@ -37,9 +37,22 @@
   }
 }
 
+.search-summary {
+  // Empty while the list is loading: its place stays, so the cards do not jump
+  min-height: 1lh;
+  margin-bottom: $spacer-sm;
+  color: var(--text-secondary);
+
+  // The header stays over the page
+  scroll-margin-top: 6rem;
+}
+
 .search-nothing {
-  display: grid;
-  gap: $spacer-sm;
-  justify-items: center;
+  color: var(--text-primary);
   text-align: center;
+}
+
+.search-clear {
+  display: block;
+  margin-inline: auto;
 }

@@ -1,7 +1,7 @@
 import { addDays } from 'date-fns';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useBookingForm } from '../../hooks/useBookingForm';
 import { useIsOpenRef } from '../../hooks/useIsOpenRef';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -35,6 +35,7 @@ const BookingForm = ({ accommodation, onStayChange, signInState }: BookingFormPr
 
 	const { maxGuests } = accommodation;
 	const isOpenRef = useIsOpenRef();
+	const { pathname } = useLocation();
 
 	const { form, bookedNights, bookedDatesFailed, takenDates, clearDates, handleCheckIn } =
 		useBookingForm(accommodation, onStayChange);
@@ -62,7 +63,9 @@ const BookingForm = ({ accommodation, onStayChange, signInState }: BookingFormPr
 		);
 
 		// The visitor may have moved on while the server was waking up: then the page shows the error
-		if (!isOpenRef.current) return;
+		// While the next page loads this one is still here
+		const isLeaving = window.location.pathname !== pathname;
+		if (!isOpenRef.current || isLeaving) return;
 
 		if (createBooking.fulfilled.match(resultAction)) {
 			// Otherwise "Back" would say that the guest's own dates are taken

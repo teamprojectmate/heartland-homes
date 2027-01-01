@@ -26,6 +26,10 @@
 		"min": "min",
 		"max": "max"
 	},
+	"map": {
+		"zoomIn": "Zoom in",
+		"zoomOut": "Zoom out"
+	},
 	"nav": {
 		"home": "Home",
 		"myBookings": "My Bookings",
@@ -100,7 +104,9 @@
 		"more": "More filters",
 		"hide": "Hide filters",
 		"apply": "Apply",
-		"reset": "Reset"
+		"reset": "Reset",
+		"notApplied": "there are changes that are not applied",
+		"pricesMixedUp": "“Price from” is higher than “Price to”."
 	},
 	"searchForm": {
 		"city": "Where",

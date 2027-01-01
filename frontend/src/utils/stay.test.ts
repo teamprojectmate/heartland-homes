@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanStay, guestsFrom, listingPath } from './stay';
+import { cleanChoice, cleanStay, guestsFrom, listingPath } from './stay';
 
 it.each([
 	[null, 1],
@@ -76,5 +76,24 @@ describe('the link to a listing', () => {
 		['checkIn=2026-02-01&checkOut=2026-02-04&guests=3', '/accommodations/7?guests=3'],
 	])('from "%s" is %s', (address, path) => {
 		expect(listingPath(7, new URLSearchParams(address))).toBe(path);
+	});
+});
+
+describe('a booking form', () => {
+	const now = new Date('2027-01-10T10:00:00Z');
+	it.each([
+		['keeps a check-in that waits for its check-out', '2027-02-01', '', '2027-02-01', ''],
+		['keeps both', '2027-02-01', '2027-02-03', '2027-02-01', '2027-02-03'],
+		['drops a check-in in the past', '2027-01-09', '', '', ''],
+		['drops a check-in too far ahead', '2028-01-11', '', '', ''],
+		['drops a check-in that is not a day', '2027-02-30', '', '', ''],
+		['drops both with a wrong check-out', '2027-02-03', '2027-02-01', '', ''],
+		['drops a check-out alone', '', '2027-02-03', '', ''],
+	])('%s', (_, checkIn, checkOut, keptIn, keptOut) => {
+		expect(cleanChoice({ checkIn, checkOut, guests: '2' }, now)).toEqual({
+			checkIn: keptIn,
+			checkOut: keptOut,
+			guests: '2',
+		});
 	});
 });

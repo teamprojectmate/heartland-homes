@@ -62,6 +62,7 @@ export const useAccommodationSearch = () => {
 		items: answer.items,
 		mapItems,
 		totalPages: answer.totalPages,
+		total: answer.totalElements,
 		loadError,
 		loading,
 		reload,

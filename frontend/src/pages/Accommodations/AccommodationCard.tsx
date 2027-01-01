@@ -10,7 +10,13 @@ import { formatMoney } from '../../utils/formatMoney';
 import { listingPath, readStay } from '../../utils/stay';
 import { localized, mapCity, mapType } from '../../utils/translations/index';
 
-const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) => {
+type AccommodationCardProps = {
+	accommodation: Accommodation;
+	/** One level under the heading over the list */
+	heading?: 'h2' | 'h3';
+};
+
+const AccommodationCard = ({ accommodation, heading: Heading = 'h3' }: AccommodationCardProps) => {
 	const { t, i18n } = useTranslation();
 	const lang = i18n.language;
 	const [address] = useSearchParams();
@@ -27,10 +33,10 @@ const AccommodationCard = ({ accommodation }: { accommodation: Accommodation }) 
 			/>
 
 			<div className="card-body">
-				<h3 className="card-title">
+				<Heading className="card-title">
 					{localized(accommodation?.name, accommodation?.nameUk, lang) ||
 						t('accommodations.noName')}
-				</h3>
+				</Heading>
 
 				<div className="card-badges">
 					<IconBadge icon={icon}>{label}</IconBadge>

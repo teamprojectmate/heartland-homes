@@ -1,15 +1,16 @@
 @use '../abstract/variables' as *;
 @use '../abstract/mixins' as *;
 
+// The row with «Save» stays over the bottom of the page, the header over its top. Here and not on the
+// fields: in a long text the browser scrolls to the line with the cursor, not to the field
+#root:has(.listing-bar) {
+  scroll-padding-block: 6rem 7rem;
+}
+
 .listing-form {
   display: grid;
   gap: $spacer-md;
   max-width: 820px;
-
-  // The row with «Save» stays over the bottom of the page, the header over its top
-  :is(input, select, textarea, button, a) {
-    scroll-margin-block: 6rem 7rem;
-  }
 
   input,
   select,

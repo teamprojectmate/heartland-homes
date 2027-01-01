@@ -1,4 +1,5 @@
 import { addDays } from 'date-fns';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { useSearchForm } from '../hooks/useSearchForm';
 import { fromDateKey } from '../utils/bookingDates';
@@ -17,15 +18,27 @@ const LOOKS = {
 	filter: { field: 'filter-field', input: 'filter-input' },
 };
 
-const HINT_ID = 'search-date-hint';
+export const SEARCH_HINT_ID = 'search-hint';
+
+const HINTS = {
+	checkIn: 'searchForm.noCheckIn',
+	checkOut: 'searchForm.noCheckOut',
+	price: 'filters.pricesMixedUp',
+};
 
 /** City, dates and guests: the same on the home page and over the list. */
 const SearchRow = ({ form, look }: SearchRowProps) => {
 	const { t } = useTranslation();
-	const { draft, change, missingDate, cityOptions } = form;
+	const { draft, change, problem, cityOptions } = form;
 	const { field, input } = LOOKS[look];
 	const { first, last } = checkInLimits(new Date());
 	const checkIn = draft.checkIn ? fromDateKey(draft.checkIn) : null;
+
+	// On a phone the open filters push it under the screen
+	const hintRef = useRef<HTMLParagraphElement>(null);
+	useEffect(() => {
+		if (problem) hintRef.current?.scrollIntoView({ block: 'nearest' });
+	}, [problem]);
 
 	return (
 		<>
@@ -47,7 +60,7 @@ const SearchRow = ({ form, look }: SearchRowProps) => {
 				onChange={(day) => change('checkIn', day)}
 				minDate={first}
 				maxDate={last}
-				hintId={missingDate === 'checkIn' ? HINT_ID : undefined}
+				hintId={problem === 'checkIn' ? SEARCH_HINT_ID : undefined}
 			/>
 			<DayField
 				id="search-check-out"
@@ -59,7 +72,7 @@ const SearchRow = ({ form, look }: SearchRowProps) => {
 				minDate={addDays(checkIn ?? first, 1)}
 				maxDate={checkIn ? lastCheckOut(checkIn, []) : addDays(last, MAX_NIGHTS)}
 				calendarFrom="end"
-				hintId={missingDate === 'checkOut' ? HINT_ID : undefined}
+				hintId={problem === 'checkOut' ? SEARCH_HINT_ID : undefined}
 			/>
 			<div className={field}>
 				<label htmlFor="search-guests">{t('searchForm.guests')}</label>
@@ -74,9 +87,9 @@ const SearchRow = ({ form, look }: SearchRowProps) => {
 					onChange={(e) => change('guests', e.target.value)}
 				/>
 			</div>
-			{missingDate && (
-				<p id={HINT_ID} className="search-hint" role="alert">
-					{t(missingDate === 'checkIn' ? 'searchForm.noCheckIn' : 'searchForm.noCheckOut')}
+			{problem && (
+				<p ref={hintRef} id={SEARCH_HINT_ID} className="search-hint" role="alert">
+					{t(HINTS[problem])}
 				</p>
 			)}
 		</>

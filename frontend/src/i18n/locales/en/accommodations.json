@@ -4,6 +4,8 @@
 		"notFound": "No accommodations found",
 		"nothingFree": "No places are available for these dates. Try other dates or fewer filters.",
 		"clearFilters": "Clear filters",
+		"clearAll": "Clear all",
+		"found": "Found: {{count}}",
 		"forNights_one": "for {{count}} night",
 		"forNights_other": "for {{count}} nights",
 		"accommodation": "Accommodation",

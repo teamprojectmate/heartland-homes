@@ -8,6 +8,7 @@ const { handlers } = vi.hoisted(() => ({
 }));
 vi.mock('react-leaflet', () => ({
 	MapContainer: ({ children }: { children: React.ReactNode }) => children,
+	ZoomControl: () => null,
 	Marker: () => null,
 	TileLayer: () => null,
 	useMapEvents: (given: typeof handlers) => Object.assign(handlers, given),

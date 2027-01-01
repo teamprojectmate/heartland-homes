@@ -1,10 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useSignInState } from '../../hooks/useSignInState';
 import type { Accommodation } from '../../types';
 import { formatMoney } from '../../utils/formatMoney';
-import { readStay, type Stay, writeStay } from '../../utils/stay';
+import { readChoice, type Stay, writeStay } from '../../utils/stay';
 import CancellationRule from '../CancellationRule';
 import BookingForm from './BookingForm';
 
@@ -17,7 +17,7 @@ type BookingBoxProps = {
 const BookingBox = ({ accommodation, isWindow }: BookingBoxProps) => {
 	const { t } = useTranslation();
 	const [address, setAddress] = useSearchParams();
-	const [stay, setStay] = useState(() => readStay(address));
+	const [stay, setStay] = useState(() => readChoice(address));
 	const pageState = useSignInState();
 	const { pathname, state } = useLocation();
 
@@ -31,9 +31,20 @@ const BookingBox = ({ accommodation, isWindow }: BookingBoxProps) => {
 		[isWindow, pathname, state, address, setAddress],
 	);
 
+	// On a phone the form is far below, and the visitor has just signed in to send it
+	const boxRef = useRef<HTMLDivElement>(null);
+	const isAfterSignIn = !isWindow && Boolean(state?.isAfterSignIn);
+	const [wasFilled] = useState(Boolean(stay.checkIn || stay.guests));
+	useEffect(() => {
+		if (!isAfterSignIn) return;
+		if (wasFilled) boxRef.current?.scrollIntoView({ block: 'nearest' });
+		// Only once: after that the visitor moves the page, also with «Back»
+		setAddress(address, { replace: true, state: null });
+	}, [isAfterSignIn, wasFilled, address, setAddress]);
+
 	return (
-		<div className="booking-details-card">
-			<h5 className="booking-title">{t('accommodations.book')}</h5>
+		<div ref={boxRef} className="booking-details-card">
+			<h2 className="booking-title">{t('accommodations.book')}</h2>
 
 			<div className="booking-price">
 				<div className="price">{formatMoney(accommodation.dailyRate)}</div>

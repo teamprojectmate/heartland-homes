@@ -1,10 +1,10 @@
 import { Filter, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import SearchRow from '../../components/SearchRow';
+import SearchRow, { SEARCH_HINT_ID } from '../../components/SearchRow';
 import OptionSelect from '../../components/selects/OptionSelect';
 import { useSearchForm } from '../../hooks/useSearchForm';
-import type { SearchFilters } from '../../utils/accommodationSearch';
+import { chosenMore, cleanFilters, type SearchFilters } from '../../utils/accommodationSearch';
 import { INPUT_LIMITS } from '../../validation/limits';
 import AmenityFilter from './AmenityFilter';
 
@@ -15,6 +15,8 @@ type AccommodationFiltersProps = {
 	/** The filters of the address. */
 	applied: SearchFilters;
 	onApply: (filters: SearchFilters) => void;
+	/** After `onApply` without filters: the pressed button is gone. */
+	onReset: () => void;
 };
 
 const PRICES = [
@@ -34,7 +36,9 @@ const PRICES = [
 
 const MoreFilters = ({ form }: { form: ReturnType<typeof useSearchForm> }) => {
 	const { t } = useTranslation();
-	const { draft, change, typeOptions } = form;
+	const { draft, change, typeOptions, problem } = form;
+
+	const priceHint = problem === 'price' ? SEARCH_HINT_ID : undefined;
 
 	return (
 		<div className="filter-more" id="more-filters">
@@ -56,6 +60,8 @@ const MoreFilters = ({ form }: { form: ReturnType<typeof useSearchForm> }) => {
 						min={0}
 						step="any"
 						value={draft[name]}
+						aria-invalid={Boolean(priceHint)}
+						aria-describedby={priceHint}
 						onChange={(e) => change(name, e.target.value)}
 						className="filter-input"
 						placeholder={`${t('common.currencySymbol')} ${t(hintKey)}`}
@@ -80,28 +86,38 @@ const MoreFilters = ({ form }: { form: ReturnType<typeof useSearchForm> }) => {
 	);
 };
 
-const AccommodationFilters = ({ applied, onApply }: AccommodationFiltersProps) => {
+const AccommodationFilters = ({ applied, onApply, onReset }: AccommodationFiltersProps) => {
 	const { t } = useTranslation();
 	const form = useSearchForm(onApply, applied);
-	const { type, minDailyRate, maxDailyRate, bedrooms, amenities } = applied;
-	const more = [type, minDailyRate, maxDailyRate, bedrooms, ...amenities.split(',')];
-	const appliedMore = more.filter(Boolean).length;
-	const [isMoreOpen, setIsMoreOpen] = useState(appliedMore > 0);
+	const appliedMore = chosenMore(applied);
+	const [isMoreOpen, setIsMoreOpen] = useState(appliedMore.length > 0);
+	const isMoreChanged = String(chosenMore(cleanFilters(form.draft))) !== String(appliedMore);
+
+	const handleSubmit = (e: FormEvent) => {
+		// The prices to correct can be hidden
+		if (form.submit(e) === 'price') setIsMoreOpen(true);
+	};
 
 	return (
 		<section className="filters-section">
-			<form onSubmit={form.submit} className="filter-bar">
+			<form onSubmit={handleSubmit} className="filter-bar">
 				<SearchRow form={form} look="filter" />
 				<button
 					type="button"
 					className="btn-filter-more"
 					aria-expanded={isMoreOpen}
-					aria-controls="more-filters"
+					aria-controls={isMoreOpen ? 'more-filters' : undefined}
 					onClick={() => setIsMoreOpen((wasOpen) => !wasOpen)}
 				>
 					<SlidersHorizontal size={14} />
 					{t(isMoreOpen ? 'filters.hide' : 'filters.more')}
-					{!isMoreOpen && appliedMore > 0 && ` (${appliedMore})`}
+					{!isMoreOpen && appliedMore.length > 0 && ` (${appliedMore.length})`}
+					{!isMoreOpen && isMoreChanged && (
+						<>
+							{' '}
+							<span className="filter-dot" role="img" aria-label={t('filters.notApplied')} />
+						</>
+					)}
 				</button>
 				{isMoreOpen && <MoreFilters form={form} />}
 				<div className="filter-actions">
@@ -114,7 +130,10 @@ const AccommodationFilters = ({ applied, onApply }: AccommodationFiltersProps) =
 							className="btn-filter-reset"
 							type="button"
 							aria-label={t('filters.reset')}
-							onClick={form.reset}
+							onClick={() => {
+								form.reset();
+								onReset();
+							}}
 						>
 							<RotateCcw size={14} />
 						</button>

@@ -2,7 +2,7 @@
 	"info": {
 		"faqTitle": "Frequently Asked Questions",
 		"faq1Q": "How to book accommodation?",
-		"faq1A": "Select accommodation on the website, click \"Book\" and complete the payment.",
+		"faq1A": "Select accommodation on the website, click “{{button}}” and complete the payment.",
 		"faq2Q": "Can I cancel a booking?",
 		"faq3Q": "What payment methods are available?",
 		"faq3A": "You can pay by Visa, MasterCard or online banking.",

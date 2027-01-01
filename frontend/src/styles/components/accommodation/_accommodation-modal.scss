@@ -1,23 +1,25 @@
 @use '../../abstract/variables' as *;
 
-.accommodation-modal-overlay {
-	position: fixed;
-	inset: 0;
-	z-index: $z-modal;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: var(--overlay-bg);
-}
-
-.accommodation-modal-content {
+.accommodation-modal {
 	width: 90%;
 	max-width: 1000px;
 	max-height: 90vh;
-	padding: 1rem;
+	padding: 0;
+	margin: auto;
 	overflow-y: auto;
+	overscroll-behavior: contain;
+	color: var(--text-primary);
 	background: var(--bg-surface);
+	border: 0;
 	border-radius: 12px;
+
+	&::backdrop {
+		background: var(--overlay-bg);
+	}
+}
+
+.accommodation-modal-content {
+	padding: 1rem;
 }
 
 .accommodation-modal-close {

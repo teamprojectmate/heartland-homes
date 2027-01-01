@@ -1,7 +1,9 @@
 import L from 'leaflet';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import setupLeaflet from '../utils/leafletConfig';
+import MapControls from './MapControls';
 import 'leaflet/dist/leaflet.css';
 
 setupLeaflet();
@@ -61,17 +63,32 @@ const MapPicker = ({
 	height = 300,
 	onSelect,
 }: MapPickerProps) => {
+	const { t } = useTranslation();
 	const mapCenter: [number, number] = position ? [position.lat, position.lng] : center;
 
 	return (
 		<div style={{ height, width: '100%' }}>
-			<MapContainer center={mapCenter} zoom={zoom} style={{ height: '100%', width: '100%' }}>
+			<MapContainer
+				center={mapCenter}
+				zoom={zoom}
+				zoomControl={false}
+				style={{ height: '100%', width: '100%' }}
+			>
+				<MapControls />
 				<TileLayer
 					url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 					attribution="&copy; OpenStreetMap contributors"
 				/>
 				<ClickHandler onSelect={onSelect} />
-				{position && <Marker position={[position.lat, position.lng]} icon={defaultIcon} />}
+				{position && (
+					<Marker
+						// Leaflet reads the name of a pin only once
+						key={t('listingForm.point')}
+						position={[position.lat, position.lng]}
+						icon={defaultIcon}
+						alt={t('listingForm.point')}
+					/>
+				)}
 				{position && <KeepInView {...position} />}
 			</MapContainer>
 		</div>

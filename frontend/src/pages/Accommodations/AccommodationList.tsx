@@ -7,9 +7,11 @@ import '../../styles/components/accommodation/_accommodations-list.scss';
 const AccommodationList = ({
 	accommodations,
 	onCardHover,
+	cardHeading,
 }: {
 	accommodations: Accommodation[];
 	onCardHover?: (id: number | null) => void;
+	cardHeading?: 'h2' | 'h3';
 }) => {
 	const { t } = useTranslation();
 	const handleMouseEnter = useCallback((id: number) => () => onCardHover?.(id), [onCardHover]);
@@ -30,7 +32,7 @@ const AccommodationList = ({
 					onMouseEnter={handleMouseEnter(acc.id)}
 					onMouseLeave={handleMouseLeave}
 				>
-					<AccommodationCard accommodation={acc} />
+					<AccommodationCard accommodation={acc} heading={cardHeading} />
 				</div>
 			))}
 		</div>

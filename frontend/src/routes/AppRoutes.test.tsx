@@ -128,6 +128,15 @@ describe('AppRoutes', () => {
 		expect(document.title).toBe('Page Not Found | Heartland Homes');
 	});
 
+	it('an unknown address of a manager shows it too, under the tabs', async () => {
+		signInAs('MANAGER');
+		openPage('/admin/no-such-page');
+
+		expect(await screen.findByText('404')).toBeInTheDocument();
+		expect(screen.getByRole('navigation', { name: 'Admin Panel' })).toBeInTheDocument();
+		await waitFor(() => expect(document.title).toBe('Page Not Found | Heartland Homes'));
+	});
+
 	it.each([
 		['/login', 'Sign In'],
 		['/register', 'Sign Up'],

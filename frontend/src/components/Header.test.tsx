@@ -101,3 +101,23 @@ describe('header', () => {
 		},
 	);
 });
+
+it.each([
+	['/', 1],
+	['/faq', 0],
+])('the logo on %s scrolls the page up %i times', (address, times) => {
+	const root = document.createElement('div');
+	root.id = 'root';
+	root.scrollTo = vi.fn();
+	document.body.append(root);
+	render(
+		<Provider store={configureStore({ reducer: { auth: authReducer } })}>
+			<MemoryRouter initialEntries={[address]}>
+				<Header />
+			</MemoryRouter>
+		</Provider>,
+	);
+	fireEvent.click(screen.getByRole('link', { name: 'Heartland Homes' }));
+	expect(root.scrollTo).toHaveBeenCalledTimes(times);
+	root.remove();
+});

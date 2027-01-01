@@ -23,7 +23,7 @@ const OtherLanguage = ({ listing }: { listing: Accommodation }) => {
 
 	return (
 		<section className="other-language">
-			<h4 className="details-section-title">{t('accommodations.otherLanguage')}</h4>
+			<h2 className="details-section-title">{t('accommodations.otherLanguage')}</h2>
 			{texts.map(({ key, text }) => (
 				<p key={key} lang={isUkrainian ? 'en' : 'uk'} className={`listing-description ${key}`}>
 					{text}

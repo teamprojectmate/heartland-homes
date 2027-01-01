@@ -27,6 +27,24 @@ export const NO_FILTERS: SearchFilters = {
 	amenities: '',
 };
 
+/** The ones behind the button «More filters». */
+const MORE_FILTERS = ['type', 'minDailyRate', 'maxDailyRate', 'bedrooms', 'amenities'] as const;
+
+/** Each chosen one by itself, two amenities are two. */
+export const chosenMore = (filters: SearchFilters): string[] =>
+	MORE_FILTERS.flatMap((name) =>
+		filters[name]
+			.split(',')
+			.filter(Boolean)
+			.map((value) => `${name}=${value}`),
+	);
+
+/** Where, when and how many people: what the visitor came with. */
+export const withoutMore = (filters: SearchFilters): SearchFilters => ({
+	...filters,
+	...Object.fromEntries(MORE_FILTERS.map((name) => [name, ''])),
+});
+
 /** The amenities a visitor can search by, named as the API stores them. */
 export const SEARCH_AMENITIES = [
 	'WiFi',
