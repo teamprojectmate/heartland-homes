@@ -133,6 +133,8 @@ describe('an action answered after the visitor has moved on', () => {
 
 		await waitFor(() => expect(location.href).toBe(CHECKOUT));
 		expect(api.post).toHaveBeenCalledTimes(2);
+		// The API refuses fields that it does not know
+		expect(api.post).toHaveBeenLastCalledWith('/payments', { bookingId: 1 });
 	});
 
 	it.each([

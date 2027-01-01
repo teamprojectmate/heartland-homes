@@ -34,12 +34,9 @@ const STRIPE_PAGE = 'https://checkout.stripe.com/';
 /** Opens the Stripe page of a booking and returns its address. */
 export const createPayment = createAsyncThunk(
 	'payments/createPayment',
-	async (
-		{ bookingId, paymentType = 'PAYMENT' }: { bookingId: number; paymentType?: string },
-		{ rejectWithValue },
-	) => {
+	async (bookingId: number, { rejectWithValue }) => {
 		try {
-			const { sessionUrl } = await createPaymentService(bookingId, paymentType);
+			const { sessionUrl } = await createPaymentService(bookingId);
 			if (!sessionUrl?.startsWith(STRIPE_PAGE)) {
 				return rejectWithValue('Payment service temporarily unavailable');
 			}

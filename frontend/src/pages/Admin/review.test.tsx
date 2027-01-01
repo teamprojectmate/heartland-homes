@@ -251,6 +251,18 @@ describe('the list of what waits', () => {
 		expect(screen.queryByText('Refused')).not.toBeInTheDocument();
 	});
 
+	it('an old number goes away when the next count fails', async () => {
+		const router = open('/admin/review');
+		await waitFor(() => expect(tab()).toBe('To review 2'));
+		const answer = vi.mocked(api.get).getMockImplementation();
+		vi.mocked(api.get).mockImplementation(async (url, config) => {
+			if ((config?.params as Params | undefined)?.size === 1) throw refusal(500, 'Refused');
+			return answer?.(url, config);
+		});
+		await act(() => router.navigate('/admin/accommodations'));
+		await waitFor(() => expect(tab()).toBe('To review'));
+	});
+
 	it('a deleted listing is no longer counted', async () => {
 		open('/admin/accommodations');
 		const row = (await screen.findByText('Listing 1')).closest('tr') as HTMLElement;
@@ -443,6 +455,27 @@ describe('the page of a listing', () => {
 		await screen.findByText('Listing 2');
 		await act(async () => finish());
 		expect(await badge('Waiting for review')).toBeVisible();
+	});
+
+	it('a late refusal about one listing does not touch the page of another', async () => {
+		const router = open('/admin/review/1');
+		let refuse = () => {};
+		vi.mocked(api.patch).mockReturnValue(
+			new Promise((_, reject) => {
+				refuse = () => reject(refusal(409, CHANGED));
+			}),
+		);
+		await press('Approve');
+		await act(() => router.navigate('/admin/review/2'));
+		await screen.findByText('Listing 2');
+		vi.mocked(api.get).mockClear();
+		await act(async () => refuse());
+
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+		expect(await button('Approve')).toBeEnabled();
+		expect(await button('Reject')).toBeEnabled();
+		expect(api.get).not.toHaveBeenCalled();
+		expect(screen.getByText('Listing 2')).toBeVisible();
 	});
 
 	it('the address of the site has the same decision for a manager', async () => {

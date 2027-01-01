@@ -1,11 +1,8 @@
 import type { PaginatedResponse, Payment } from '../../types';
 import api from '../axios';
 
-export const createPayment = async (
-	bookingId: number,
-	paymentType = 'PAYMENT',
-): Promise<Payment> => {
-	const response = await api.post<Payment>('/payments', { bookingId, paymentType });
+export const createPayment = async (bookingId: number): Promise<Payment> => {
+	const response = await api.post<Payment>('/payments', { bookingId });
 	return response.data;
 };
 
