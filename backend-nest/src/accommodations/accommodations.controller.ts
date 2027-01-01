@@ -28,12 +28,23 @@ export class AccommodationsController {
 	}
 
 	@ApiOperation({ summary: 'Get current user accommodations' })
-	@ApiResponse({ status: 200, description: 'List of user accommodations' })
+	@ApiResponse({
+		status: 200,
+		description: 'A page of own accommodations; all of them as a list without `page` and `size`',
+	})
+	@ApiResponse({ status: 400, description: 'Bad request — invalid page or size' })
 	@ApiResponse({ status: 401, description: 'Unauthorized' })
 	@Get('me')
 	@ApiBearerAuth()
-	findMyAccommodations(@CurrentUser() user: JwtPayload) {
-		return this.accommodationsService.findMyAccommodations(user.sub);
+	findMyAccommodations(
+		@CurrentUser() user: JwtPayload,
+		@Query() dto: PaginationDto,
+		@Query() sent: Record<string, unknown>,
+	) {
+		// The DTO fills in what is missing, and a page opened before the deploy waits for a list
+		return 'page' in sent || 'size' in sent
+			? this.accommodationsService.findMyPage(user.sub, dto)
+			: this.accommodationsService.findMyAccommodations(user.sub);
 	}
 
 	@ApiOperation({ summary: 'Get booked dates for an accommodation' })

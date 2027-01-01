@@ -188,7 +188,7 @@ describe('The practice rows (e2e)', () => {
 		await server
 			.patch(`/accommodations/${listing?.id}/status`)
 			.set('Authorization', `Bearer ${body.token}`)
-			.send({ status: 'PERMITTED' })
+			.send({ status: 'PERMITTED', updatedAt: listing?.updatedAt })
 			.expect(200);
 		const next: Partial<Record<BookingStatus, BookingStatus>> = {
 			PENDING: 'CONFIRMED',

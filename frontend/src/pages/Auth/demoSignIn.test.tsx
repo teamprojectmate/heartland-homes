@@ -122,28 +122,3 @@ it('a second click while the first one is on its way does nothing', async () => 
 	await waitFor(() => expect(addressNow()).toBe('/'));
 	expect(post).toHaveBeenCalledTimes(1);
 });
-
-describe('while the old API still answers without the person', () => {
-	beforeEach(() => {
-		post.mockResolvedValue({ data: { token: 'token', refreshToken: 'refresh' } });
-	});
-
-	it('asks for the profile with the new token', async () => {
-		get.mockResolvedValue({ data: USER });
-		const addressNow = open();
-		press(TEXTS.en.MANAGER);
-
-		await waitFor(() => expect(addressNow()).toBe('/'));
-		expect(get.mock.calls).toEqual([['/users/me', { headers: { Authorization: 'Bearer token' } }]]);
-	});
-
-	it('a failed profile does not leave half a session', async () => {
-		get.mockRejectedValue(refusal(500));
-		open();
-		press(TEXTS.en.MANAGER);
-
-		expect(await screen.findByText(TEXTS.en.failed)).toBeInTheDocument();
-		expect(localStorage.getItem('session')).toBeNull();
-		expect(store.getState().auth.session).toBe('guest');
-	});
-});

@@ -63,7 +63,7 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 			['get', '/accommodations/:id', undefined],
 			['get', '/accommodations/:id/booked-dates', undefined],
 			['put', '/accommodations/:id', {}],
-			['patch', '/accommodations/:id/status', { status: 'PERMITTED' }],
+			['patch', '/accommodations/:id/status', { status: 'PERMITTED', updatedAt: dayIn(0) }],
 			['delete', '/accommodations/:id', undefined],
 			['get', '/bookings/:id', undefined],
 			['put', '/bookings/:id', {}],
@@ -87,6 +87,7 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 	it.each([
 		'/accommodations',
 		'/accommodations/search',
+		'/accommodations/me',
 		'/bookings',
 		'/bookings/my',
 		'/payments',
@@ -310,9 +311,9 @@ describe('Bad input is refused, never a fault of the server (e2e)', () => {
 		},
 	);
 
-	it('paymentType of the old page is accepted and means nothing', async () => {
-		const { body } = await send('post', '/payments', { bookingId: 1, paymentType: 'FINE' });
-		expect(body).toMatchObject({ statusCode: 404, message: 'Booking not found' });
+	it('a payment takes only the booking', async () => {
+		await send('post', '/payments', { bookingId: 1 }).expect(404);
+		await send('post', '/payments', { bookingId: 1, paymentType: 'PAYMENT' }).expect(400);
 	});
 });
 

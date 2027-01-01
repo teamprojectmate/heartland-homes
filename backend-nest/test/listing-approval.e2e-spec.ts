@@ -103,29 +103,22 @@ describe('A manager approves the listing they looked at (e2e)', () => {
 	});
 
 	it.each([
-		['became a demo one', 409, () => ({ demoKind: 'SEED' as const })],
-		['was deleted', 404, () => undefined],
+		// Raw, so that the version stays the same and only the kind is different
+		['became a demo one', 409, `UPDATE accommodations SET "demoKind" = 'SEED'`],
+		['was deleted', 404, 'DELETE FROM accommodations'],
 	])('the listing %s while the decision waited', async (_name, expected, change) => {
 		let answer: Promise<number> | undefined;
 		await prisma.$transaction(async (tx) => {
 			await tx.$queryRaw`SELECT id FROM accommodations WHERE id = ${listing.id} FOR UPDATE`;
-			answer = (async () => (await decide({ status: 'PERMITTED' })).status)();
+			answer = (async () => (await decide({ status: 'PERMITTED', updatedAt: seenAt })).status)();
 			await expectWaiting(prisma, 1);
-			const data = change();
-			await (data
-				? tx.accommodation.update({ where: { id: listing.id }, data })
-				: tx.accommodation.delete({ where: { id: listing.id } }));
+			await tx.$executeRawUnsafe(change);
 		});
 		expect(await answer).toBe(expected);
 		expect(await prisma.accommodation.count({ where: { status: 'PERMITTED' } })).toBe(0);
 	});
 
-	it('the page of today sends no version and still works', async () => {
-		await edit().expect(200);
-		await decide({ status: 'PERMITTED' }).expect(200);
-	});
-
-	it.each([null, '', 'yesterday', 5, ['2027-01-01T00:00:00.000Z']])(
+	it.each([undefined, null, '', 'yesterday', 5, ['2027-01-01T00:00:00.000Z']])(
 		'the version %j is refused',
 		async (updatedAt) => {
 			await decide({ status: 'PERMITTED', updatedAt }).expect(400);

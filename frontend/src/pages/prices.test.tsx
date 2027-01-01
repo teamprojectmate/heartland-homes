@@ -58,7 +58,7 @@ const answers: Record<string, unknown> = {
 	'/bookings/my': page([booking]),
 	'/bookings/1': booking,
 	'/payments': page([payment]),
-	'/users': [],
+	'/users': page([]),
 };
 
 const open = (element: ReactElement, path = '/:id') => {

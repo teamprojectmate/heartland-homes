@@ -77,7 +77,7 @@ const answers: Record<string, unknown> = {
 	'/bookings/my': page(BOOKINGS),
 	'/bookings/1': BOOKINGS[0],
 	'/bookings/2': BOOKINGS[1],
-	'/users': USERS,
+	'/users': page(USERS),
 	'/users/me': USERS[0],
 };
 

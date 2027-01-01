@@ -9,7 +9,7 @@ import type { Accommodation, Prisma, Role } from '@prisma/client';
 import { notOver, refuseStay } from '../bookings/booking-rules';
 import { kyivDay, nightsBetween } from '../common/calendar';
 import type { JwtPayload } from '../common/decorators/current-user.decorator';
-import { PaginatedResponse, skipOf } from '../common/dto/pagination.dto';
+import { PaginatedResponse, type PaginationDto, skipOf } from '../common/dto/pagination.dto';
 import { stayTotal } from '../common/money';
 import { DemoService } from '../demo/demo.service';
 import { UnpaidBookingsService } from '../payments/unpaid-bookings.service';
@@ -119,6 +119,22 @@ export class AccommodationsService {
 		});
 	}
 
+	async findMyPage(userId: number, dto: PaginationDto) {
+		const where = { userId };
+		const [items, total] = await Promise.all([
+			this.prisma.accommodation.findMany({
+				where,
+				skip: skipOf(dto),
+				take: dto.size,
+				orderBy: DEFAULT_ORDER,
+				omit: NOT_IN_LISTS,
+			}),
+			this.prisma.accommodation.count({ where }),
+		]);
+
+		return new PaginatedResponse(items, total, dto.page, dto.size);
+	}
+
 	findOne(id: number, viewer?: JwtPayload) {
 		return this.findExisting(id, visibleTo(viewer));
 	}
@@ -184,8 +200,7 @@ export class AccommodationsService {
 				throw new NotFoundException('Accommodation not found');
 			}
 
-			const isOtherVersion =
-				updatedAt !== undefined && new Date(updatedAt).getTime() !== saved.updatedAt.getTime();
+			const isOtherVersion = new Date(updatedAt).getTime() !== saved.updatedAt.getTime();
 			// The rules of the demo were checked before the lock, for the old kind
 			if (isOtherVersion || saved.demoKind !== accommodation.demoKind) {
 				throw new ConflictException(LISTING_CHANGED);

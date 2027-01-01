@@ -12,18 +12,15 @@ import AdminUsers from './AdminUsers';
 const PAGE_SIZE = 10;
 type Person = { id: number; firstName: string };
 let people: Person[];
-let asOldApi: boolean;
 
 const peopleOf = (length: number): Person[] =>
 	Array.from({ length }, (_, index) => ({ id: index + 2, firstName: `Person ${index + 1}` }));
 
 beforeEach(() => {
-	asOldApi = false;
 	people = peopleOf(11);
 	// jsdom has no layout
 	Element.prototype.scrollIntoView = vi.fn();
 	vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
-		if (asOldApi) return { data: people };
 		const { page, size } = (config?.params ?? {}) as { page: number; size: number };
 		return {
 			data: {
@@ -197,14 +194,4 @@ it('keeps the list when a person cannot be deleted', async () => {
 		await screen.findByText('This user cannot be deleted: they have bookings with payments'),
 	).toBeInTheDocument();
 	expect(screen.getByText('Person 1')).toBeInTheDocument();
-});
-
-it('shows everybody while the old API is still running', async () => {
-	asOldApi = true;
-	open();
-
-	expect(await screen.findByText('Person 11')).toBeInTheDocument();
-	await waitFor(() =>
-		expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument(),
-	);
 });

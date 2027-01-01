@@ -122,11 +122,10 @@ describe('What the public demo allows (e2e)', () => {
 		['put', `/accommodations/${id}`, {}],
 		['delete', `/accommodations/${id}`],
 	];
-	const statusChange = (id: number, status: string): [Method, string, object] => [
-		'patch',
-		`/accommodations/${id}/status`,
-		{ status },
-	];
+	const statusChange = (
+		{ id, updatedAt }: Pick<Accommodation, 'id' | 'updatedAt'>,
+		status: string,
+	): [Method, string, object] => ['patch', `/accommodations/${id}/status`, { status, updatedAt }];
 
 	describe('users', () => {
 		it.each<Person>(['visitor', 'stranger', 'manager', 'demoGuest', 'demoManager'])(
@@ -184,8 +183,8 @@ describe('What the public demo allows (e2e)', () => {
 		it.each<Person>(['demoManager', 'manager'])('a seeded one is closed for %s', async (who) => {
 			for (const change of [
 				...listingChanges(seeded.id),
-				statusChange(seeded.id, 'REJECTED'),
-				statusChange(seeded.id, 'PERMITTED'),
+				statusChange(seeded, 'REJECTED'),
+				statusChange(seeded, 'PERMITTED'),
 			]) {
 				await expectRefusal(who, change, DEMO_MESSAGES.seedListing);
 			}
@@ -206,13 +205,15 @@ describe('What the public demo allows (e2e)', () => {
 		it.each<Person>(['demoManager', 'manager'])(
 			'%s approves and rejects a practice one, but cannot send it back to wait',
 			async (who) => {
+				let seen = practice;
 				for (const status of ['PERMITTED', 'REJECTED', 'PERMITTED']) {
-					const { body } = await send(who, ...statusChange(practice.id, status)).expect(200);
+					const { body } = await send(who, ...statusChange(seen, status)).expect(200);
 					expect(body.status).toBe(status);
+					seen = body;
 				}
 				await expectRefusal(
 					who,
-					statusChange(practice.id, 'REQUIRES_VERIFICATION'),
+					statusChange(seen, 'REQUIRES_VERIFICATION'),
 					DEMO_MESSAGES.practiceListing,
 				);
 			},
@@ -221,8 +222,8 @@ describe('What the public demo allows (e2e)', () => {
 		it("the demo manager cannot touch a visitor's listing", async () => {
 			for (const change of [
 				...listingChanges(visitorListing.id),
-				statusChange(visitorListing.id, 'PERMITTED'),
-				statusChange(visitorListing.id, 'REJECTED'),
+				statusChange(visitorListing, 'PERMITTED'),
+				statusChange(visitorListing, 'REJECTED'),
 			]) {
 				await expectRefusal('demoManager', change, DEMO_MESSAGES.rows);
 			}
@@ -237,7 +238,7 @@ describe('What the public demo allows (e2e)', () => {
 				amenities: ['WiFi'],
 			}).expect(201);
 
-			for (const change of [statusChange(added.id, 'PERMITTED'), ...listingChanges(added.id)]) {
+			for (const change of [statusChange(added, 'PERMITTED'), ...listingChanges(added.id)]) {
 				await expectRefusal('demoManager', change, DEMO_MESSAGES.rows);
 			}
 			await request(app.getHttpServer()).get(`/accommodations/${added.id}`).expect(404);
@@ -245,7 +246,7 @@ describe('What the public demo allows (e2e)', () => {
 
 		it('an ordinary manager and the owner still manage an ordinary listing', async () => {
 			const path = `/accommodations/${visitorListing.id}`;
-			await send('manager', 'patch', `${path}/status`, { status: 'PERMITTED' }).expect(200);
+			await send('manager', ...statusChange(visitorListing, 'PERMITTED')).expect(200);
 			await send('manager', 'put', path, { dailyRate: 300 }).expect(200);
 			await send('visitor', 'put', path, { dailyRate: 400 }).expect(200);
 			await send('manager', 'delete', path).expect(409);
@@ -324,8 +325,8 @@ describe('What the public demo allows (e2e)', () => {
 			['delete', `/users/${people.demoGuest.id}`],
 			...listingChanges(seeded.id),
 			...listingChanges(practice.id),
-			statusChange(seeded.id, 'REJECTED'),
-			statusChange(practice.id, 'PERMITTED'),
+			statusChange(seeded, 'REJECTED'),
+			statusChange(practice, 'PERMITTED'),
 			['put', `/bookings/${practiceBooking.id}`, { status: 'CANCELED' }],
 			['delete', `/bookings/${practiceBooking.id}`],
 		];
