@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
 	getAccommodationById,
 	updateAccommodation,
@@ -11,6 +11,7 @@ import AccommodationImage from '../../components/AccommodationImage';
 import ErrorState from '../../components/ErrorState';
 import IconBadge from '../../components/IconBadge';
 import Notification from '../../components/Notification';
+import { useListPath } from '../../hooks/useListPath';
 import { getApiErrorMessage, parseAmenities } from '../../utils/accommodationPayload';
 import { getTypeTranslations, mapAmenity, mapType } from '../../utils/translations/index';
 import {
@@ -24,6 +25,7 @@ const AdminEditAccommodation = () => {
 	const { t } = useTranslation();
 	const { id } = useParams();
 	const navigate = useNavigate();
+	const listPath = useListPath('/admin/accommodations');
 
 	const {
 		register,
@@ -92,7 +94,7 @@ const AdminEditAccommodation = () => {
 			};
 			if (!id) return;
 			await updateAccommodation(id, payload);
-			navigate('/admin/accommodations');
+			navigate(listPath);
 		} catch (err: unknown) {
 			setError(getApiErrorMessage(err, t('accommodations.errorUpdating')));
 		} finally {
@@ -115,7 +117,10 @@ const AdminEditAccommodation = () => {
 		);
 
 	return (
-		<div className="container page">
+		<>
+			<Link to={listPath} className="admin-back">
+				← {t('booking.backToList')}
+			</Link>
 			<form onSubmit={handleSubmit(onSubmit)} className="admin-form">
 				<h1>{t('accommodations.adminEditTitle')}</h1>
 				{error && <Notification message={error} type="danger" />}
@@ -236,7 +241,7 @@ const AdminEditAccommodation = () => {
 					{loading ? t('common.updating') : t('common.save')}
 				</button>
 			</form>
-		</div>
+		</>
 	);
 };
 

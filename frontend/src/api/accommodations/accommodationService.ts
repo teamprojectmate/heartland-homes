@@ -68,18 +68,6 @@ export const updateMyAccommodation = async (
 	return response.data;
 };
 
-export const fetchAdminAccommodations = async (
-	page = 0,
-	size = 10,
-	signal?: AbortSignal,
-): Promise<PaginatedResponse<Accommodation>> => {
-	const response = await api.get<PaginatedResponse<Accommodation>>('/accommodations', {
-		params: { page, size },
-		signal,
-	});
-	return response.data;
-};
-
 /** The API sends all own listings at once, without pages. */
 export const fetchMyAccommodations = async (signal?: AbortSignal): Promise<Accommodation[]> => {
 	const response = await api.get<Accommodation[]>('/accommodations/me', { signal });

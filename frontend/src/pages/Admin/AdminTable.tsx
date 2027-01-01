@@ -1,57 +1,74 @@
+// biome-ignore-all lint/a11y/noRedundantRoles: a table that CSS turns into cards loses its own roles
+
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-type Column = {
+export type Column<Row> = {
 	key: string;
 	label: string;
-	className?: string;
-	render?: (row: Record<string, unknown>) => React.ReactNode;
+	/** On a phone a row is a card: its photo and its title stand first and have no label */
+	kind?: 'photo' | 'title' | 'number' | 'long';
+	render: (row: Row) => ReactNode;
 };
 
-type AdminTableProps = {
-	columns: Column[];
-	data: Record<string, unknown>[];
-	actions?: (row: Record<string, unknown>) => React.ReactNode;
+type AdminTableProps<Row> = {
+	/** What the table is about, for a screen reader */
+	name: string;
+	columns: Column<Row>[];
+	rows: Row[];
+	/** Rows whose action has no answer yet */
+	savingIds: readonly number[];
+	actions?: (row: Row) => ReactNode;
+	/** Many columns: it needs more place before it is a table */
+	isWide?: boolean;
 };
 
-const AdminTable = ({ columns, data, actions }: AdminTableProps) => {
+/**
+ * One markup for all widths. The cards of a phone are made in CSS, and a browser then no longer
+ * sees a table in it: that is why the roles are written.
+ */
+const AdminTable = <Row extends { id: number }>({
+	name,
+	columns,
+	rows,
+	savingIds,
+	actions,
+	isWide,
+}: AdminTableProps<Row>) => {
 	const { t } = useTranslation();
 
 	return (
-		<div className="admin-table-wrapper">
-			<table className="admin-table">
-				<thead>
-					<tr>
-						{columns.map((col) => (
-							<th key={col.key} className={col.className || ''}>
-								{col.label}
+		<div className="list-table-place">
+			<table className={isWide ? 'list-table wide' : 'list-table'} role="table" aria-label={name}>
+				<thead role="rowgroup">
+					<tr role="row">
+						{columns.map(({ key, label, kind }) => (
+							<th key={key} scope="col" className={kind}>
+								{label}
 							</th>
 						))}
-						{actions && <th>{t('admin.actions')}</th>}
+						{actions && (
+							<th scope="col" className="actions">
+								{t('admin.actions')}
+							</th>
+						)}
 					</tr>
 				</thead>
-				<tbody>
-					{data && data.length > 0 ? (
-						data.map((row, idx) => (
-							<tr key={(row.id as string | number) || idx}>
-								{columns.map((col) => (
-									<td key={col.key} className={col.className || ''} data-label={col.label}>
-										{col.render ? col.render(row) : String(row[col.key] ?? '')}
-									</td>
-								))}
-								{actions && (
-									<td className="actions" data-label={t('admin.actions')}>
-										{actions(row)}
-									</td>
-								)}
-							</tr>
-						))
-					) : (
-						<tr>
-							<td colSpan={columns.length + (actions ? 1 : 0)} className="text-center">
-								{t('common.noData')}
-							</td>
+				<tbody role="rowgroup">
+					{rows.map((row) => (
+						<tr key={row.id} role="row" aria-busy={savingIds.includes(row.id)}>
+							{columns.map(({ key, label, kind, render }) => (
+								<td key={key} role="cell" className={kind} data-label={label}>
+									<div>{render(row)}</div>
+								</td>
+							))}
+							{actions && (
+								<td role="cell" className="actions">
+									<div>{actions(row)}</div>
+								</td>
+							)}
 						</tr>
-					)}
+					))}
 				</tbody>
 			</table>
 		</div>

@@ -1,218 +1,124 @@
-import { Info, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo } from 'react';
+import { Building2, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
-import AccommodationImage from '../../components/AccommodationImage';
-import ErrorState from '../../components/ErrorState';
-import IconBadge from '../../components/IconBadge';
-import Notification from '../../components/Notification';
-import Pagination from '../../components/Pagination';
-import { TableSkeleton } from '../../components/skeletons';
-import { useCancellableLoad } from '../../hooks/useCancellableLoad';
-import { useDemoRules } from '../../hooks/useDemoRules';
-import { useIsMobile } from '../../hooks/useIsMobile';
-import { useQuestion } from '../../hooks/useQuestion';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { Link } from 'react-router-dom';
 import {
-	clearAccommodationsError,
-	loadAdminAccommodations,
-	removeAccommodation,
-	setAdminPage,
-	updateAccommodationStatusAsync,
-} from '../../store/slices/accommodationsSlice';
-import type { Accommodation } from '../../types';
+	deleteAccommodation,
+	fetchAccommodations,
+	updateAccommodationStatus,
+} from '../../api/accommodations/accommodationService';
+import AccommodationImage from '../../components/AccommodationImage';
+import { useDemoRules } from '../../hooks/useDemoRules';
+import { PAGE_SIZE, useListPage } from '../../hooks/useListPage';
+import { useListState } from '../../hooks/useListPath';
+import { useQuestion } from '../../hooks/useQuestion';
+import type { Accommodation, AccommodationStatus } from '../../types';
 import { formatMoney } from '../../utils/formatMoney';
 import { deleteListingQuestion } from '../../utils/questions';
-import { localized, mapCity, mapType } from '../../utils/translations';
-import AdminTable from '../Admin/AdminTable';
-import AdminAccommodationCard from './AdminAccommodationCard';
+import { localized, mapCity } from '../../utils/translations';
+import AdminList from './AdminList';
 import AdminListingStatus from './AdminListingStatus';
+import type { Column } from './AdminTable';
 
-import '../../styles/components/admin/_admin.scss';
-import '../../styles/components/admin/_admin-tables.scss';
-import '../../styles/components/admin/_admin-accommodations.scss';
+const STATUSES: AccommodationStatus[] = ['REQUIRES_VERIFICATION', 'PERMITTED', 'REJECTED'];
+const FAILED = {
+	load: 'Failed to load accommodations',
+	action: 'Failed to update accommodation status',
+	remove: 'Failed to delete accommodation',
+};
+
+// A search without a status: for a manager it finds the listings that are not approved too
+const fetchPage = (query: { page: number; status?: AccommodationStatus }, signal: AbortSignal) =>
+	fetchAccommodations({ ...query, size: PAGE_SIZE }, signal);
 
 const AdminAccommodations = () => {
 	const { t, i18n } = useTranslation();
-	const lang = i18n.language;
-	const navigate = useNavigate();
-	const dispatch = useAppDispatch();
-
-	const { user } = useAppSelector((state) => state.auth);
-	const {
-		items: accommodations,
-		loading,
-		loadError,
-		error,
-		adminPage: page,
-		totalPages,
-	} = useAppSelector((s) => s.accommodations);
-
-	const isManager = user?.cleanRole === 'MANAGER';
-
-	const isMobile = useIsMobile();
 	const { canChangeListing } = useDemoRules();
 	const { ask, questionWindow } = useQuestion();
+	const list = useListPage<Accommodation, AccommodationStatus>({
+		fetchPage,
+		failed: FAILED,
+		statuses: STATUSES,
+	});
+	const listState = useListState();
 
-	useEffect(() => {
-		if (!isManager) navigate('/');
-	}, [isManager, navigate]);
+	const nameOf = ({ name, nameUk }: Accommodation) =>
+		localized(name, nameUk, i18n.language) || t('accommodations.noName');
 
-	const load = useCallback(
-		() => (isManager ? dispatch(loadAdminAccommodations({ page })) : undefined),
-		[isManager, dispatch, page],
-	);
-	const reload = useCancellableLoad(load);
+	const handleStatusChange = ({ id }: Accommodation, next: string) =>
+		list.change(id, async () => {
+			const { status } = await updateAccommodationStatus(id, next);
+			return { status };
+		});
 
 	const handleDelete = async (listing: Accommodation) => {
-		if (await ask(deleteListingQuestion(listing, t))) dispatch(removeAccommodation(listing.id));
+		if (await ask(deleteListingQuestion(listing, t)))
+			list.remove(listing.id, () => deleteAccommodation(listing.id));
 	};
 
-	const handleStatusChange = useCallback(
-		(id: number, status: string) => {
-			dispatch(updateAccommodationStatusAsync({ id, status }));
+	const columns: Column<Accommodation>[] = [
+		{
+			key: 'image',
+			label: t('admin.image'),
+			kind: 'photo',
+			render: ({ image }) => <AccommodationImage src={image} alt="" />,
 		},
-		[dispatch],
-	);
-
-	const columns = useMemo(
-		() => [
-			{ key: 'id', label: 'ID' },
-			{
-				key: 'name',
-				label: t('admin.name'),
-				render: (acc: Record<string, unknown>) =>
-					localized(acc.name as string, acc.nameUk as string | undefined, lang),
-			},
-			{
-				key: 'city',
-				label: t('admin.city'),
-				render: (acc: Record<string, unknown>) => mapCity(acc.city as string, t),
-			},
-			{
-				key: 'type',
-				label: t('admin.type'),
-				render: (acc: Record<string, unknown>) => {
-					const { label, icon } = mapType(acc.type as string, t);
-					return <IconBadge icon={icon}>{label}</IconBadge>;
-				},
-			},
-			{
-				key: 'dailyRate',
-				label: t('admin.price'),
-				className: 'price',
-				render: (acc: Record<string, unknown>) => (
-					<span>{formatMoney(acc.dailyRate as number)}</span>
-				),
-			},
-			{
-				key: 'image',
-				label: t('admin.image'),
-				render: (acc: Record<string, unknown>) => (
-					<AccommodationImage
-						src={acc.image as string | undefined}
-						alt={
-							localized(acc.name as string, acc.nameUk as string | undefined, lang) ||
-							t('accommodations.imageAlt')
-						}
-						className="table-img"
-					/>
-				),
-			},
-			{
-				key: 'status',
-				label: t('admin.status'),
-				render: (acc: Record<string, unknown>) => (
-					<AdminListingStatus
-						listing={acc as unknown as Accommodation}
-						onChange={handleStatusChange}
-					/>
-				),
-			},
-		],
-		[handleStatusChange, t, lang],
-	);
-
-	const renderActions = (acc: Record<string, unknown>) => (
-		<div className="action-buttons">
-			<Link
-				to={`/accommodations/${acc.id}`}
-				className="btn-icon btn-secondary"
-				title={t('common.details')}
-			>
-				<Info />
-			</Link>
-			{canChangeListing(acc) && (
-				<>
-					<Link
-						to={`/admin/accommodations/edit/${acc.id}`}
-						className="btn-icon btn-secondary"
-						title={t('common.edit')}
-					>
-						<Pencil />
-					</Link>
-					<button
-						type="button"
-						className="btn-icon btn-danger"
-						onClick={() => handleDelete(acc as unknown as Accommodation)}
-						title={t('common.delete')}
-					>
-						<Trash2 />
-					</button>
-				</>
-			)}
-		</div>
-	);
-
-	if (loading) return <TableSkeleton rows={5} columns={6} />;
-	if (loadError) return <ErrorState message={loadError} onRetry={reload} />;
+		{
+			key: 'name',
+			label: t('admin.name'),
+			kind: 'title',
+			render: (listing) => <Link to={`/accommodations/${listing.id}`}>{nameOf(listing)}</Link>,
+		},
+		{ key: 'city', label: t('admin.city'), render: ({ city }) => mapCity(city, t) },
+		{
+			key: 'dailyRate',
+			label: t('admin.dailyRate'),
+			kind: 'number',
+			render: ({ dailyRate }) => formatMoney(dailyRate),
+		},
+		{
+			key: 'status',
+			label: t('admin.status'),
+			render: (listing) => (
+				<AdminListingStatus
+					listing={listing}
+					label={t('admin.statusOf', { name: nameOf(listing) })}
+					onChange={(next) => handleStatusChange(listing, next)}
+				/>
+			),
+		},
+	];
 
 	return (
-		<div className="container admin-page-container">
-			<h1 className="section-heading text-center">{t('accommodations.manageTitle')}</h1>
-
-			{error && (
-				<Notification
-					message={error}
-					type="danger"
-					onClose={() => dispatch(clearAccommodationsError())}
-				/>
-			)}
-
-			<div className="text-end mb-3">
+		<>
+			<AdminList
+				list={list}
+				title={t('admin.accommodations')}
+				columns={columns}
+				filter={{ statuses: STATUSES, context: 'accommodation' }}
+				empty={{ icon: Building2, title: t('accommodations.noAccommodationsYet') }}
+				actions={(listing) =>
+					canChangeListing(listing) && (
+						<>
+							<Link
+								to={`/admin/accommodations/edit/${listing.id}`}
+								state={listState}
+								className="btn-outline"
+							>
+								{t('common.edit')}
+							</Link>
+							<button type="button" className="btn-danger" onClick={() => handleDelete(listing)}>
+								{t('common.delete')}
+							</button>
+						</>
+					)
+				}
+			>
 				<Link to="/accommodations/new" className="btn-primary">
 					<Plus /> {t('accommodations.addAccommodation')}
 				</Link>
-			</div>
-
-			{accommodations.length > 0 ? (
-				<>
-					{isMobile ? (
-						<div className="admin-accommodations-cards">
-							{accommodations.map((acc) => (
-								<AdminAccommodationCard
-									key={acc.id}
-									acc={acc}
-									onStatusChange={handleStatusChange}
-									onDelete={handleDelete}
-								/>
-							))}
-						</div>
-					) : (
-						<AdminTable columns={columns} data={accommodations} actions={renderActions} />
-					)}
-
-					<Pagination
-						page={page}
-						totalPages={totalPages}
-						onPageChange={(newPage: number) => dispatch(setAdminPage(newPage))}
-					/>
-				</>
-			) : (
-				<p className="text-center">{t('accommodations.noAccommodationsYet')}</p>
-			)}
+			</AdminList>
 			{questionWindow}
-		</div>
+		</>
 	);
 };
 

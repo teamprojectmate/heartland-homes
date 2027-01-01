@@ -18,7 +18,7 @@ const mockBooking = {
 
 const loadBookings = (store: ReturnType<typeof createTestStore>) => {
 	store.dispatch({
-		type: 'bookings/fetchBookings/fulfilled',
+		type: 'bookings/fetchMyBookings/fulfilled',
 		payload: { content: [mockBooking], totalPages: 1, totalElements: 1 },
 	});
 };
@@ -32,39 +32,6 @@ describe('bookingsSlice', () => {
 			expect(state.bookings).toEqual([]);
 			expect(state.status).toBe('idle');
 			expect(state.error).toBeNull();
-		});
-	});
-
-	describe('fetchBookings', () => {
-		it('pending should set loading and clear error', () => {
-			const store = createTestStore();
-			store.dispatch({ type: 'bookings/fetchBookings/rejected', payload: 'Old error' });
-			store.dispatch({ type: 'bookings/fetchBookings/pending' });
-
-			expect(store.getState().bookings.status).toBe('loading');
-			expect(store.getState().bookings.loadError).toBeNull();
-		});
-
-		it('fulfilled should store bookings and set succeeded', () => {
-			const store = createTestStore();
-			loadBookings(store);
-			const state = store.getState().bookings;
-
-			expect(state.status).toBe('succeeded');
-			expect(state.bookings).toEqual([mockBooking]);
-			expect(state.totalPages).toBe(1);
-		});
-
-		it('rejected should set error and failed status', () => {
-			const store = createTestStore();
-			store.dispatch({
-				type: 'bookings/fetchBookings/rejected',
-				payload: 'Failed to fetch bookings',
-			});
-			const state = store.getState().bookings;
-
-			expect(state.status).toBe('failed');
-			expect(state.loadError).toBe('Failed to fetch bookings');
 		});
 	});
 
@@ -133,22 +100,6 @@ describe('bookingsSlice', () => {
 
 			expect(store.getState().bookings.error).toBe('Selected dates are not available');
 			expect(store.getState().bookings.createStatus).toBe('failed');
-		});
-	});
-
-	describe('changeBookingStatus', () => {
-		it('fulfilled should update booking status in list', () => {
-			const store = createTestStore();
-			loadBookings(store);
-
-			const updatedBooking = { ...mockBooking, status: 'CONFIRMED' };
-			store.dispatch({
-				type: 'bookings/changeBookingStatus/fulfilled',
-				payload: updatedBooking,
-			});
-
-			const booking = store.getState().bookings.bookings.find((b) => b.id === 1);
-			expect(booking?.status).toBe('CONFIRMED');
 		});
 	});
 

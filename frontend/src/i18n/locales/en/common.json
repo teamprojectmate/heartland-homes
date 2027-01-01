@@ -44,14 +44,12 @@
 		"login": "Sign In",
 		"register": "Sign Up",
 		"logout": "Sign Out",
-		"accommodations": "Accommodations",
 		"myAccommodations": "My Accommodations",
 		"adminPanel": "Admin Panel",
 		"mainNav": "Main navigation",
 		"menu": "Menu",
 		"mobileMenu": "Mobile menu",
-		"closeMenu": "Close menu",
-		"backToHome": "Back to Home"
+		"closeMenu": "Close menu"
 	},
 	"notFound": {
 		"title": "404",
@@ -90,7 +88,6 @@
 		"unknown": "Unknown"
 	},
 	"status": {
-		"pending": "Pending",
 		"pendingConfirmation": "Awaiting confirmation",
 		"confirmed": "Confirmed",
 		"cancelled": "Cancelled",
@@ -102,7 +99,6 @@
 		"rejected": "Rejected",
 		"refunded": "Refunded",
 		"paymentFailed": "Payment failed",
-		"unknown": "Unknown",
 		"unpaid": "Unpaid",
 		"waitingForRefund": "Waiting for refund",
 		"refundFailed": "Refund failed"

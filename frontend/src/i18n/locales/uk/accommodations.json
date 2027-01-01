@@ -43,7 +43,6 @@
 		"errorLoading": "Не вдалося завантажити помешкання",
 		"errorLoadingDetails": "Не вдалося завантажити деталі помешкання.",
 		"notFoundError": "Помешкання не знайдено.",
-		"manageTitle": "Управління помешканнями",
 		"noAccommodationsYet": "Помешкань ще немає."
 	},
 	"accommodationForm": {

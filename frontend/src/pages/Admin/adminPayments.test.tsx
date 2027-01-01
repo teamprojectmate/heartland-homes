@@ -5,10 +5,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
-import paymentsReducer, {
-	fetchAllPayments,
-	fetchPaymentsByUser,
-} from '../../store/slices/paymentsSlice';
+import paymentsReducer, { fetchPaymentsByUser } from '../../store/slices/paymentsSlice';
 import AdminPayments from './AdminPayments';
 
 const SIZE = 5;
@@ -54,7 +51,7 @@ const open = (address = '') => {
 	);
 };
 const address = () => screen.getByRole('status').textContent;
-const row = (id: number) => screen.findByText(String(1000 + id));
+const row = (id: number) => screen.findByRole('link', { name: `№${1000 + id}` });
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const choose = (value: string) =>
 	fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value } });
@@ -122,7 +119,7 @@ it('the heading and the filter stay while the list is loading, and with nothing 
 	expect(screen.queryByText('No payments yet')).not.toBeInTheDocument();
 
 	choose('REFUNDED');
-	expect(await screen.findByText('No payments with this status')).toBeVisible();
+	expect(await screen.findByText('Nothing has this status')).toBeVisible();
 	choose('');
 	await row(1);
 });
@@ -141,30 +138,25 @@ it('asks for the same page again after a failed load', async () => {
 	expect(asked().map(({ page }) => page)).toEqual([1, 1]);
 });
 
-// The manager and a guest use the same place in the store
-const LOADS = {
-	all: () => fetchAllPayments(),
-	own: () => fetchPaymentsByUser({ userId: 1, pageable: { page: 1 } }),
-};
-it.each([
-	['all', 'answer'],
-	['all', 'error'],
-	['own', 'answer'],
-	['own', 'error'],
-] as const)('a late load of %s payments changes nothing: %s', async (late, kind) => {
-	let finish = () => {};
-	get.mockReturnValueOnce(
-		new Promise((resolve, reject) => {
-			finish = () => (kind === 'answer' ? resolve(answer({ page: 0 })) : reject(new Error('late')));
-		}),
-	);
-	const { dispatch, getState } = configureStore({ reducer: { payments: paymentsReducer } });
-	const slow = dispatch(LOADS[late]());
-	get.mockResolvedValue(answer({ page: 2 }));
-	await dispatch(LOADS[late === 'all' ? 'own' : 'all']());
-	const before = getState().payments;
-	expect(before).toMatchObject({ fetchStatus: 'succeeded', payments: [{ id: 11 }, { id: 12 }] });
-	finish();
-	await slow;
-	expect(getState().payments).toEqual(before);
-});
+it.each(['answer', 'error'] as const)(
+	'a late load of own payments changes nothing: %s',
+	async (kind) => {
+		const load = (page: number) => fetchPaymentsByUser({ userId: 1, pageable: { page } });
+		let finish = () => {};
+		get.mockReturnValueOnce(
+			new Promise((resolve, reject) => {
+				finish = () =>
+					kind === 'answer' ? resolve(answer({ page: 0 })) : reject(new Error('late'));
+			}),
+		);
+		const { dispatch, getState } = configureStore({ reducer: { payments: paymentsReducer } });
+		const slow = dispatch(load(0));
+		get.mockResolvedValue(answer({ page: 2 }));
+		await dispatch(load(2));
+		const before = getState().payments;
+		expect(before).toMatchObject({ fetchStatus: 'succeeded', payments: [{ id: 11 }, { id: 12 }] });
+		finish();
+		await slow;
+		expect(getState().payments).toEqual(before);
+	},
+);

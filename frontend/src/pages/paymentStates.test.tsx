@@ -3,10 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { ComponentType } from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/axios';
 import BookingCard from '../components/booking/BookingCard';
-import * as isMobile from '../hooks/useIsMobile';
 import i18n from '../i18n';
 import authReducer from '../store/slices/authSlice';
 import bookingsReducer from '../store/slices/bookingsSlice';
@@ -75,9 +74,6 @@ const open = (Page: ComponentType, role = 'CUSTOMER') => {
 	).container;
 };
 
-beforeEach(() => {
-	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(false);
-});
 afterEach(async () => {
 	cleanup();
 	vi.restoreAllMocks();
@@ -88,14 +84,13 @@ const PAID = { status: 'PAID' };
 const BANK_REFUSED = { status: 'PAID', refundFailedAt: '2099-01-01T00:00:00.000Z' };
 
 const PLACES = {
-	'own bookings': [MyBookings, false],
-	booking: [BookingDetails, false],
-	payment: [Payment, false],
-	'own payments': [PaymentsList, false],
-	'bookings of the manager': [AdminBookings, false],
-	'bookings of the manager on a phone': [AdminBookings, true],
-	'booking of the manager': [AdminBookingDetails, false],
-	'payments of the manager': [AdminPayments, false],
+	'own bookings': MyBookings,
+	booking: BookingDetails,
+	payment: Payment,
+	'own payments': PaymentsList,
+	'bookings of the manager': AdminBookings,
+	'booking of the manager': AdminBookingDetails,
+	'payments of the manager': AdminPayments,
 } as const;
 type Place = keyof typeof PLACES;
 
@@ -126,10 +121,8 @@ describe('a payment has one name everywhere', () => {
 				continue;
 			if (fields.status === 'CANCELED' && place === 'own bookings') continue;
 
-			const [Page, phone] = PLACES[place];
-			vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
 			serve(stay(fields));
-			const opened = open(Page);
+			const opened = open(PLACES[place]);
 			const badges = () => [...opened.querySelectorAll('.badge')].map((b) => b.textContent);
 			await waitFor(() => expect(badges(), place).toContain(en));
 			await act(() => i18n.changeLanguage('uk'));
@@ -160,16 +153,13 @@ describe('a payment has one name everywhere', () => {
 		await waitFor(() =>
 			expect(api.get).toHaveBeenLastCalledWith('/payments', {
 				params: { page: 0, size: 5, status: 'REFUNDED' },
+				signal: expect.any(AbortSignal),
 			}),
 		);
 	});
 });
 
-const MANAGER_PLACES = [
-	'bookings of the manager',
-	'bookings of the manager on a phone',
-	'booking of the manager',
-] as const;
+const MANAGER_PLACES = ['bookings of the manager', 'booking of the manager'] as const;
 
 const OLD = { createdAt: '2020-01-01T00:00:00.000Z' };
 const OVER = { checkInDate: '2020-06-01T00:00:00.000Z', checkOutDate: '2020-06-05T00:00:00.000Z' };
@@ -187,7 +177,7 @@ it.each([
 	for (const place of ['own bookings', 'booking', 'payment', 'own payments'] as const) {
 		if (fields.status === 'CANCELED' && place === 'own bookings') continue;
 		serve(stay(fields));
-		const opened = open(PLACES[place][0]);
+		const opened = open(PLACES[place]);
 		await waitFor(() => expect(opened, place).toHaveTextContent('House'));
 		expect(screen.queryAllByText(/^\s*Pay( Now)?$/), place).toHaveLength(canPay ? 1 : 0);
 		if (canPay) expect(opened, place).not.toHaveTextContent('can no longer be paid');
@@ -200,7 +190,7 @@ describe('until when an unpaid booking is held', () => {
 	const HELD_PLACES = ['own bookings', 'booking', 'payment'] as const;
 	const seeHouse = async (place: Place, fields: Fields) => {
 		serve(stay(fields));
-		const opened = open(PLACES[place][0]);
+		const opened = open(PLACES[place]);
 		await waitFor(() => expect(opened, place).toHaveTextContent('House'));
 	};
 	const PAGE = { status: 'PENDING', sessionUrl: 'https://checkout.stripe.com/1' };
@@ -252,7 +242,7 @@ it.each([
 ])('"Cancel" is the same on the card and on the page: %s', async (_, fields, count) => {
 	for (const place of ['own bookings', 'booking'] as const) {
 		serve(stay(fields));
-		open(PLACES[place][0]);
+		open(PLACES[place]);
 		await screen.findByText('House');
 		expect(screen.queryAllByRole('button', { name: 'Cancel' }), place).toHaveLength(count);
 		cleanup();
@@ -313,11 +303,11 @@ describe('a cancel', () => {
 	] as const)('is asked about first: %s, %j', async (place, fields, question) => {
 		const put = vi.spyOn(api, 'put');
 		serve(stay(fields));
-		open(PLACES[place][0]);
+		open(PLACES[place]);
 		fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 		const text = await answerQuestion('no');
 		expect(text).toMatch(question);
-		expect(text).toMatch(/House, 01\sJun\s2099 – 05\sJun\s2099\n/);
+		expect(text).toMatch(/House, 01\sJun\s2099\s– 05\sJun\s2099\n/);
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 		expect(put).not.toHaveBeenCalled();
 	});
@@ -337,89 +327,112 @@ describe('a cancel', () => {
 		expect(screen.queryByText('House')).not.toBeInTheDocument();
 	});
 
-	const choose = async (place: Place, fields: Fields, status: string) => {
-		const [Page, phone] = PLACES[place];
-		vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
-		serve(stay(fields));
-		const opened = open(Page, 'MANAGER');
-		fireEvent.change(await screen.findByRole('combobox'), { target: { value: status } });
-		return opened;
+	/** In the list a manager chooses a status, on the page of a booking there is a button for it. */
+	const choose = async (
+		place: (typeof MANAGER_PLACES)[number],
+		status: 'CANCELED' | 'COMPLETED',
+	) => {
+		if (place === 'bookings of the manager') {
+			const select = await screen.findByRole('combobox', { name: 'Status: №1' });
+			fireEvent.change(select, { target: { value: status } });
+			return;
+		}
+		const name = status === 'CANCELED' ? 'Cancel the booking' : 'Mark as completed';
+		fireEvent.click(await screen.findByRole('button', { name }));
 	};
 
-	it.each(MANAGER_PLACES)(
-		'of a paid stay, %s: a manager is asked and may refuse',
-		async (place) => {
-			const put = vi.spyOn(api, 'put');
-			await choose(place, { payment: PAID }, 'CANCELED');
-			expect(await answerQuestion('no')).toMatch(SUM);
+	describe.each(MANAGER_PLACES)('%s', (place) => {
+		it.each([
+			['paid', { payment: PAID }, SUM],
+			['unpaid', {}, /will be free for other guests/],
+			['waiting', { status: 'PENDING' }, /will be free for other guests/],
+		])('a manager is asked before every cancel: %s', async (_, fields, question) => {
+			const canceled = stay({ ...fields, status: 'CANCELED' });
+			const put = vi.spyOn(api, 'put').mockResolvedValue({ data: canceled });
+			serve(stay(fields));
+			const opened = open(PLACES[place], 'MANAGER');
+
+			await choose(place, 'CANCELED');
 			expect(put).not.toHaveBeenCalled();
-			expect(screen.getByRole('combobox')).toHaveValue('CONFIRMED');
-		},
-	);
+			expect(await answerQuestion('no')).toMatch(question);
+			expect(put).not.toHaveBeenCalled();
+			expect(opened.querySelectorAll('td .badge, .badge-group .badge, td select')).toHaveLength(2);
+			expect(within(opened).queryByText('Cancelled', { selector: '.badge' })).toBeNull();
+
+			await choose(place, 'CANCELED');
+			await answerQuestion('yes');
+			expect(put).toHaveBeenCalledExactlyOnceWith('/bookings/1', { status: 'CANCELED' });
+			expect(await within(opened).findByText('Cancelled', { selector: '.badge' })).toBeVisible();
+		});
+
+		it('another status needs no question', async () => {
+			const answer = stay({ payment: PAID, status: 'COMPLETED' });
+			const put = vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
+			serve(stay({ payment: PAID }));
+			const opened = open(PLACES[place], 'MANAGER');
+			await choose(place, 'COMPLETED');
+			expect(await within(opened).findByText('Completed', { selector: '.badge' })).toBeVisible();
+			expect(put).toHaveBeenCalledExactlyOnceWith('/bookings/1', { status: 'COMPLETED' });
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+		});
+
+		it('the page takes the whole answer', async () => {
+			const answer = stay({ status: 'CANCELED', payment: { status: 'REFUNDED' } });
+			vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
+			serve(stay({ payment: PAID }));
+			open(PLACES[place], 'MANAGER');
+			await choose(place, 'CANCELED');
+			await answerQuestion('yes');
+			expect(await screen.findByText('Refunded', { selector: '.badge' })).toBeVisible();
+		});
+	});
 
 	it.each(['own bookings', 'booking', ...MANAGER_PLACES] as const)(
 		'%s: every refusal is scrolled into view, also the same one again',
 		async (place) => {
 			const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
 			vi.spyOn(api, 'put').mockImplementation(refuseLater);
-			const cancel = async () => {
-				const select = screen.queryByRole('combobox');
-				if (select) fireEvent.change(select, { target: { value: 'CANCELED' } });
-				else {
-					fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-					await answerQuestion('yes');
-				}
-			};
-			const [Page, phone] = PLACES[place];
-			vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
 			serve(stay());
-			open(Page, 'MANAGER');
+			open(PLACES[place], 'MANAGER');
 			await screen.findByText('House');
 			for (const times of [1, 2]) {
-				await cancel();
+				if (place === 'own bookings' || place === 'booking')
+					fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+				else await choose(place, 'CANCELED');
+				await answerQuestion('yes');
 				await waitFor(() => expect(scroll).toHaveBeenCalledTimes(times));
 				// The box slides in from the side, so the page goes to the place above it
-				const place = scroll.mock.contexts.at(-1) as Element;
-				expect(place.nextElementSibling).toBe(screen.getByRole('alert'));
+				const above = scroll.mock.contexts.at(-1) as Element;
+				expect(above.nextElementSibling).toBe(screen.getByRole('alert'));
 			}
 		},
 	);
 
 	it.each([
 		['booking', 'Delete'],
-		['bookings of the manager', 'Delete booking'],
 		['booking of the manager', 'Delete'],
 	] as const)('%s: a refused delete is scrolled into view each time', async (place, name) => {
 		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
 		vi.spyOn(api, 'delete').mockImplementation(refuseLater);
 		serve(stay({ status: 'CANCELED' }));
-		open(PLACES[place][0], 'MANAGER');
+		open(PLACES[place], 'MANAGER');
 		for (const times of [1, 2]) {
 			fireEvent.click(await screen.findByRole('button', { name }));
 			await answerQuestion('yes');
 			await waitFor(() => expect(scroll).toHaveBeenCalledTimes(times));
 		}
 	});
-
-	it.each(MANAGER_PLACES)('%s: the page takes the whole answer', async (place) => {
-		const answer = stay({ status: 'CANCELED', payment: { status: 'REFUNDED' } });
-		vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
-		const opened = await choose(place, { payment: PAID }, 'CANCELED');
-		await answerQuestion('yes');
-		await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('CANCELED'));
-		expect(within(opened).getByText('Refunded')).toBeVisible();
-	});
-
-	it.each([
-		[{ payment: PAID }, 'COMPLETED'],
-		[{}, 'CANCELED'],
-	])('a manager is not asked when no money moves: %j, %s', async (fields, status) => {
-		const put = vi.spyOn(api, 'put').mockResolvedValue({ data: stay({ ...fields, status }) });
-		await choose('bookings of the manager', fields, status);
-		await waitFor(() => expect(put).toHaveBeenCalledWith('/bookings/1', { status }));
-		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-	});
 });
+
+it.each(['own bookings', 'booking', ...MANAGER_PLACES] as const)(
+	'%s: a confirmed stay that is over is completed',
+	async (place) => {
+		serve(stay({ ...OVER, payment: PAID }));
+		const opened = open(PLACES[place], 'MANAGER');
+		expect(await within(opened).findByText('Completed', { selector: '.badge' })).toBeVisible();
+		expect(within(opened).queryByText('Confirmed', { selector: '.badge' })).toBeNull();
+	},
+);
 
 describe('the page of a booking', () => {
 	const click = async (name: string) =>

@@ -10,6 +10,7 @@ import {
 	MINUTES_TO_PAY,
 	NEXT_STATUSES,
 	paymentState,
+	shownStatus,
 } from './bookingRules';
 
 type ApiRules = {
@@ -219,4 +220,20 @@ it.each(['en', 'uk'])('every refusal of the API has a text: %s', (language) => {
 		(message) => !i18n.exists(`apiErrors.${message}`, { lng: language, fallbackLng: [] }),
 	);
 	expect(withoutText).toEqual([]);
+});
+
+describe('shownStatus', () => {
+	// 23:30 in Kyiv on 5 June, and half an hour later
+	const evening = new Date('2026-06-05T20:30:00Z');
+	const nextDay = new Date('2026-06-05T21:00:00Z');
+	const stay = (status: BookingStatus) => ({ status, checkOutDate: '2026-06-06T00:00:00.000Z' });
+
+	it('a confirmed stay is completed from the day of check-out in Kyiv, as in the API', () => {
+		expect(shownStatus(stay('CONFIRMED'), evening)).toBe('CONFIRMED');
+		expect(shownStatus(stay('CONFIRMED'), nextDay)).toBe('COMPLETED');
+	});
+
+	it.each(['PENDING', 'CANCELED'] as const)('%s stays itself', (status) => {
+		expect(shownStatus(stay(status), nextDay)).toBe(status);
+	});
 });

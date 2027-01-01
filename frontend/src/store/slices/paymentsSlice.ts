@@ -2,7 +2,6 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import {
 	createPayment as createPaymentService,
 	fetchPaymentsByUser as fetchPaymentsByUserService,
-	getAllPaymentsService,
 } from '../../api/payments/paymentService';
 import { getApiErrorMessage, MAY_BE_DONE } from '../../utils/accommodationPayload';
 
@@ -67,20 +66,6 @@ export const fetchPaymentsByUser = createAsyncThunk(
 	},
 );
 
-//  Fetch all payments (admin)
-export const fetchAllPayments = createAsyncThunk(
-	'payments/fetchAll',
-	// biome-ignore lint/suspicious/noConfusingVoidType: RTK requires void for optional thunk args
-	async (params: Record<string, unknown> | void, { rejectWithValue }) => {
-		try {
-			const response = await getAllPaymentsService(params || {});
-			return response;
-		} catch (err: unknown) {
-			return rejectWithValue(getApiErrorMessage(err, 'Failed to fetch all payments'));
-		}
-	},
-);
-
 const paymentsSlice = createSlice({
 	name: 'payments',
 	initialState,
@@ -124,24 +109,6 @@ const paymentsSlice = createSlice({
 				state.totalPages = action.payload.totalPages || 1;
 			})
 			.addCase(fetchPaymentsByUser.rejected, (state, action) => {
-				if (state.requestId !== action.meta.requestId) return;
-				state.fetchStatus = 'failed';
-				state.loadError = action.payload as string;
-			})
-
-			// fetchAllPayments (admin)
-			.addCase(fetchAllPayments.pending, (state, action) => {
-				state.fetchStatus = 'loading';
-				state.requestId = action.meta.requestId;
-				state.loadError = null;
-			})
-			.addCase(fetchAllPayments.fulfilled, (state, action) => {
-				if (state.requestId !== action.meta.requestId) return;
-				state.fetchStatus = 'succeeded';
-				state.payments = action.payload.content || [];
-				state.totalPages = action.payload.totalPages || 1;
-			})
-			.addCase(fetchAllPayments.rejected, (state, action) => {
 				if (state.requestId !== action.meta.requestId) return;
 				state.fetchStatus = 'failed';
 				state.loadError = action.payload as string;

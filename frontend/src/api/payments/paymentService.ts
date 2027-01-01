@@ -26,9 +26,10 @@ export const checkPayment = async (bookingId: number): Promise<Payment> => {
 };
 
 export const getAllPaymentsService = async (
-	pageable: Record<string, unknown>,
+	params: Record<string, unknown>,
+	signal?: AbortSignal,
 ): Promise<PaginatedResponse<Payment>> => {
-	const response = await api.get<PaginatedResponse<Payment>>('/payments', { params: pageable });
+	const response = await api.get<PaginatedResponse<Payment>>('/payments', { params, signal });
 	return response.data;
 };
 

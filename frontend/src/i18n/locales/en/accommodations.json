@@ -41,7 +41,6 @@
 		"errorLoading": "Could not load accommodation",
 		"errorLoadingDetails": "Could not load accommodation details.",
 		"notFoundError": "Accommodation not found.",
-		"manageTitle": "Manage Accommodations",
 		"noAccommodationsYet": "No accommodations yet."
 	},
 	"accommodationForm": {

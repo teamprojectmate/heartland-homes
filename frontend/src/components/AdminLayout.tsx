@@ -1,69 +1,44 @@
-import { Building2, ClipboardList, CreditCard, House, Users } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { logout } from '../store/slices/authSlice';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+
+const TABS = [
+	{ to: '/admin/accommodations', name: 'admin.accommodations' },
+	{ to: '/admin/bookings', name: 'admin.bookings' },
+	{ to: '/admin/payments', name: 'admin.payments' },
+	{ to: '/admin/users', name: 'admin.users' },
+];
 
 const AdminLayout = () => {
-	const { t } = useTranslation();
-	const dispatch = useAppDispatch();
-	const { user, isSigningOut } = useAppSelector((state) => state.auth);
+	const { t, i18n } = useTranslation();
+	const { pathname } = useLocation();
+
+	// On a phone the row is longer than the screen. Only the row moves: `scrollIntoView` of the tab
+	// would move the page too, and «Back» would lose its place
+	const rowRef = useRef<HTMLDivElement>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another tab, or longer words, is the reason to move
+	useEffect(() => {
+		const row = rowRef.current;
+		const tab = row?.querySelector<HTMLElement>('.active');
+		if (!row || !tab) return;
+		row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+	}, [pathname, i18n.language]);
 
 	return (
-		<div className="admin-layout">
-			<aside className="admin-sidebar">
-				<div className="admin-brand">Heartland Admin</div>
-				<nav>
-					<ul>
-						<li>
-							<Link to="/admin">
-								<House className="icon" /> {t('nav.home')}
-							</Link>
-						</li>
-						<li>
-							<Link to="/admin/accommodations">
-								<Building2 className="icon" /> {t('admin.accommodations')}
-							</Link>
-						</li>
-						<li>
-							<Link to="/admin/bookings">
-								<ClipboardList className="icon" /> {t('admin.bookings')}
-							</Link>
-						</li>
-						<li>
-							<Link to="/admin/payments">
-								<CreditCard className="icon" /> {t('admin.payments')}
-							</Link>
-						</li>
-						<li>
-							<Link to="/admin/users">
-								<Users className="icon" /> {t('admin.users')}
-							</Link>
-						</li>
-					</ul>
-				</nav>
-			</aside>
-
-			<main className="admin-content">
-				<header className="admin-header">
-					<h2>{t('admin.panelTitle')}</h2>
-					<div className="admin-user-actions">
-						<span className="admin-user">{user?.email}</span>
-						<button
-							type="button"
-							className="btn-logout"
-							disabled={isSigningOut}
-							onClick={() => dispatch(logout())}
-						>
-							{t('nav.logout')}
-						</button>
-					</div>
-				</header>
-				<div className="admin-main">
-					<Outlet />
+		<>
+			<nav className="admin-tabs" aria-label={t('admin.panelTitle')}>
+				<div className="admin-tabs-row" ref={rowRef}>
+					{TABS.map(({ to, name }) => (
+						<NavLink key={to} to={to}>
+							{t(name)}
+						</NavLink>
+					))}
 				</div>
-			</main>
-		</div>
+			</nav>
+			<div className="admin-page">
+				<Outlet />
+			</div>
+		</>
 	);
 };
 

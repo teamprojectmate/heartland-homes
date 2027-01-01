@@ -1,0 +1,268 @@
+@use '../../abstract/variables' as *;
+
+// From this width of its place a list is a table, below it each row is a card
+$table-width: 970px;
+$wide-table-width: 1150px;
+$two-columns-width: 560px;
+
+.list-table-place {
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--card-border);
+  border-radius: $radius;
+  box-shadow: var(--shadow-card);
+}
+
+.list-table {
+  width: 100%;
+  font-size: $font-size-sm;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.75rem 0.7rem;
+    vertical-align: middle;
+    text-align: left;
+    border-bottom: 1px solid var(--table-border);
+  }
+
+  th {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    background: var(--table-header-bg);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  // Only these break a long word, or a narrow table would cut numbers and dates into letters
+  .title,
+  .long {
+    overflow-wrap: anywhere;
+
+    > div {
+      min-width: 9rem;
+    }
+  }
+
+  .number {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .badge {
+    white-space: nowrap;
+  }
+
+  a:not([class*='btn']) {
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+
+  img {
+    display: block;
+    width: 64px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: $radius-sm;
+  }
+
+  .note {
+    color: var(--text-secondary);
+  }
+
+  .status-select {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  // Its action has no answer yet
+  tr[aria-busy='true'] {
+    pointer-events: none;
+    opacity: 0.55;
+  }
+
+  .actions > div {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+  }
+
+  .actions [class*='btn'] {
+    white-space: nowrap;
+  }
+
+  // In every row: quiet, or it would be louder than the main button of the page
+  .btn-danger {
+    color: var(--tone-danger-text);
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+
+    &:hover {
+      background: var(--tone-danger-bg);
+    }
+  }
+
+  th.actions {
+    text-align: right;
+  }
+}
+
+@mixin cards-below($table-from, $table) {
+  @container (width < #{$table-from}) {
+    #{$table},
+    #{$table} tbody {
+      display: block;
+    }
+
+    #{$table} thead {
+      display: none;
+    }
+
+    #{$table} tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--table-border);
+
+      &:last-child {
+        border-bottom: 0;
+      }
+
+      &:has(.photo) {
+        grid-template-columns: 88px minmax(0, 1fr);
+        column-gap: 0.9rem;
+      }
+    }
+
+    #{$table} td {
+      display: grid;
+      grid-template-columns: 7.25rem minmax(0, 1fr);
+      grid-column: 1 / -1;
+      gap: 0.6rem;
+      align-items: baseline;
+      padding: 0.3rem 0;
+      text-align: left;
+      overflow-wrap: anywhere;
+      border: 0;
+
+      &.number {
+        text-align: left;
+      }
+
+      &::before {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        content: attr(data-label);
+      }
+
+      > div,
+      &.title > div,
+      &.long > div {
+        min-width: 0;
+      }
+
+      &.photo,
+      &.title,
+      &.actions {
+        display: block;
+
+        &::before {
+          content: none;
+        }
+      }
+
+      &.photo {
+        grid-column: 1;
+        order: -2;
+      }
+
+      &.title {
+        align-self: center;
+        order: -1;
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+
+      &.photo ~ .title {
+        grid-column: 2;
+      }
+
+      &.actions > div {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        padding-top: 0.4rem;
+
+        // It has no frame, so its text stands in line with the others
+        > .btn-danger:first-child {
+          padding-left: 0;
+        }
+
+        // Nothing is allowed with this row
+        &:empty {
+          display: none;
+        }
+      }
+
+      &:has(select) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.25rem;
+      }
+    }
+
+    #{$table} img {
+      width: 88px;
+      height: 64px;
+    }
+
+    #{$table} .status-select {
+      width: 100%;
+    }
+
+    #{$table} .badge {
+      overflow-wrap: normal;
+      white-space: normal;
+    }
+  }
+
+  @container (width >= #{$two-columns-width}) and (width < #{$table-from}) {
+    #{$table} tr {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1.25rem;
+
+      &:has(.photo) {
+        grid-template-columns: 88px repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    #{$table} td {
+      grid-column: auto;
+
+      &.photo {
+        grid-row: 1 / span 3;
+        align-self: start;
+      }
+
+      &.title {
+        grid-column: 1 / -1;
+      }
+
+      &.photo ~ .title,
+      &.photo ~ .actions {
+        grid-column: 2 / -1;
+      }
+    }
+  }
+}
+
+@include cards-below($table-width, '.list-table');
+
+// More columns
+@include cards-below($wide-table-width, '.list-table.wide');

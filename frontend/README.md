@@ -89,7 +89,7 @@ Output: `dist/`
 src/
 ├── api/            Typed API services (Promise<T>, Axios interceptors)
 ├── components/     Reusable UI (MapPicker, Skeletons, BookingCard)
-├── hooks/          Custom hooks (useEnrichedBookings, useIsMobile)
+├── hooks/          Custom hooks (useListPage, useQuestion)
 ├── pages/          Route pages by feature (Auth, Admin, User, Info)
 ├── routes/         AppRoutes (lazy-loaded with React.lazy)
 ├── store/          Redux Toolkit (5 slices, typed RootState/AppDispatch)

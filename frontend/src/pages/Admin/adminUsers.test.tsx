@@ -1,13 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
-import * as isMobile from '../../hooks/useIsMobile';
 import '../../i18n';
 import authReducer from '../../store/slices/authSlice';
-import userReducer, { fetchProfile } from '../../store/slices/userSlice';
 import { answerQuestion } from '../../test/answerQuestion';
 import AdminUsers from './AdminUsers';
 
@@ -22,7 +20,6 @@ const peopleOf = (length: number): Person[] =>
 beforeEach(() => {
 	asOldApi = false;
 	people = peopleOf(11);
-	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(false);
 	// jsdom has no layout
 	Element.prototype.scrollIntoView = vi.fn();
 	vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
@@ -48,9 +45,13 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+const asked = (page: number) => ({
+	params: { page, size: PAGE_SIZE },
+	signal: expect.any(AbortSignal),
+});
 const open = () => {
 	const store = configureStore({
-		reducer: { auth: authReducer, user: userReducer },
+		reducer: { auth: authReducer },
 		preloadedState: {
 			auth: {
 				...authReducer(undefined, { type: 'init' }),
@@ -59,14 +60,13 @@ const open = () => {
 			},
 		},
 	});
-	const page = render(
+	return render(
 		<Provider store={store}>
 			<MemoryRouter>
 				<AdminUsers />
 			</MemoryRouter>
 		</Provider>,
 	);
-	return { store, ...page };
 };
 
 const remove = async (name: string) => {
@@ -79,7 +79,7 @@ it('shows people in pages', async () => {
 	open();
 	expect(await screen.findByText('Person 10')).toBeInTheDocument();
 	expect(screen.queryByText('Person 11')).not.toBeInTheDocument();
-	expect(api.get).toHaveBeenLastCalledWith('/users', { params: { page: 0, size: PAGE_SIZE } });
+	expect(api.get).toHaveBeenLastCalledWith('/users', asked(0));
 
 	fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
@@ -121,16 +121,10 @@ it('a slow delete does not bring back the page that was left', async () => {
 
 	await waitFor(() => expect(api.get).toHaveBeenCalledTimes(3));
 	expect(await screen.findByText('Person 11')).toBeInTheDocument();
-	expect(api.get).toHaveBeenLastCalledWith('/users', { params: { page: 1, size: PAGE_SIZE } });
+	expect(api.get).toHaveBeenLastCalledWith('/users', asked(1));
 });
 
-it.each([
-	['table', false],
-	['cards', true],
-])('keeps the people and the heading while the next page is loading: %s', async (_, isPhone) => {
-	vi.mocked(isMobile.useIsMobile).mockReturnValue(isPhone);
-	// Three pages: on the second one only the loading can disable «Next»
-	people = peopleOf(21);
+it('the heading keeps the focus while the next page is loading, without the old people', async () => {
 	open();
 	const next = await screen.findByRole('button', { name: 'Next' });
 	let answer = (_page: unknown) => {};
@@ -145,13 +139,12 @@ it.each([
 	const heading = screen.getByRole('heading', { level: 1 });
 	expect(heading).toHaveFocus();
 	expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([heading]);
-	expect(screen.getByText(/^Person 1( |$)/)).toBeInTheDocument();
-	for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
+	expect(screen.queryByText('Person 1')).not.toBeInTheDocument();
+	expect(screen.queryByText('No data available')).not.toBeInTheDocument();
 
-	answer({ data: { content: people.slice(PAGE_SIZE, 2 * PAGE_SIZE), totalPages: 3 } });
-
-	expect(await screen.findByText(/^Person 11/)).toBeInTheDocument();
-	for (const button of screen.getAllByRole('button')) expect(button).toBeEnabled();
+	answer({ data: { content: people.slice(PAGE_SIZE), totalPages: 2 } });
+	expect(await screen.findByText('Person 11')).toBeInTheDocument();
+	expect(heading).toHaveFocus();
 });
 
 it('opens the last page that is left when the people of the next one are gone', async () => {
@@ -160,9 +153,7 @@ it('opens the last page that is left when the people of the next one are gone', 
 	people = people.slice(0, PAGE_SIZE);
 	fireEvent.click(next);
 
-	await waitFor(() =>
-		expect(api.get).toHaveBeenLastCalledWith('/users', { params: { page: 0, size: PAGE_SIZE } }),
-	);
+	await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/users', asked(0)));
 	expect(await screen.findByText('Person 10')).toBeInTheDocument();
 	expect(screen.queryByText('No data available')).not.toBeInTheDocument();
 });
@@ -187,46 +178,12 @@ it('asks for the same page again after a failed load', async () => {
 	expect(await screen.findByText('Person 11')).toBeInTheDocument();
 });
 
-it('the answer about the profile does not change the list', async () => {
-	const { store } = open();
-	await screen.findByText('Person 1');
-
-	act(() => {
-		store.dispatch(fetchProfile.rejected(null, 'late', undefined, 'Failed to load profile'));
-	});
-	expect(screen.getByText('Person 1')).toBeInTheDocument();
-	act(() => {
-		store.dispatch(fetchProfile.pending('late', undefined));
-	});
-	expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
-});
-
 it('says that there is nobody', async () => {
 	people = [];
 	open();
 
 	expect(await screen.findByText('No data available')).toBeInTheDocument();
 	expect(api.get).toHaveBeenCalledTimes(1);
-});
-
-it('people do not stay in the store when the page is closed, also with a late answer', async () => {
-	const { store, unmount } = open();
-	await screen.findByText('Person 1');
-	let answer = (_page: unknown) => {};
-	vi.mocked(api.get).mockImplementationOnce(
-		() =>
-			new Promise((resolve) => {
-				answer = resolve;
-			}),
-	);
-	fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-	unmount();
-	expect(store.getState().user).toMatchObject({ items: [], totalPages: 0, usersLoading: false });
-
-	answer({ data: { content: people, totalPages: 2 } });
-	await new Promise((resolve) => setTimeout(resolve));
-
-	expect(store.getState().user.items).toEqual([]);
 });
 
 it('keeps the list when a person cannot be deleted', async () => {

@@ -343,34 +343,3 @@ export const mapAmenity = (slug = '', t?: TFunction) => {
 	if (!config) return { label: slug, icon: Check, slug: 'other' };
 	return { label: t ? t(config.i18nKey) : slug, icon: config.icon, slug: config.slug };
 };
-
-// Status config with i18n keys
-const statusKeys = {
-	PENDING: { i18nKey: 'status.pending', slug: 'pending' },
-	PAID: { i18nKey: 'status.paid', slug: 'paid' },
-	CONFIRMED: { i18nKey: 'status.confirmed', slug: 'confirmed' },
-	CANCELED: { i18nKey: 'status.cancelled', slug: 'canceled' },
-	COMPLETED: { i18nKey: 'status.completed', slug: 'completed' },
-	REQUIRES_VERIFICATION: {
-		i18nKey: 'status.requiresVerification',
-		slug: 'requires-verification',
-	},
-	PERMITTED: { i18nKey: 'status.permitted', slug: 'permitted' },
-	REJECTED: { i18nKey: 'status.rejected', slug: 'rejected' },
-};
-
-// Map status with i18n
-export const mapStatus = (status = '', t?: TFunction) => {
-	const key = status.toUpperCase();
-	const config = (statusKeys as Record<string, { i18nKey: string; slug: string }>)[key];
-	if (!config) {
-		return {
-			label: t ? t('status.unknown') : status || 'Unknown',
-			slug: 'unknown',
-		};
-	}
-	return {
-		label: t ? t(config.i18nKey) : config.i18nKey,
-		slug: config.slug,
-	};
-};

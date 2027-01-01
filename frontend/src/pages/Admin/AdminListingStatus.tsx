@@ -8,10 +8,12 @@ const CLOSED_FOR_PRACTICE = ['REQUIRES_VERIFICATION'];
 
 type AdminListingStatusProps = {
 	listing: Pick<Accommodation, 'id' | 'status' | 'demoKind'>;
-	onChange: (id: number, status: string) => void;
+	/** The name of the field, for a screen reader */
+	label: string;
+	onChange: (status: string) => void;
 };
 
-const AdminListingStatus = ({ listing, onChange }: AdminListingStatusProps) => {
+const AdminListingStatus = ({ listing, label, onChange }: AdminListingStatusProps) => {
 	const { canSetListingStatus } = useDemoRules();
 
 	if (!canSetListingStatus(listing)) {
@@ -21,8 +23,9 @@ const AdminListingStatus = ({ listing, onChange }: AdminListingStatusProps) => {
 	return (
 		<StatusSelect
 			type="accommodation"
+			label={label}
 			value={listing.status}
-			onChange={(newStatus) => onChange(listing.id, newStatus)}
+			onChange={onChange}
 			closedOptions={listing.demoKind === 'PRACTICE' ? CLOSED_FOR_PRACTICE : undefined}
 		/>
 	);

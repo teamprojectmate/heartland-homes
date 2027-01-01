@@ -1,127 +1,154 @@
 @use '../../abstract/variables' as *;
 @use '../../abstract/mixins' as *;
-@use '../../components/buttons' as *;
 
-.admin-layout {
-  display: flex;
-  min-height: 100vh;
-  font-size: $font-size-md;
-}
-
-.admin-sidebar {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  gap: 2.5rem;
-  width: 280px;
-  padding: 2.5rem 1.5rem;
-  color: var(--dark-panel-text);
-  background: var(--dark-panel-bg);
-
-  --focus-ring: var(--focus-on-dark);
-
-  .admin-brand {
-    margin-bottom: 2rem;
-    font-size: $font-size-xl;
-    font-weight: 700;
-    color: var(--dark-panel-text);
-    text-align: center;
-  }
-
-  nav ul {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-    padding: 0;
-    margin: 0;
-    list-style: none;
-
-    li a {
-      display: flex;
-      gap: 1.2rem;
-      align-items: center;
-      padding: 1rem 1.2rem;
-      font-size: $font-size-lg;
-      font-weight: 600;
-      color: var(--dark-panel-text);
-      text-decoration: none;
-      border-radius: $radius-md;
-      transition: all 0.25s ease;
-
-      &:hover {
-        background: var(--dark-panel-hover);
-        border-left: 4px solid var(--dark-panel-accent);
-      }
-
-      .icon {
-        flex-shrink: 0;
-        width: 26px;
-        height: 26px;
-      }
-    }
-  }
-}
-
-.admin-content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0; // otherwise a wide table stretches the page and cuts the header instead of scrolling itself
-  font-size: $font-size-md;
-  background: var(--bg-primary);
-}
-
-.admin-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem 2rem;
+// The sections of the manager, one row under the header of the site
+.admin-tabs {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm);
+}
+
+%admin-width {
+  max-width: $max-width-2xl;
+  padding-inline: clamp($container-pad-min, 3vw, $container-pad-max);
+  margin-inline: auto;
+}
+
+.admin-tabs-row {
+  @extend %admin-width;
+
+  position: relative; // the script counts the place of a tab from here
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  a {
+    padding: 0.8rem 0.9rem;
+    font-size: $font-size-base;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+
+    &:hover {
+      color: var(--color-primary);
+    }
+
+    &.active {
+      font-weight: 600;
+      color: var(--color-primary);
+      border-color: var(--color-primary);
+    }
+
+    // The row cuts what is outside it
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+.admin-page {
+  @extend %admin-width;
+
+  padding-block: $spacer-lg;
+
+  @media (width < #{$breakpoint-md}) {
+    padding-block: $spacer;
+  }
+
+  .notification {
+    margin-bottom: $spacer-sm;
+  }
+
+  .badge {
+    padding: 0.25rem 0.7rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    text-transform: none;
+    letter-spacing: normal;
+    border-radius: $radius-sm;
+  }
+
+  // The page has its own margins
+  .admin-form {
+    margin-block: 0;
+
+    @media (width < #{$breakpoint-md}) {
+      padding: 1.25rem;
+    }
+  }
+}
+
+.admin-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  margin-bottom: $spacer-md;
+
+  h1 {
+    margin-right: auto;
+    font-size: clamp(1.5rem, 3.4vw, 2rem);
+    line-height: 1.2;
+    color: var(--text-heading);
+
+    // The header stays over the page and would cover the heading after a change of page
+    scroll-margin-top: 6rem;
+  }
+}
+
+.admin-filter {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+
+  label {
+    font-size: $font-size-sm;
+  }
+
+  select {
+    width: auto;
+    padding-right: 2.25rem;
+    background: var(--bg-input) var(--select-arrow) no-repeat right 0.75rem center / 1rem;
+  }
+}
+
+.admin-back {
+  display: inline-block;
+  padding-block: 0.6rem;
+  margin-bottom: 0.25rem;
+  color: var(--color-primary);
+}
+
+.admin-booking {
+  max-width: 760px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+
+  .booking-details-image img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: $radius-sm;
+  }
 
   h2 {
-    font-size: $font-size-xl;
-    font-weight: 700;
-    color: var(--text-heading);
+    margin-top: $spacer-sm;
   }
 
-  .admin-user-actions {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
+  .badge-group {
+    margin-block: 0.5rem 0.75rem;
+  }
 
-    .admin-user {
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .btn-logout {
-      @extend %btn;
-      @extend .btn-danger;
-
-      padding: 0.6rem 1.2rem;
-      font-size: $font-size-base;
-      font-weight: 600;
-    }
+  .booking-details-content {
+    margin-top: 1rem;
   }
 }
 
-.admin-main {
-  flex: 1;
-  padding: 2rem;
-}
-
-@media (max-width: $breakpoint-lg) {
-  .admin-sidebar {
-    display: none;
-  }
-
-  .admin-layout {
-    flex-direction: column;
-  }
-
-  .admin-content {
-    padding: 1rem;
-  }
+.admin-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: $spacer;
 }
