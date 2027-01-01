@@ -12,7 +12,7 @@ import AdminListingStatus from './AdminListingStatus';
 type AdminAccommodationCardProps = {
 	acc: Accommodation;
 	onStatusChange: (id: number, status: string) => void;
-	onDelete: (id: number) => void;
+	onDelete: (listing: Accommodation) => void;
 };
 
 const AdminAccommodationCard = ({ acc, onStatusChange, onDelete }: AdminAccommodationCardProps) => {
@@ -58,11 +58,7 @@ const AdminAccommodationCard = ({ acc, onStatusChange, onDelete }: AdminAccommod
 							>
 								<Pencil /> {t('common.edit')}
 							</Link>
-							<button
-								type="button"
-								className="btn-inline btn-danger"
-								onClick={() => onDelete(acc.id)}
-							>
+							<button type="button" className="btn-inline btn-danger" onClick={() => onDelete(acc)}>
 								<Trash2 /> {t('common.delete')}
 							</button>
 						</>

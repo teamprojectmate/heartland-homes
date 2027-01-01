@@ -1,12 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import api from '../../api/axios';
 import * as isMobile from '../../hooks/useIsMobile';
 import '../../i18n';
 import authReducer from '../../store/slices/authSlice';
 import userReducer, { fetchProfile } from '../../store/slices/userSlice';
+import { answerQuestion } from '../../test/answerQuestion';
 import AdminUsers from './AdminUsers';
 
 const PAGE_SIZE = 10;
@@ -21,7 +23,6 @@ beforeEach(() => {
 	asOldApi = false;
 	people = peopleOf(11);
 	vi.spyOn(isMobile, 'useIsMobile').mockReturnValue(false);
-	vi.spyOn(window, 'confirm').mockReturnValue(true);
 	// jsdom has no layout
 	Element.prototype.scrollIntoView = vi.fn();
 	vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
@@ -60,7 +61,9 @@ const open = () => {
 	});
 	const page = render(
 		<Provider store={store}>
-			<AdminUsers />
+			<MemoryRouter>
+				<AdminUsers />
+			</MemoryRouter>
 		</Provider>,
 	);
 	return { store, ...page };
@@ -69,6 +72,7 @@ const open = () => {
 const remove = async (name: string) => {
 	const row = (await screen.findByText(name)).closest('tr') as HTMLElement;
 	fireEvent.click(within(row).getByRole('button'));
+	return answerQuestion('yes');
 };
 
 it('shows people in pages', async () => {

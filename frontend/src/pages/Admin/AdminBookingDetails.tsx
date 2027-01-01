@@ -10,14 +10,15 @@ import StatusSelect from '../../components/selects/StatusSelect';
 import { FormSkeleton } from '../../components/skeletons';
 import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
+import { useQuestion } from '../../hooks/useQuestion';
 import { useAppDispatch } from '../../store/hooks';
 import { deleteBooking, updateBookingStatus } from '../../store/slices/bookingsSlice';
 import type { Booking } from '../../types';
 import { getApiErrorMessage } from '../../utils/accommodationPayload';
 import { closedStatuses, paymentState } from '../../utils/bookingRules';
-import { confirmStatus } from '../../utils/cancelQuestion';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
+import { deleteBookingQuestion, statusQuestion } from '../../utils/questions';
 import { localized, mapCity, mapStatus } from '../../utils/translations';
 
 import '../../styles/components/booking/_booking-details.scss';
@@ -29,6 +30,7 @@ const AdminBookingDetails = () => {
 	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
 	const { isDemoManager, canSetBookingStatus } = useDemoRules();
+	const { ask, questionWindow } = useQuestion();
 
 	const [booking, setBooking] = useState<Booking | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -55,7 +57,9 @@ const AdminBookingDetails = () => {
 
 	// Update the page only after the server accepted the change
 	const handleStatusChange = async (newStatus: string) => {
-		if (!booking || !confirmStatus(booking, newStatus, t)) return;
+		if (!booking) return;
+		const question = statusQuestion(booking, newStatus, t);
+		if (question && !(await ask(question))) return;
 		setActionError(null);
 		const result = await dispatch(updateBookingStatus({ booking, status: newStatus }));
 		if (updateBookingStatus.fulfilled.match(result)) {
@@ -66,7 +70,7 @@ const AdminBookingDetails = () => {
 	};
 
 	const handleDelete = async () => {
-		if (!booking || !window.confirm(t('booking.deleteConfirm'))) return;
+		if (!booking || !(await ask(deleteBookingQuestion(booking, t)))) return;
 		setActionError(null);
 		const result = await dispatch(deleteBooking(booking.id));
 		if (deleteBooking.fulfilled.match(result)) {
@@ -173,6 +177,7 @@ const AdminBookingDetails = () => {
 					</div>
 				</div>
 			</div>
+			{questionWindow}
 		</div>
 	);
 };

@@ -71,21 +71,32 @@ textarea {
   @extend %form-group;
 }
 
+.form-error {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--tone-danger-text);
+}
+
 //  Input icons
+// The icon shares one cell with the field, so a message below does not move it
 .with-icon {
-  position: relative;
+  display: grid;
 
   .input-icon {
-    position: absolute;
-    top: 50%;
-    left: 14px;
+    z-index: 1;
+    grid-area: 1 / 1;
+    align-self: center;
     width: 1rem;
     height: 1rem;
+    margin-left: 14px;
     color: var(--text-muted);
-    transform: translateY(-50%);
+    pointer-events: none;
   }
 
   .form-control {
+    grid-area: 1 / 1;
     padding-left: 40px;
   }
 }

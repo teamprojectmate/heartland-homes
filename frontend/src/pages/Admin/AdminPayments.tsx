@@ -1,11 +1,15 @@
 import { CreditCard } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import ErrorState from '../../components/ErrorState';
+import EmptyState from '../../components/EmptyState';
 import IconBadge from '../../components/IconBadge';
+import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { TableSkeleton } from '../../components/skeletons';
 import StatusBadge from '../../components/status/StatusBadge';
+import { useCancellableLoad } from '../../hooks/useCancellableLoad';
+import { useHeadingFocus } from '../../hooks/useHeadingFocus';
+import { useListAddress } from '../../hooks/useListAddress';
 import AdminTable from '../../pages/Admin/AdminTable';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchAllPayments } from '../../store/slices/paymentsSlice';
@@ -25,17 +29,25 @@ const AdminPayments = () => {
 		(state) => state.payments,
 	);
 
-	const [statusFilter, setStatusFilter] = useState('');
-	const [page, setPage] = useState(0);
+	const { page, status, openPage, openStatus, openLastPage } = useListAddress(STATUSES);
+	const { headingRef, goToHeading } = useHeadingFocus();
+	const handlePageChange = (next: number) => {
+		openPage(next);
+		goToHeading();
+	};
 
 	const load = useCallback(() => {
-		dispatch(fetchAllPayments({ page, size: 5, status: statusFilter || undefined }));
-	}, [dispatch, page, statusFilter]);
+		const request = dispatch(fetchAllPayments({ page, size: 5, status }));
+		request.then((result) => {
+			if (!fetchAllPayments.fulfilled.match(result)) return;
+			// An old link can name a page that the list no longer has
+			if (page > 0 && !result.payload.content?.length) openLastPage(result.payload.totalPages);
+		});
+		return request;
+	}, [dispatch, page, status, openLastPage]);
+	const reload = useCancellableLoad(load);
 
-	useEffect(load, [load]);
-
-	if (fetchStatus === 'loading') return <TableSkeleton rows={5} columns={5} />;
-	if (loadError) return <ErrorState message={loadError} onRetry={load} />;
+	const isPastEnd = page > 0 && payments.length === 0;
 
 	const columns = [
 		{ key: 'id', label: 'ID' },
@@ -64,28 +76,41 @@ const AdminPayments = () => {
 
 	return (
 		<div className="admin-payments container admin-page-container">
-			<h1 className="section-heading text-center">{t('admin.managePayments')}</h1>
+			<h1 ref={headingRef} tabIndex={-1} className="section-heading text-center">
+				{t('admin.managePayments')}
+			</h1>
 
 			<div className="filter-bar mb-3 text-center">
 				<select
-					value={statusFilter}
-					onChange={(e) => {
-						setPage(0);
-						setStatusFilter(e.target.value);
-					}}
+					aria-label={t('admin.status')}
+					value={status ?? ''}
+					onChange={(e) => openStatus(e.target.value)}
 				>
 					<option value="">{t('admin.all')}</option>
-					{STATUSES.map((status) => (
-						<option key={status} value={status}>
-							{getStatusLabel(status, t, 'payment').text}
+					{STATUSES.map((known) => (
+						<option key={known} value={known}>
+							{getStatusLabel(known, t, 'payment').text}
 						</option>
 					))}
 				</select>
 			</div>
 
-			<AdminTable columns={columns} data={payments} />
-
-			<Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+			<PageState
+				isLoading={!loadError && (fetchStatus !== 'succeeded' || isPastEnd)}
+				error={loadError}
+				onRetry={reload}
+				isEmpty={payments.length === 0}
+				skeleton={<TableSkeleton rows={5} columns={5} />}
+				empty={
+					<EmptyState
+						icon={CreditCard}
+						title={status ? t('admin.noPaymentsWithStatus') : t('payment.noPayments')}
+					/>
+				}
+			>
+				<AdminTable columns={columns} data={payments} />
+				<Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
+			</PageState>
 		</div>
 	);
 };

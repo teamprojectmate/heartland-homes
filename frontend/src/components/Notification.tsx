@@ -53,6 +53,7 @@ const Notification = ({
 				<button
 					type="button"
 					className="close-btn"
+					aria-label={t('common.close')}
 					onClick={() => {
 						setVisible(false);
 						onClose?.();

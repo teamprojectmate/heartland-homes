@@ -13,6 +13,7 @@ import authReducer from '../store/slices/authSlice';
 import bookingsReducer from '../store/slices/bookingsSlice';
 import paymentsReducer from '../store/slices/paymentsSlice';
 import userReducer from '../store/slices/userSlice';
+import { answerQuestion } from '../test/answerQuestion';
 import MyAccommodations from './Accommodations/MyAccommodations';
 import AdminAccommodations from './Admin/AdminAccommodations';
 import AdminBookingDetails from './Admin/AdminBookingDetails';
@@ -253,7 +254,6 @@ it.each([
 	['one own booking', <BookingDetails key="page" />],
 ])('%s: a refused cancel shows the reason', async (_, element) => {
 	const reason = 'A booking can be changed or canceled only until the day before check-in';
-	vi.spyOn(window, 'confirm').mockReturnValue(true);
 	vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message: reason } } });
 	vi.spyOn(api, 'get').mockImplementation(async (url) => ({
 		data: url === '/bookings/1' ? BOOKINGS[0] : page([BOOKINGS[0]]),
@@ -261,6 +261,7 @@ it.each([
 	open('customer', element);
 
 	fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+	await answerQuestion('yes');
 	expect(await screen.findByText(reason)).toBeVisible();
 });
 
@@ -347,3 +348,42 @@ it.each(['en', 'uk'])('every refusal of the API has a text: %s', (language) => {
 		expect(i18n.exists(`apiErrors.${message}`, { lng: language, fallbackLng: [] })).toBe(true);
 	}
 });
+
+const STAY = /01\sJun\s2099 – 05\sJun\s2099/;
+it.each([
+	['one own booking', 'customer', <BookingDetails key="page" />, 'Practice stay', STAY],
+	[
+		'own listings',
+		'customer',
+		<MyAccommodations key="page" />,
+		'Visitor house',
+		/past and canceled/,
+	],
+	['bookings', 'manager', <AdminBookings key="page" />, 'Practice stay', STAY],
+	['one booking', 'manager', <AdminBookingDetails key="page" />, 'Practice stay', STAY],
+	['listings', 'manager', <AdminAccommodations key="page" />, 'Visitor house', /past and canceled/],
+	['people', 'manager', <AdminUsers key="page" />, 'customer@test.com', /past bookings of other/],
+] as const)(
+	'%s: a delete names what is lost, and «no» deletes nothing',
+	async (_, who, element, text, lost) => {
+		const canceled = { ...BOOKINGS[0], status: 'CANCELED' };
+		vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+			data:
+				url === '/bookings/1' ? canceled : url === '/bookings' ? page([canceled]) : answers[url],
+		}));
+		const remove = vi.spyOn(api, 'delete').mockResolvedValue({});
+		const { container } = open(who, element);
+		const row = (await screen.findAllByText(text))[0].closest('tr') ?? container;
+		const press = () => fireEvent.click(within(row).getByRole('button', { name: /^Delete/ }));
+
+		press();
+		const question = await answerQuestion('no');
+		expect(question).toContain(text);
+		expect(question).toMatch(lost);
+		expect(remove).not.toHaveBeenCalled();
+
+		press();
+		await answerQuestion('yes');
+		expect(remove).toHaveBeenCalledTimes(1);
+	},
+);

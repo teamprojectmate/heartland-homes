@@ -25,7 +25,6 @@
 		"next": "Next",
 		"pageOf": "Page {{current}} of {{total}}",
 		"noDataForMap": "No data available for the map",
-		"errorOccurred": "An error occurred",
 		"unexpectedError": "Something went wrong. Please try again or return to the home page.",
 		"any": "Any",
 		"currency": "UAH",

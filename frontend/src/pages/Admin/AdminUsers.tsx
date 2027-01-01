@@ -1,15 +1,18 @@
 import { Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ErrorState from '../../components/ErrorState';
 import Notification from '../../components/Notification';
 import Pagination from '../../components/Pagination';
 import { TableSkeleton } from '../../components/skeletons';
 import { useDemoRules } from '../../hooks/useDemoRules';
+import { useHeadingFocus } from '../../hooks/useHeadingFocus';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useQuestion } from '../../hooks/useQuestion';
 import { useUserPages } from '../../hooks/useUserPages';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { removeUser } from '../../store/slices/userSlice';
+import { deleteUserQuestion, type Person } from '../../utils/questions';
 import AdminTable from '../Admin/AdminTable';
 import AdminUserCard from './AdminUserCard';
 
@@ -29,22 +32,20 @@ const AdminUsers = () => {
 
 	const isMobile = useIsMobile();
 	const { isDemoManager, canManageUser } = useDemoRules();
+	const { ask, questionWindow } = useQuestion();
 
 	const { page, openPage, reload } = useUserPages();
-	const headingRef = useRef<HTMLHeadingElement>(null);
+	const { headingRef, goToHeading } = useHeadingFocus();
 	const handlePageChange = (next: number) => {
 		openPage(next);
-		// The buttons are at the bottom: without this the visitor stays at the end of the new page
-		headingRef.current?.scrollIntoView();
-		// The pressed button is off while the page is loading and would lose the keyboard
-		headingRef.current?.focus({ preventScroll: true });
+		goToHeading();
 	};
 
 	const [actionError, setActionError] = useState<string | null>(null);
 
-	const handleDeleteUser = async (id: number) => {
-		if (id === currentUser?.id || !window.confirm(t('admin.deleteUser'))) return;
-		const result = await dispatch(removeUser(id));
+	const handleDeleteUser = async (person: Person) => {
+		if (person.id === currentUser?.id || !(await ask(deleteUserQuestion(person, t)))) return;
+		const result = await dispatch(removeUser(person.id));
 		if (removeUser.rejected.match(result)) {
 			setActionError((result.payload as string | undefined) ?? t('admin.updateError'));
 			return;
@@ -58,7 +59,7 @@ const AdminUsers = () => {
 			<button
 				type="button"
 				className="btn-inline btn-danger"
-				onClick={() => handleDeleteUser(u.id as number)}
+				onClick={() => handleDeleteUser(u as Person)}
 				title={t('admin.deleteUser')}
 				disabled={loading}
 			>
@@ -99,16 +100,7 @@ const AdminUsers = () => {
 					{items.map((u) => (
 						<AdminUserCard
 							key={u.id as number}
-							user={
-								u as unknown as {
-									id: number;
-									firstName: string;
-									lastName?: string;
-									email: string;
-									role?: string;
-									isDemo?: boolean;
-								}
-							}
+							user={u as Person}
 							onDelete={handleDeleteUser}
 							isLoading={loading}
 						/>
@@ -128,6 +120,7 @@ const AdminUsers = () => {
 				onPageChange={handlePageChange}
 				isLoading={loading}
 			/>
+			{questionWindow}
 		</div>
 	);
 };

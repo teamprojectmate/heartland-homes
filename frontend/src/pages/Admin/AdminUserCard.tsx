@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import IconBadge from '../../components/IconBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useAppSelector } from '../../store/hooks';
+import type { Person } from '../../utils/questions';
 
 const roleBadgeConfig: Record<string, { i18nKey: string; icon: LucideIcon }> = {
 	MANAGER: { i18nKey: 'roles.manager', icon: UserCog },
@@ -10,15 +11,8 @@ const roleBadgeConfig: Record<string, { i18nKey: string; icon: LucideIcon }> = {
 };
 
 type AdminUserCardProps = {
-	user: {
-		id: number;
-		firstName: string;
-		lastName?: string;
-		email: string;
-		role?: string;
-		isDemo?: boolean;
-	};
-	onDelete: (id: number) => void;
+	user: Person;
+	onDelete: (person: Person) => void;
 	isLoading?: boolean;
 };
 
@@ -50,7 +44,7 @@ const AdminUserCard = ({ user, onDelete, isLoading = false }: AdminUserCardProps
 					<button
 						type="button"
 						className="btn-inline btn-danger"
-						onClick={() => onDelete(user.id)}
+						onClick={() => onDelete(user)}
 						disabled={isLoading}
 					>
 						<Trash2 />

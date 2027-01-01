@@ -6,6 +6,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/axios';
 import { store } from '../store/store';
+import { answerQuestion } from '../test/answerQuestion';
 import AccommodationDetails from './Accommodations/AccommodationDetails';
 import BookingDetails from './BookingDetails';
 import Payment from './User/Payment';
@@ -52,7 +53,6 @@ describe('an action answered after the visitor has moved on', () => {
 	beforeEach(() => {
 		location.href = '';
 		vi.stubGlobal('location', location);
-		vi.spyOn(window, 'confirm').mockReturnValue(true);
 	});
 	afterEach(() => {
 		vi.stubGlobal('location', realLocation);
@@ -168,6 +168,7 @@ describe('an action answered after the visitor has moved on', () => {
 		await openBooking('PENDING');
 		await goTo('first booking', /Hotel 1/);
 		await userEvent.click(screen.getByRole('button', { name: /Cancel/ }));
+		await answerQuestion('yes');
 		await goTo('another booking', /Hotel 2/);
 		await answer();
 
@@ -179,6 +180,7 @@ describe('an action answered after the visitor has moved on', () => {
 		await openBooking('PENDING');
 		await goTo('first booking', /Hotel 1/);
 		await userEvent.click(screen.getByRole('button', { name: /Cancel/ }));
+		await answerQuestion('yes');
 		await screen.findByRole('alert');
 		await goTo('another booking', /Hotel 2/);
 
@@ -190,6 +192,7 @@ describe('an action answered after the visitor has moved on', () => {
 		await openBooking('CANCELED');
 		await goTo('first booking', /Hotel 1/);
 		await userEvent.click(screen.getByRole('button', { name: /Delete/ }));
+		await answerQuestion('yes');
 		await goTo('another booking', /Hotel 2/);
 		await answer();
 

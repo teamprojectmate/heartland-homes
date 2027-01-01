@@ -14,5 +14,15 @@ globalThis.ResizeObserver ??= class {
 	disconnect() {}
 };
 
+// jsdom knows <dialog>, but cannot open it as a window. As in a browser, «close» comes a little later
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+	this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+	if (!this.open) return;
+	this.open = false;
+	queueMicrotask(() => this.dispatchEvent(new Event('close')));
+};
+
 // Testing Library cleans the page up by itself only when Vitest globals are on.
 afterEach(cleanup);

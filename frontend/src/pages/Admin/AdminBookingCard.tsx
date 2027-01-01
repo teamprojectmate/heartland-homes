@@ -15,7 +15,7 @@ import '../../styles/components/admin/_admin-bookings.scss';
 
 type AdminBookingCardProps = {
 	booking: Booking;
-	onDelete: (id: number) => void;
+	onDelete: (booking: Booking) => void;
 	onStatusChange: (booking: Booking, newStatus: string) => void;
 };
 
@@ -34,11 +34,7 @@ const AdminBookingActions = ({ booking, onDelete, onStatusChange }: AdminBooking
 				/>
 			)}
 			{!isDemoManager && !booking.payment && (
-				<button
-					type="button"
-					className="btn-inline btn-danger"
-					onClick={() => onDelete(booking.id)}
-				>
+				<button type="button" className="btn-inline btn-danger" onClick={() => onDelete(booking)}>
 					<Trash2 />
 					{t('common.delete')}
 				</button>

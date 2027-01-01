@@ -1,0 +1,42 @@
+@use '../abstract/variables' as *;
+
+.question-window {
+  width: calc(100% - 2rem);
+  max-width: 460px;
+  padding: 1.5rem;
+  margin: auto;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--card-border);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-md);
+
+  &::backdrop {
+    background: var(--overlay-bg);
+  }
+
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.3rem;
+    line-height: 1.3;
+    color: var(--text-heading);
+  }
+
+  p {
+    line-height: 1.5;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}
+
+.question-window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+
+  @media (max-width: $breakpoint-sm) {
+    flex-direction: column;
+  }
+}

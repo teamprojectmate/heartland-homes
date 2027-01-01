@@ -11,6 +11,7 @@ import { TableSkeleton } from '../../components/skeletons';
 import { useCancellableLoad } from '../../hooks/useCancellableLoad';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useQuestion } from '../../hooks/useQuestion';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
 	clearAccommodationsError,
@@ -21,6 +22,7 @@ import {
 } from '../../store/slices/accommodationsSlice';
 import type { Accommodation } from '../../types';
 import { formatMoney } from '../../utils/formatMoney';
+import { deleteListingQuestion } from '../../utils/questions';
 import { localized, mapCity, mapType } from '../../utils/translations';
 import AdminTable from '../Admin/AdminTable';
 import AdminAccommodationCard from './AdminAccommodationCard';
@@ -50,6 +52,7 @@ const AdminAccommodations = () => {
 
 	const isMobile = useIsMobile();
 	const { canChangeListing } = useDemoRules();
+	const { ask, questionWindow } = useQuestion();
 
 	useEffect(() => {
 		if (!isManager) navigate('/');
@@ -61,10 +64,8 @@ const AdminAccommodations = () => {
 	);
 	const reload = useCancellableLoad(load);
 
-	const handleDelete = (id: number) => {
-		if (window.confirm(t('admin.deleteAccommodation'))) {
-			dispatch(removeAccommodation(id));
-		}
+	const handleDelete = async (listing: Accommodation) => {
+		if (await ask(deleteListingQuestion(listing, t))) dispatch(removeAccommodation(listing.id));
 	};
 
 	const handleStatusChange = useCallback(
@@ -153,7 +154,7 @@ const AdminAccommodations = () => {
 					<button
 						type="button"
 						className="btn-icon btn-danger"
-						onClick={() => handleDelete(acc.id as number)}
+						onClick={() => handleDelete(acc as unknown as Accommodation)}
 						title={t('common.delete')}
 					>
 						<Trash2 />
@@ -210,6 +211,7 @@ const AdminAccommodations = () => {
 			) : (
 				<p className="text-center">{t('accommodations.noAccommodationsYet')}</p>
 			)}
+			{questionWindow}
 		</div>
 	);
 };

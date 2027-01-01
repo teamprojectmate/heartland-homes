@@ -17,6 +17,12 @@ import ukCommon from './locales/uk/common.json';
 import ukInfo from './locales/uk/info.json';
 import ukPayment from './locales/uk/payment.json';
 
+// The page says in which language it is, or a screen reader reads Ukrainian by English rules
+const markLanguage = () => {
+	document.documentElement.lang = i18n.resolvedLanguage ?? 'en';
+};
+i18n.on('languageChanged', markLanguage);
+
 const savedLang = localStorage.getItem('language') || 'en';
 
 i18n.use(initReactI18next).init({

@@ -8,6 +8,7 @@ import api from '../api/axios';
 import { ASK_PAUSE_MS, ASK_TIMES } from '../hooks/usePaymentResult';
 import i18n from '../i18n';
 import { store } from '../store/store';
+import { answerQuestion } from '../test/answerQuestion';
 import BookingDetails from './BookingDetails';
 import MyBookings from './User/MyBookings';
 import PaymentCancel from './User/PaymentCancel';
@@ -295,7 +296,6 @@ it.each([
 	['own bookings', <MyBookings key="page" />, 'Cancel', 'CONFIRMED'],
 	['the booking', <BookingDetails key="page" />, 'Repeat the refund', 'CANCELED'],
 ])('%s: "the refund is not finished" stays until it is closed', async (_, page, name, status) => {
-	vi.spyOn(window, 'confirm').mockReturnValue(true);
 	store.dispatch({ type: 'auth/setUser', payload: { id: 1, cleanRole: 'CUSTOMER' } });
 	const booking = stay(status, { status: 'PAID' });
 	vi.mocked(api.get).mockResolvedValue({ data: { ...booking, content: [booking], totalPages: 1 } });
@@ -303,10 +303,11 @@ it.each([
 	open(page, '/1');
 	await pass(0);
 	fireEvent.click(screen.getByRole('button', { name }));
+	if (name === 'Cancel') await answerQuestion('yes');
 	await pass(LONG_AFTER_MS);
 
 	const notice = screen.getByRole('alert');
 	expect(notice).toHaveTextContent('The refund is not finished yet');
-	fireEvent.click(within(notice).getByRole('button', { name: '×' }));
+	fireEvent.click(within(notice).getByRole('button', { name: 'Close' }));
 	expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

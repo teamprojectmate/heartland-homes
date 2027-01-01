@@ -11,6 +11,7 @@ import i18n from '../i18n';
 import authReducer from '../store/slices/authSlice';
 import bookingsReducer from '../store/slices/bookingsSlice';
 import paymentsReducer from '../store/slices/paymentsSlice';
+import { answerQuestion } from '../test/answerQuestion';
 import { formatDayAndTime } from '../utils/dateCalc';
 import AdminBookingDetails from './Admin/AdminBookingDetails';
 import AdminBookings from './Admin/AdminBookings';
@@ -295,21 +296,29 @@ it('the payment page of a paid stay says only that it is paid', async () => {
 	expect(screen.queryByText(/cannot be paid|can no longer be paid/)).not.toBeInTheDocument();
 });
 
+/** As in a network: later than the page has removed the old notice. */
+const refuseLater = () =>
+	new Promise((_, reject) => {
+		setTimeout(() => reject({ response: { data: { message: 'Refused' } } }), 10);
+	});
+
 describe('a cancel', () => {
 	const SUM = /599\.97\sUAH will be returned/;
 
 	it.each([
 		['own bookings', { payment: PAID }, SUM],
-		['own bookings', {}, /want to cancel this booking\?$/],
+		['own bookings', {}, /will be free for other guests/],
 		['booking', { payment: PAID }, SUM],
-		['booking', {}, /want to cancel this booking\?$/],
+		['booking', {}, /will be free for other guests/],
 	] as const)('is asked about first: %s, %j', async (place, fields, question) => {
-		const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 		const put = vi.spyOn(api, 'put');
 		serve(stay(fields));
 		open(PLACES[place][0]);
 		fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
-		expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(question));
+		const text = await answerQuestion('no');
+		expect(text).toMatch(question);
+		expect(text).toMatch(/House, 01\sJun\s2099 – 05\sJun\s2099\n/);
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 		expect(put).not.toHaveBeenCalled();
 	});
 
@@ -317,12 +326,12 @@ describe('a cancel', () => {
 		['the money is back', { status: 'REFUNDED' }, 'Booking successfully cancelled!'],
 		['the money is not back yet', PAID, 'The refund is not finished yet'],
 	])('own bookings after "yes": %s', async (_, payment, text) => {
-		vi.spyOn(window, 'confirm').mockReturnValue(true);
 		const answer = stay({ status: 'CANCELED', payment });
 		const put = vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
 		serve(stay({ payment: PAID }));
 		open(MyBookings);
 		fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+		await answerQuestion('yes');
 		expect(await screen.findByRole('alert')).toHaveTextContent(text);
 		expect(put).toHaveBeenCalledExactlyOnceWith('/bookings/1', { status: 'CANCELED' });
 		expect(screen.queryByText('House')).not.toBeInTheDocument();
@@ -340,10 +349,9 @@ describe('a cancel', () => {
 	it.each(MANAGER_PLACES)(
 		'of a paid stay, %s: a manager is asked and may refuse',
 		async (place) => {
-			const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 			const put = vi.spyOn(api, 'put');
 			await choose(place, { payment: PAID }, 'CANCELED');
-			expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(SUM));
+			expect(await answerQuestion('no')).toMatch(SUM);
 			expect(put).not.toHaveBeenCalled();
 			expect(screen.getByRole('combobox')).toHaveValue('CONFIRMED');
 		},
@@ -353,12 +361,14 @@ describe('a cancel', () => {
 		'%s: every refusal is scrolled into view, also the same one again',
 		async (place) => {
 			const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
-			vi.spyOn(window, 'confirm').mockReturnValue(true);
-			vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message: 'Refused' } } });
-			const cancel = () => {
+			vi.spyOn(api, 'put').mockImplementation(refuseLater);
+			const cancel = async () => {
 				const select = screen.queryByRole('combobox');
 				if (select) fireEvent.change(select, { target: { value: 'CANCELED' } });
-				else fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+				else {
+					fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+					await answerQuestion('yes');
+				}
 			};
 			const [Page, phone] = PLACES[place];
 			vi.mocked(isMobile.useIsMobile).mockReturnValue(phone);
@@ -366,7 +376,7 @@ describe('a cancel', () => {
 			open(Page, 'MANAGER');
 			await screen.findByText('House');
 			for (const times of [1, 2]) {
-				cancel();
+				await cancel();
 				await waitFor(() => expect(scroll).toHaveBeenCalledTimes(times));
 				// The box slides in from the side, so the page goes to the place above it
 				const place = scroll.mock.contexts.at(-1) as Element;
@@ -381,21 +391,21 @@ describe('a cancel', () => {
 		['booking of the manager', 'Delete'],
 	] as const)('%s: a refused delete is scrolled into view each time', async (place, name) => {
 		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
-		vi.spyOn(window, 'confirm').mockReturnValue(true);
-		vi.spyOn(api, 'delete').mockRejectedValue({ response: { data: { message: 'Refused' } } });
+		vi.spyOn(api, 'delete').mockImplementation(refuseLater);
 		serve(stay({ status: 'CANCELED' }));
 		open(PLACES[place][0], 'MANAGER');
 		for (const times of [1, 2]) {
 			fireEvent.click(await screen.findByRole('button', { name }));
+			await answerQuestion('yes');
 			await waitFor(() => expect(scroll).toHaveBeenCalledTimes(times));
 		}
 	});
 
 	it.each(MANAGER_PLACES)('%s: the page takes the whole answer', async (place) => {
-		vi.spyOn(window, 'confirm').mockReturnValue(true);
 		const answer = stay({ status: 'CANCELED', payment: { status: 'REFUNDED' } });
 		vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
 		const opened = await choose(place, { payment: PAID }, 'CANCELED');
+		await answerQuestion('yes');
 		await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('CANCELED'));
 		expect(within(opened).getByText('Refunded')).toBeVisible();
 	});
@@ -404,18 +414,14 @@ describe('a cancel', () => {
 		[{ payment: PAID }, 'COMPLETED'],
 		[{}, 'CANCELED'],
 	])('a manager is not asked when no money moves: %j, %s', async (fields, status) => {
-		const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 		const put = vi.spyOn(api, 'put').mockResolvedValue({ data: stay({ ...fields, status }) });
 		await choose('bookings of the manager', fields, status);
 		await waitFor(() => expect(put).toHaveBeenCalledWith('/bookings/1', { status }));
-		expect(confirm).not.toHaveBeenCalled();
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 	});
 });
 
 describe('the page of a booking', () => {
-	beforeEach(() => {
-		vi.spyOn(window, 'confirm').mockReturnValue(true);
-	});
 	const click = async (name: string) =>
 		fireEvent.click(await screen.findByRole('button', { name }));
 
@@ -425,6 +431,7 @@ describe('the page of a booking', () => {
 		vi.spyOn(api, 'put').mockResolvedValue({ data: answer });
 		open(BookingDetails);
 		await click('Cancel');
+		await answerQuestion('yes');
 		expect(await screen.findByText('Refunded')).toBeVisible();
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
@@ -435,9 +442,10 @@ describe('the page of a booking', () => {
 		vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message } } });
 		open(BookingDetails);
 		await click('Cancel');
+		await answerQuestion('yes');
 		expect(await screen.findByRole('alert')).toHaveTextContent(message);
 		expect(screen.getByText('House')).toBeVisible();
-		await click('×');
+		await click('Close');
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
 	});
@@ -458,7 +466,7 @@ describe('the page of a booking', () => {
 		expect(await screen.findByText('Refunded')).toBeVisible();
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 		expect(put.mock.calls).toEqual(Array(2).fill(['/bookings/1', { status: 'CANCELED' }]));
-		expect(window.confirm).not.toHaveBeenCalled();
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 	});
 
 	it.each([BookingDetails, AdminBookingDetails])(

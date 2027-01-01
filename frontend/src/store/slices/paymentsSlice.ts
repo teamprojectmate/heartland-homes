@@ -11,6 +11,8 @@ type PaymentsState = {
 	totalPages: number;
 	createStatus: string;
 	fetchStatus: string;
+	/** The last load: a late answer to an earlier one must not replace its page. */
+	requestId: string | null;
 	/** A failed load: stays on the page until the next try. */
 	loadError: string | null;
 	/** A failed action: shown over the page. */
@@ -22,6 +24,7 @@ const initialState: PaymentsState = {
 	totalPages: 1,
 	createStatus: 'idle',
 	fetchStatus: 'idle',
+	requestId: null,
 	loadError: null,
 	error: null,
 };
@@ -86,6 +89,7 @@ const paymentsSlice = createSlice({
 			state.payments = [];
 			state.totalPages = 1;
 			state.fetchStatus = 'idle';
+			state.requestId = null;
 			state.loadError = null;
 		},
 		clearPaymentsError: (state) => {
@@ -108,31 +112,37 @@ const paymentsSlice = createSlice({
 			})
 
 			// fetchPaymentsByUser
-			.addCase(fetchPaymentsByUser.pending, (state) => {
+			.addCase(fetchPaymentsByUser.pending, (state, action) => {
 				state.fetchStatus = 'loading';
+				state.requestId = action.meta.requestId;
 				state.loadError = null;
 			})
 			.addCase(fetchPaymentsByUser.fulfilled, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
 				state.fetchStatus = 'succeeded';
 				state.payments = action.payload.content || [];
 				state.totalPages = action.payload.totalPages || 1;
 			})
 			.addCase(fetchPaymentsByUser.rejected, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
 				state.fetchStatus = 'failed';
 				state.loadError = action.payload as string;
 			})
 
 			// fetchAllPayments (admin)
-			.addCase(fetchAllPayments.pending, (state) => {
+			.addCase(fetchAllPayments.pending, (state, action) => {
 				state.fetchStatus = 'loading';
+				state.requestId = action.meta.requestId;
 				state.loadError = null;
 			})
 			.addCase(fetchAllPayments.fulfilled, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
 				state.fetchStatus = 'succeeded';
 				state.payments = action.payload.content || [];
 				state.totalPages = action.payload.totalPages || 1;
 			})
 			.addCase(fetchAllPayments.rejected, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
 				state.fetchStatus = 'failed';
 				state.loadError = action.payload as string;
 			});

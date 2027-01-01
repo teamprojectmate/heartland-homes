@@ -9,6 +9,7 @@ import { TableSkeleton } from '../../components/skeletons';
 import StatusBadge from '../../components/status/StatusBadge';
 import { useDemoRules } from '../../hooks/useDemoRules';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useQuestion } from '../../hooks/useQuestion';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
 	deleteBooking,
@@ -17,9 +18,9 @@ import {
 } from '../../store/slices/bookingsSlice';
 import type { Booking } from '../../types';
 import { closedStatuses, paymentState } from '../../utils/bookingRules';
-import { confirmStatus } from '../../utils/cancelQuestion';
 import { formatDay } from '../../utils/dateCalc';
 import { formatMoney } from '../../utils/formatMoney';
+import { deleteBookingQuestion, statusQuestion } from '../../utils/questions';
 import { localized } from '../../utils/translations';
 import AdminBookingCard from './AdminBookingCard';
 import AdminTable from './AdminTable';
@@ -35,6 +36,7 @@ const AdminBookings = () => {
 
 	const isMobile = useIsMobile();
 	const { isDemoManager, canSetBookingStatus } = useDemoRules();
+	const { ask, questionWindow } = useQuestion();
 
 	const load = useCallback(() => {
 		dispatch(fetchBookings());
@@ -47,26 +49,27 @@ const AdminBookings = () => {
 	// Mutation errors are shown as a notice — the table stays visible (state.loadError would replace it)
 	const handleStatusChange = useCallback(
 		async (booking: Booking, newStatus: string) => {
-			if (!confirmStatus(booking, newStatus, t)) return;
+			const question = statusQuestion(booking, newStatus, t);
+			if (question && !(await ask(question))) return;
 			setActionError(null);
 			const result = await dispatch(updateBookingStatus({ booking, status: newStatus }));
 			if (updateBookingStatus.rejected.match(result)) {
 				setActionError((result.payload as string | undefined) ?? t('admin.updateError'));
 			}
 		},
-		[dispatch, t],
+		[dispatch, t, ask],
 	);
 
 	const handleDelete = useCallback(
-		async (id: number) => {
-			if (!window.confirm(t('booking.deleteConfirm'))) return;
+		async (booking: Booking) => {
+			if (!(await ask(deleteBookingQuestion(booking, t)))) return;
 			setActionError(null);
-			const result = await dispatch(deleteBooking(id));
+			const result = await dispatch(deleteBooking(booking.id));
 			if (deleteBooking.rejected.match(result)) {
 				setActionError(result.payload ?? t('booking.deleteError'));
 			}
 		},
-		[dispatch, t],
+		[dispatch, t, ask],
 	);
 
 	if (status === 'loading') return <TableSkeleton rows={5} columns={7} />;
@@ -176,7 +179,7 @@ const AdminBookings = () => {
 								<button
 									type="button"
 									className="btn-icon btn-danger"
-									onClick={() => handleDelete(b.id as number)}
+									onClick={() => handleDelete(b as Booking)}
 									title={t('admin.deleteBooking')}
 								>
 									<Trash2 />
@@ -186,6 +189,7 @@ const AdminBookings = () => {
 					)}
 				/>
 			)}
+			{questionWindow}
 		</div>
 	);
 };

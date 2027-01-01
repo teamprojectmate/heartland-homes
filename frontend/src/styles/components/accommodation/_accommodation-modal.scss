@@ -22,6 +22,8 @@
 
 .accommodation-modal-close {
 	float: right;
+	min-width: $control-height-sm;
+	min-height: $control-height-sm;
 	font-size: 1.5rem;
 	color: inherit;
 	cursor: pointer;
