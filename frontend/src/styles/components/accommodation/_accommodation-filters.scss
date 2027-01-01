@@ -36,6 +36,11 @@
     color: var(--tone-danger-text);
   }
 
+  // With the other filters open the dates are far from the button: the hint stands next to it
+  &:has(.filter-more) :is(.search-hint, .filter-actions) {
+    order: 1;
+  }
+
   .react-datepicker-wrapper {
     display: block;
   }
@@ -60,6 +65,89 @@
 
   @container (width >= 640px) {
     grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  }
+}
+
+.filter-amenities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  padding: 0.45rem 0 0;
+  border-top: 1px solid var(--border-color);
+
+  @container (width >= 640px) {
+    // The columns of the fields above
+    grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  }
+
+  legend {
+    // Under the line of the fieldset, not on it
+    float: left;
+    grid-column: 1 / -1;
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    @container (width < 300px) {
+      padding-inline: 0.35rem;
+    }
+
+    @container (width >= 640px) {
+      font-size: 0.65rem;
+    }
+  }
+
+  label {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.25rem 0.35rem 0.25rem 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--text-primary);
+    cursor: pointer;
+    border-radius: $radius-lg;
+
+    // «Кондиціонер» on a phone of 320 px
+    @container (width < 300px) {
+      gap: 0.35rem;
+      padding-inline: 0.35rem;
+    }
+
+    &:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    // The frame is drawn around the whole cell, as in the fields above
+    &:has(:focus-visible) {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  // Every other input of the site is a wide text field without its own look
+  input {
+    flex-shrink: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    min-height: 0;
+    appearance: auto;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    [data-theme='dark'] & {
+      color-scheme: dark;
+    }
   }
 }
 

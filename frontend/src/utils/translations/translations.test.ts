@@ -97,6 +97,17 @@ describe('mapAmenity', () => {
 		}
 	});
 
+	it.each([
+		['Shared Kitchen', 'shared-kitchen'],
+		['спільна кухня', 'shared-kitchen'],
+		['Kitchen', 'kitchen'],
+		['Big kitchen with a table', 'kitchen'],
+		['Shelter', 'shelter'],
+		['Генератор', 'generator'],
+	])('%s is %s: the exact name wins over a part of it', (name, slug) => {
+		expect(mapAmenity(name, mockT).slug).toBe(slug);
+	});
+
 	it('should return fallback for unknown amenity', () => {
 		const result = mapAmenity('Unknown Thing', mockT);
 		expect(result.icon).toBe(Check);

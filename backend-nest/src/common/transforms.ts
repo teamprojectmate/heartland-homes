@@ -15,6 +15,10 @@ export const trimStrings = ({ value }: TransformFnParams): unknown =>
 			)
 		: value;
 
+/** `a,b` in an address is a list. A parameter that is repeated or nested is refused: `null` is not a list. */
+export const listFromText = ({ value }: TransformFnParams): unknown =>
+	typeof value === 'string' ? value.split(',').map((item) => item.trim()) : null;
+
 /**
  * The forms send numbers as texts. An empty one means "no value"; what is not a number stays as it came,
  * and the validator refuses it.

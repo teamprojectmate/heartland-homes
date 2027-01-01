@@ -34,6 +34,7 @@ const email = (length: number) => {
 	return `${'a'.repeat(length - domain.length - 1)}@${domain}`;
 };
 const list = (length: number) => Array.from({ length }, () => 'wifi');
+const photos = (length: number) => Array.from({ length }, (_, index) => `https://a.b/${index}`);
 
 describe('Limits of the input', () => {
 	it.each<[Dto, object, string, unknown, unknown]>([
@@ -54,6 +55,19 @@ describe('Limits of the input', () => {
 		[CreateAccommodationDto, LISTING, 'amenities', [text(50)], [text(51)]],
 		[CreateAccommodationDto, LISTING, 'amenities', ['a'], []],
 		[CreateAccommodationDto, LISTING, 'image', image(2048), image(2049)],
+		[CreateAccommodationDto, LISTING, 'images', photos(7), photos(8)],
+		[CreateAccommodationDto, LISTING, 'images', [image(2048)], [image(2049)]],
+		[CreateAccommodationDto, LISTING, 'images', [], null],
+		[CreateAccommodationDto, LISTING, 'images', undefined, 'https://a.b/1'],
+		[CreateAccommodationDto, LISTING, 'images', [' https://a.b/1 '], ['http://a.b/1']],
+		[CreateAccommodationDto, LISTING, 'images', photos(2), ['https://a.b/1', ' https://a.b/1']],
+		[CreateAccommodationDto, LISTING, 'images', photos(1), ['']],
+		[CreateAccommodationDto, LISTING, 'images', photos(1), [1]],
+		[CreateAccommodationDto, LISTING, 'images', photos(1), { 0: 'https://a.b/1' }],
+		[CreateAccommodationDto, LISTING, 'description', text(1000), text(1001)],
+		[CreateAccommodationDto, LISTING, 'description', null, ['a']],
+		[CreateAccommodationDto, LISTING, 'descriptionUk', emoji(1000), emoji(1001)],
+		[CreateAccommodationDto, LISTING, 'descriptionUk', '', 5],
 		[CreateAccommodationDto, LISTING, 'latitude', 90, 90.01],
 		[CreateAccommodationDto, LISTING, 'latitude', '-90', '-90.01'],
 		[CreateAccommodationDto, LISTING, 'longitude', 180, 180.01],
@@ -74,6 +88,8 @@ describe('Limits of the input', () => {
 		[SearchAccommodationDto, {}, 'guests', '1', '0'],
 		[SearchAccommodationDto, {}, 'bedrooms', '50', '51'],
 		[SearchAccommodationDto, {}, 'bedrooms', '1', '0'],
+		[SearchAccommodationDto, {}, 'amenities', list(10).join(), list(11).join()],
+		[SearchAccommodationDto, {}, 'amenities', text(50), text(51)],
 		[PaginationDto, {}, 'sort', text(50), text(51)],
 		[PaginationDto, {}, 'page', '10000', '10001'],
 		[PaginationDto, {}, 'page', '0', '-1'],
@@ -117,7 +133,7 @@ describe('Limits of the input', () => {
 
 describe('null in a change', () => {
 	it.each<[Dto, string]>([
-		...['name', 'type', 'city', 'dailyRate', 'amenities'].map((field): [Dto, string] => [
+		...['name', 'type', 'city', 'dailyRate', 'amenities', 'images'].map((field): [Dto, string] => [
 			UpdateAccommodationDto,
 			field,
 		]),

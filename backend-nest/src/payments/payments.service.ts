@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Payment, Prisma } from '@prisma/client';
+import { NOT_IN_LISTS } from '../accommodations/listing-fields';
 import { PaginatedResponse, skipOf } from '../common/dto/pagination.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckoutService } from './checkout.service';
@@ -10,7 +11,7 @@ import { SettlementService } from './settlement.service';
 import { UnpaidBookingsService } from './unpaid-bookings.service';
 
 const PAYMENT_INCLUDE = {
-	booking: { include: { accommodation: true } },
+	booking: { include: { accommodation: { omit: NOT_IN_LISTS } } },
 } as const;
 
 @Injectable()

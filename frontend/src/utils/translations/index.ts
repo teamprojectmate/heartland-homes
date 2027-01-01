@@ -21,6 +21,8 @@ import {
 	MapPin,
 	Mountain,
 	MountainSnow,
+	PlugZap,
+	ShieldCheck,
 	Snowflake,
 	Sofa,
 	Sunrise,
@@ -39,7 +41,11 @@ import {
 } from 'lucide-react';
 
 // Pick localized field based on current language
-export const localized = (en: string | undefined, uk: string | undefined, lang: string): string => {
+export const localized = (
+	en: string | null | undefined,
+	uk: string | null | undefined,
+	lang: string,
+): string => {
 	if (lang === 'uk' && uk) return uk;
 	return en ?? '';
 };
@@ -299,36 +305,43 @@ const amenityKeys: Record<string, AmenityConfig> = {
 		slug: 'smart-tv',
 		aliases: ['smart tv'],
 	},
+	shelter: {
+		i18nKey: 'amenity.shelter',
+		icon: ShieldCheck,
+		slug: 'shelter',
+		aliases: ['укриття', 'shelter'],
+	},
+	generator: {
+		i18nKey: 'amenity.generator',
+		icon: PlugZap,
+		slug: 'generator',
+		aliases: ['генератор', 'generator'],
+	},
 };
 
 // Keep amenityTranslations for backward compat
 export const amenityTranslations = amenityKeys;
 
+const hasWord = (text: string, word: string) => {
+	const i = text.indexOf(word);
+	if (i === -1) return false;
+	const before = i === 0 || /\W/.test(text[i - 1]);
+	const after = i + word.length >= text.length || /\W/.test(text[i + word.length]);
+	return before && after;
+};
+
 // Map amenity with i18n
 export const mapAmenity = (slug = '', t?: TFunction) => {
 	const lower = slug.toLowerCase();
-	for (const key in amenityKeys) {
-		const config = amenityKeys[key];
-		const wordBoundary = (text: string, term: string) => {
-			const i = text.indexOf(term);
-			if (i === -1) return false;
-			const before = i === 0 || /\W/.test(text[i - 1]);
-			const after = i + term.length >= text.length || /\W/.test(text[i + term.length]);
-			return before && after;
-		};
-		if (
-			config.aliases.some((alias) =>
-				alias.length <= 2 ? lower === alias : wordBoundary(lower, alias),
-			)
-		) {
-			return {
-				label: t ? t(config.i18nKey) : slug,
-				icon: config.icon,
-				slug: config.slug,
-			};
-		}
-	}
-	return { label: slug, icon: Check, slug: 'other' };
+	const amenities = Object.values(amenityKeys);
+	// The exact name first: «Shared Kitchen» also has the word «kitchen»
+	const config =
+		amenities.find(({ aliases }) => aliases.includes(lower)) ??
+		amenities.find(({ aliases }) =>
+			aliases.some((alias) => alias.length > 2 && hasWord(lower, alias)),
+		);
+	if (!config) return { label: slug, icon: Check, slug: 'other' };
+	return { label: t ? t(config.i18nKey) : slug, icon: config.icon, slug: config.slug };
 };
 
 // Status config with i18n keys

@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Info, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import AccommodationImage from '../../components/AccommodationImage';
@@ -46,20 +46,28 @@ const AdminAccommodationCard = ({ acc, onStatusChange, onDelete }: AdminAccommod
 					</p>
 				</div>
 
-				{canChangeListing(acc) && (
-					<div className="admin-card-actions">
-						<Link to={`/admin/accommodations/edit/${acc.id}`} className="btn-inline btn-secondary">
-							<Pencil /> {t('common.edit')}
-						</Link>
-						<button
-							type="button"
-							className="btn-inline btn-danger"
-							onClick={() => onDelete(acc.id)}
-						>
-							<Trash2 /> {t('common.delete')}
-						</button>
-					</div>
-				)}
+				<div className="admin-card-actions">
+					<Link to={`/accommodations/${acc.id}`} className="btn-inline btn-secondary">
+						<Info /> {t('common.details')}
+					</Link>
+					{canChangeListing(acc) && (
+						<>
+							<Link
+								to={`/admin/accommodations/edit/${acc.id}`}
+								className="btn-inline btn-secondary"
+							>
+								<Pencil /> {t('common.edit')}
+							</Link>
+							<button
+								type="button"
+								className="btn-inline btn-danger"
+								onClick={() => onDelete(acc.id)}
+							>
+								<Trash2 /> {t('common.delete')}
+							</button>
+						</>
+					)}
+				</div>
 			</div>
 		</div>
 	);

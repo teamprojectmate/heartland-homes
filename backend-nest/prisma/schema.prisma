@@ -87,27 +87,32 @@ model Session {
 }
 
 model Accommodation {
-  id         Int                 @id @default(autoincrement())
-  name       String
-  nameUk     String?
-  type       AccommodationType
-  status     AccommodationStatus @default(REQUIRES_VERIFICATION)
-  city       String
-  location   String?
-  locationUk String?
-  latitude   Float?
-  longitude  Float?
-  size       String?
-  bedrooms   Int?
+  id            Int                 @id @default(autoincrement())
+  name          String
+  nameUk        String?
+  type          AccommodationType
+  status        AccommodationStatus @default(REQUIRES_VERIFICATION)
+  city          String
+  location      String?
+  locationUk    String?
+  latitude      Float?
+  longitude     Float?
+  size          String?
+  bedrooms      Int?
   /// Empty: not known. Such a listing is not found by a number of guests
-  maxGuests  Int?
-  dailyRate  Decimal             @db.Decimal(12, 2)
-  amenities  String[]
-  image      String?
-  userId     Int
-  demoKind   DemoKind?
-  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime            @updatedAt @db.Timestamptz(3)
+  maxGuests     Int?
+  dailyRate     Decimal             @db.Decimal(12, 2)
+  amenities     String[]
+  /// The cover
+  image         String?
+  /// More photos, shown after the cover
+  images        String[]            @default([])
+  description   String?
+  descriptionUk String?
+  userId        Int
+  demoKind      DemoKind?
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   bookings Booking[]

@@ -17,6 +17,13 @@
 		"bedrooms_other": "Спальні",
 		"amenities": "Зручності",
 		"noAmenities": "немає даних",
+		"description": "Опис",
+		"photo": "Фото",
+		"photoAlt": "{{name}}, фото {{number}} з {{total}}",
+		"noPhoto": "Фото немає",
+		"previousPhoto": "Попереднє фото",
+		"nextPhoto": "Наступне фото",
+		"toPhoto": "Перейти до фото {{number}}",
 		"information": "Інформація",
 		"location": "Розташування",
 		"book": "Забронювати",
@@ -116,6 +123,8 @@
 		"mountainView": "Вид на гори",
 		"hikingTrails": "Туристичні маршрути",
 		"shuttle": "Трансфер",
-		"smartTv": "Smart TV"
+		"smartTv": "Smart TV",
+		"shelter": "Укриття",
+		"generator": "Генератор"
 	}
 }

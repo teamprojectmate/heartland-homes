@@ -15,6 +15,13 @@
 		"bedrooms_other": "Bedrooms",
 		"amenities": "Amenities",
 		"noAmenities": "no data",
+		"description": "Description",
+		"photo": "Photo",
+		"photoAlt": "{{name}}, photo {{number}} of {{total}}",
+		"noPhoto": "No photo",
+		"previousPhoto": "Previous photo",
+		"nextPhoto": "Next photo",
+		"toPhoto": "Go to photo {{number}}",
 		"information": "Information",
 		"location": "Location",
 		"book": "Book",
@@ -114,6 +121,8 @@
 		"mountainView": "Mountain View",
 		"hikingTrails": "Hiking Trails",
 		"shuttle": "Shuttle",
-		"smartTv": "Smart TV"
+		"smartTv": "Smart TV",
+		"shelter": "Shelter",
+		"generator": "Generator"
 	}
 }
