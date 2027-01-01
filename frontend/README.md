@@ -88,7 +88,7 @@ Output: `dist/`
 ```
 src/
 ├── api/            Typed API services (Promise<T>, Axios interceptors)
-├── components/     Reusable UI (MapPicker, Skeletons, BookingCard)
+├── components/     Reusable UI (maps, lists, booking, listing form, skeletons)
 ├── hooks/          Custom hooks (useListPage, useQuestion)
 ├── pages/          Route pages by feature (Auth, Admin, User, Info)
 ├── routes/         AppRoutes (lazy-loaded with React.lazy)
@@ -97,7 +97,7 @@ src/
 ├── types/          Centralized TypeScript types
 ├── utils/          Pure functions (dateCalc, decimalInput)
 ├── validation/     Zod schemas for forms
-└── i18n/           Translations (en.json, uk.json)
+└── i18n/           Translations (locales/en, locales/uk)
 ```
 
 ## Quality Gates

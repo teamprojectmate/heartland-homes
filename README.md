@@ -42,8 +42,7 @@ Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 | Page | Screenshot |
 |------|-----------|
-| My Payments (3 statuses) | ![Payments](docs/screenshots/my-payments.png) |
-| All Paid | ![Paid](docs/screenshots/my-payments-paid.png) |
+| My Payments | ![Payments](docs/screenshots/my-payments.png) |
 | Payment Checkout | ![Payment](docs/screenshots/payment.png) |
 | Stripe Checkout | ![Stripe](docs/screenshots/stripe-checkout.png) |
 | Payment Issue | ![Cancel](docs/screenshots/payment-cancel.png) |
@@ -68,7 +67,7 @@ Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 | Page | Screenshot |
 |------|-----------|
-| Dashboard | ![Admin](docs/screenshots/admin-dashboard.png) |
+| Listings to review | ![Admin](docs/screenshots/admin-dashboard.png) |
 | Bookings Management | ![Admin bookings](docs/screenshots/admin-bookings.png) |
 | Users Management | ![Admin users](docs/screenshots/admin-users.png) |
 
@@ -109,13 +108,13 @@ After green checks on `main`, CI asks Render to deploy the NestJS API. Vercel de
 - Role-based access control (Customer / Manager)
 
 ### UX / Technical
-- Full i18n support (English / Ukrainian) — 8 namespace files, 31 components
+- Full i18n support (English / Ukrainian) — 8 namespace files
 - Dark / Light theme with CSS custom properties
 - Responsive design (desktop + mobile)
 - Lazy loading for all pages
 - Form validation (React Hook Form + Zod)
 - TypeScript strict mode — zero `any`, zero implicit any
-- Biome + Stylelint — zero warnings
+- Biome + Stylelint in CI
 
 ## Architecture
 
@@ -217,15 +216,16 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173
 JWT_SECRET=your-secret
 ```
 
-## API Endpoints (26 total — NestJS)
+## API Endpoints (30 total — NestJS)
 
 | Module | Endpoints |
 |--------|-----------|
 | Auth | `POST /auth/registration`, `POST /auth/login`, `POST /auth/demo`, `POST /auth/refresh`, `POST /auth/logout` |
 | Users | `GET/PUT /users/me`, `GET /users`, `PUT /users/:id/role`, `DELETE /users/:id` |
-| Accommodations | `GET/POST /accommodations`, `GET/PUT/DELETE /accommodations/:id`, `GET /accommodations/search`, `PATCH /accommodations/:id/status` |
+| Accommodations | `GET/POST /accommodations`, `GET/PUT/DELETE /accommodations/:id`, `GET /accommodations/search`, `GET /accommodations/me`, `GET /accommodations/:id/booked-dates`, `PATCH /accommodations/:id/status` |
 | Bookings | `GET/POST /bookings`, `GET/PUT/DELETE /bookings/:id`, `GET /bookings/my` |
 | Payments | `POST /payments`, `GET /payments`, `POST /payments/check`, `POST /payments/webhook` |
+| Health | `GET /health` |
 
 ## Testing
 
